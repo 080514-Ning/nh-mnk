@@ -1,0 +1,14 @@
+node_modules/
+dist/
+tsconfig.tsbuildinfo
+server/nh_mnk.db
+server/ai_config.json
+server/nh_mnk.pid
+server/server.log
+scripts/NH_MNK_AutoStart.vbs
+*.docx
+DEPLOY_GITHUB_RENDER_PROMPT.md
+NH MNK.md
+__pycache__/
+*.pyc
+.DS_Store
