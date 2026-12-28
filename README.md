@@ -2,7 +2,7 @@
 
 面向非医学专业学习者的**交互式基础医学机制与日常常识工作台**（精密生物图谱风 · 纯静态公网托管 / 本地助手双模兼容架构）。
 
-- **在线体验（Render Static Site）**：`https://<your-service>.onrender.com` *(部署完成后回填实际 HTTPS 地址)*
+- **在线体验（Render Static Site）**：https://nh-mnk.onrender.com
 - **开源协议**：[MIT License](./LICENSE)
 
 ---
