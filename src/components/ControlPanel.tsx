@@ -182,6 +182,7 @@ import type { StudyNote } from '../services/localAssistant';
 import { LocalNotesCard } from './LocalNotesCard';
 import type { AlveolusFocusParam } from './OrganViewport';
 import { PhysiologyChart } from './PhysiologyChart';
+import { ScienceBasisDrawer } from './ScienceBasisDrawer';
 
 interface ControlPanelProps {
   t: TranslationBundle;
@@ -10343,6 +10344,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               </div>
             )}
 
+            <ScienceBasisDrawer organ={organ} lang={lang} />
+
             <div className="disclaimer-box">
               <div>{organCopy.simplificationNote}</div>
               <div style={{ marginTop: 5 }}>{organCopy.references}</div>
@@ -12060,6 +12063,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   )}
                 </div>
               )}
+
+              <ScienceBasisDrawer organ={organ} lang={lang} />
 
               <div className="quiet-accordion">
                 <button

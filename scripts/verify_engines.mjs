@@ -539,8 +539,102 @@ async function runAll() {
     }
   }
 
+  // 28. Organ Science Metadata (src/data/organScienceMeta.ts) 26-organ completeness verification
+  const scienceMetaPath = path.join(REPO_ROOT, 'src', 'data', 'organScienceMeta.ts');
+  assert('scienceMeta', fs.existsSync(scienceMetaPath), 'Missing src/data/organScienceMeta.ts');
+  let verifiedScienceOrgans = 0;
+  if (fs.existsSync(scienceMetaPath)) {
+    const scienceMod = await loadTsModule(scienceMetaPath);
+    const metaMap = scienceMod?.ORGAN_SCIENCE_META;
+    assert(
+      'scienceMeta',
+      Boolean(metaMap) && typeof metaMap === 'object' && !Array.isArray(metaMap),
+      'Missing ORGAN_SCIENCE_META export'
+    );
+    if (metaMap && typeof metaMap === 'object') {
+      const validTiers = new Set(['micro', 'meso', 'macro']);
+      const isNonEmptyStr = (v) => typeof v === 'string' && v.trim().length > 0;
+      const expectedOrgans = [...engineRegistry.keys()].sort();
+      const metaKeys = Object.keys(metaMap).sort();
+
+      assert(
+        'scienceMeta',
+        metaKeys.length === expectedOrgans.length,
+        `Expected ${expectedOrgans.length} organs in ORGAN_SCIENCE_META, found ${metaKeys.length}`
+      );
+
+      for (const organId of expectedOrgans) {
+        const entry = metaMap[organId];
+        assert(`scienceMeta:${organId}`, Boolean(entry), `Missing metadata entry for organ '${organId}'`);
+        if (!entry) continue;
+
+        const { scale, science } = entry;
+        assert(`scienceMeta:${organId}`, Boolean(scale), 'Missing scale object');
+        if (scale) {
+          assert(`scienceMeta:${organId}`, isNonEmptyStr(scale.dimensionLabelZh), 'Empty scale.dimensionLabelZh');
+          assert(`scienceMeta:${organId}`, isNonEmptyStr(scale.dimensionLabelEn), 'Empty scale.dimensionLabelEn');
+          assert(`scienceMeta:${organId}`, isNonEmptyStr(scale.barLengthLabel), 'Empty scale.barLengthLabel');
+          assert(`scienceMeta:${organId}`, isNonEmptyStr(scale.analogyZh), 'Empty scale.analogyZh');
+          assert(`scienceMeta:${organId}`, isNonEmptyStr(scale.analogyEn), 'Empty scale.analogyEn');
+          assert(
+            `scienceMeta:${organId}`,
+            validTiers.has(scale.scaleTier),
+            `Invalid scale.scaleTier '${scale.scaleTier}'`
+          );
+        }
+
+        assert(`scienceMeta:${organId}`, Boolean(science), 'Missing science object');
+        if (science) {
+          assert(
+            `scienceMeta:${organId}`,
+            Array.isArray(science.governingLaws) && science.governingLaws.length >= 1,
+            'governingLaws must contain at least 1 law'
+          );
+          if (Array.isArray(science.governingLaws)) {
+            science.governingLaws.forEach((law, idx) => {
+              assert(`scienceMeta:${organId}`, isNonEmptyStr(law?.nameZh), `governingLaws[${idx}].nameZh empty`);
+              assert(`scienceMeta:${organId}`, isNonEmptyStr(law?.nameEn), `governingLaws[${idx}].nameEn empty`);
+              assert(`scienceMeta:${organId}`, isNonEmptyStr(law?.formula), `governingLaws[${idx}].formula empty`);
+              assert(`scienceMeta:${organId}`, isNonEmptyStr(law?.meaningZh), `governingLaws[${idx}].meaningZh empty`);
+              assert(`scienceMeta:${organId}`, isNonEmptyStr(law?.meaningEn), `governingLaws[${idx}].meaningEn empty`);
+            });
+          }
+          assert(
+            `scienceMeta:${organId}`,
+            Array.isArray(science.textbookRefsZh) &&
+              science.textbookRefsZh.length >= 1 &&
+              science.textbookRefsZh.every(isNonEmptyStr),
+            'textbookRefsZh must contain at least 1 non-empty reference'
+          );
+          assert(
+            `scienceMeta:${organId}`,
+            Array.isArray(science.textbookRefsEn) &&
+              science.textbookRefsEn.length >= 1 &&
+              science.textbookRefsEn.every(isNonEmptyStr),
+            'textbookRefsEn must contain at least 1 non-empty reference'
+          );
+          assert(
+            `scienceMeta:${organId}`,
+            Array.isArray(science.simplificationsZh) &&
+              science.simplificationsZh.length >= 1 &&
+              science.simplificationsZh.every(isNonEmptyStr),
+            'simplificationsZh must contain at least 1 non-empty simplification'
+          );
+          assert(
+            `scienceMeta:${organId}`,
+            Array.isArray(science.simplificationsEn) &&
+              science.simplificationsEn.length >= 1 &&
+              science.simplificationsEn.every(isNonEmptyStr),
+            'simplificationsEn must contain at least 1 non-empty simplification'
+          );
+        }
+        verifiedScienceOrgans += 1;
+      }
+    }
+  }
+
   if (failures.length > 0) {
-    console.error(`NH MNK Engine Regression FAILED (${failures.length} failure(s), ${totalAssertions} assertions across ${testedFiles.size} engines + ${verifiedLifeChainScenes} life-chain scenes + ${verifiedMythContrastScenes} myth-lab contrast scenes):`);
+    console.error(`NH MNK Engine Regression FAILED (${failures.length} failure(s), ${totalAssertions} assertions across ${testedFiles.size} engines + ${verifiedLifeChainScenes} life-chain scenes + ${verifiedMythContrastScenes} myth-lab contrast scenes + ${verifiedScienceOrgans} science-meta records):`);
     for (const f of failures) {
       console.error(`  - ${f}`);
     }
@@ -548,7 +642,7 @@ async function runAll() {
   }
 
   console.log(
-    `PASS: All ${testedFiles.size} physiology engines + ${LIFE_CHAINS.length} Life Chains (${verifiedLifeChainScenes} scenes) + ${MYTH_LABS.length} Myth Labs (${verifiedMythContrastScenes} contrast scenes) verified (${totalAssertions} assertions, 0 NaN/Infinity).`
+    `PASS: All ${testedFiles.size} physiology engines + ${LIFE_CHAINS.length} Life Chains (${verifiedLifeChainScenes} scenes) + ${MYTH_LABS.length} Myth Labs (${verifiedMythContrastScenes} contrast scenes) + ${verifiedScienceOrgans} Science Metadata records verified (${totalAssertions} assertions, 0 NaN/Infinity).`
   );
 }
 

@@ -33,6 +33,7 @@ import type { MuscleOutput, MuscleParams } from '../engines/muscle';
 import type { Lang, OrganId, TranslationBundle } from '../i18n/translations';
 import type { FishbonePropSpec, MythPropId, MythStance } from '../data/storyboards';
 import type { PresetJumpOrigin } from './PracticalFinderModal';
+import { ScaleBarBadge } from './ScaleBarBadge';
 
 export interface ActiveViewportProp {
   propId: MythPropId;
@@ -7780,10 +7781,13 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
             ))}
           </div>
 
-          <span className={`severity-badge ${severity}`}>
-            <span>●</span>
-            <span>{activeStateCopy.badge}</span>
-          </span>
+          <div className="viewport-footer-right">
+            <ScaleBarBadge organ={organ} lang={lang} />
+            <span className={`severity-badge ${severity}`}>
+              <span>●</span>
+              <span>{activeStateCopy.badge}</span>
+            </span>
+          </div>
         </div>
 
         <div
