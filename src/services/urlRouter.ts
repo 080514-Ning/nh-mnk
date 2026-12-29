@@ -1,4 +1,5 @@
 import type { PresetParamsOverride } from '../data/labIndicators';
+import type { MythStance } from '../data/storyboards';
 import type { Lang, OrganId } from '../i18n/translations';
 
 export const VALID_ORGAN_IDS: ReadonlySet<OrganId> = new Set<OrganId>([
@@ -37,6 +38,13 @@ export interface ParsedHashRoute {
   step?: number;
   lang?: Lang;
   paramsOverride?: PresetParamsOverride;
+  /** Deep-link for Life Chains: #/story/<chainId>?scene=<1..N>&lang=<zh|en> */
+  storyChainId?: string;
+  /** 0-based scene index mapped from 1-based ?scene=1..N */
+  storySceneIndex?: number;
+  /** Deep-link for Myth Labs: #/myth/<mythId>?mode=<wrong|right>&lang=<zh|en> */
+  mythId?: string;
+  mythMode?: MythStance;
 }
 
 export function isValidOrganId(value: string): value is OrganId {
@@ -111,6 +119,31 @@ export function parseHashRoute(hash: string): ParsedHashRoute {
   const rawLang = search.get('lang');
   const lang: Lang | undefined = rawLang === 'en' ? 'en' : rawLang === 'zh' ? 'zh' : undefined;
 
+  const storyMatch = /^\/story\/([a-z0-9_-]+)$/i.exec(pathPart);
+  if (storyMatch) {
+    const rawScene = Number(search.get('scene'));
+    const storySceneIndex =
+      Number.isFinite(rawScene) && rawScene >= 1 ? Math.floor(rawScene) - 1 : 0;
+    return {
+      view: 'organ',
+      storyChainId: storyMatch[1].toLowerCase(),
+      storySceneIndex,
+      lang,
+    };
+  }
+
+  const mythMatch = /^\/myth\/([a-z0-9_-]+)$/i.exec(pathPart);
+  if (mythMatch) {
+    const rawMode = search.get('mode');
+    const mythMode: MythStance = rawMode === 'right' ? 'right' : 'wrong';
+    return {
+      view: 'organ',
+      mythId: mythMatch[1].toLowerCase(),
+      mythMode,
+      lang,
+    };
+  }
+
   const organMatch = /^\/organ\/([a-z0-9_]+)$/i.exec(pathPart);
   if (organMatch) {
     const rawOrgan = organMatch[1].toLowerCase();
@@ -143,8 +176,24 @@ export function buildHashRoute(opts: {
   lang: Lang;
   currentParams?: Record<string, unknown>;
   defaultParams?: Record<string, unknown>;
+  story?: { chainId: string; sceneIndex: number } | null;
+  myth?: { mythId: string; mode: MythStance } | null;
 }): string {
   const params = new URLSearchParams();
+
+  if (opts.story) {
+    const safeScene = Math.max(1, Math.floor(opts.story.sceneIndex) + 1);
+    params.set('scene', String(safeScene));
+    params.set('lang', opts.lang);
+    return `#/story/${opts.story.chainId}?${params.toString()}`;
+  }
+
+  if (opts.myth) {
+    params.set('mode', opts.myth.mode === 'right' ? 'right' : 'wrong');
+    params.set('lang', opts.lang);
+    return `#/myth/${opts.myth.mythId}?${params.toString()}`;
+  }
+
   if (opts.view === 'organ') {
     const safeStep = Math.max(1, Math.min(5, Math.floor(opts.step) + 1));
     params.set('step', String(safeStep));

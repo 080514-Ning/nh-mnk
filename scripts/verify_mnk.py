@@ -39,6 +39,9 @@ for _stream in (sys.stdout, sys.stderr):
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MAX_GLB_MB = 3.8
 MAX_GLB_BYTES = int(MAX_GLB_MB * 1024 * 1024)
+PROP_FISHBONE_REL = Path("props") / "fishbone_bolus.glb"
+MAX_PROP_GLB_KB = 100
+MAX_PROP_GLB_BYTES = MAX_PROP_GLB_KB * 1024
 GLTF_MAGIC = b"glTF"
 DEFAULT_LIVE_URL = "http://127.0.0.1:8799"
 
@@ -225,11 +228,32 @@ def check_registry_and_assets() -> tuple[CheckResult, list[str]]:
                 expected += f" (or src/engines/{camel_name}.ts)"
             issues.append(f"[{organ_id}] Missing physiology engine: {expected}")
 
-    # Check for unregistered stray .glb files in public/models
+    # Check for unregistered stray .glb files in public/models (top-level organ directory only)
     if models_dir.is_dir():
         for glb_file in sorted(models_dir.glob("*.glb")):
             if glb_file.stem not in all_organs:
                 issues.append(f"Unregistered GLB in public/models/: {glb_file.name}")
+
+    # Check Myth Lab 3D prop GLB (public/models/props/fishbone_bolus.glb)
+    prop_glb = models_dir / PROP_FISHBONE_REL
+    prop_kb = 0.0
+    if not prop_glb.is_file():
+        issues.append("Missing prop GLB model: public/models/props/fishbone_bolus.glb")
+    else:
+        prop_size = prop_glb.stat().st_size
+        prop_kb = prop_size / 1024.0
+        if prop_size == 0:
+            issues.append("Empty prop GLB file: public/models/props/fishbone_bolus.glb")
+        elif prop_size >= MAX_PROP_GLB_BYTES:
+            issues.append(
+                f"Prop GLB exceeds {MAX_PROP_GLB_KB} KB cap: {prop_kb:.2f} KB (public/models/props/fishbone_bolus.glb)"
+            )
+        with prop_glb.open("rb") as fh:
+            prop_magic = fh.read(4)
+        if prop_magic != GLTF_MAGIC:
+            issues.append(
+                f"Invalid GLB magic header {prop_magic!r} (expected {GLTF_MAGIC!r}) in props/fishbone_bolus.glb"
+            )
 
     if issues:
         return CheckResult("Registry & Assets", False, f"{len(issues)} issue(s) across {len(all_organs)} organs", issues), all_organs
@@ -239,7 +263,7 @@ def check_registry_and_assets() -> tuple[CheckResult, list[str]]:
         CheckResult(
             "Registry & Assets",
             True,
-            f"{len(all_organs)} organs synced; all scripts/engines/GLBs valid (largest: {max_seen_name} {max_mb:.2f} MB < {MAX_GLB_MB:.1f} MB)",
+            f"{len(all_organs)} organs synced; all scripts/engines/GLBs valid (largest: {max_seen_name} {max_mb:.2f} MB < {MAX_GLB_MB:.1f} MB; prop fishbone_bolus.glb {prop_kb:.2f} KB < {MAX_PROP_GLB_KB} KB)",
             [],
         ),
         all_organs,
@@ -361,13 +385,26 @@ def check_frontend_build(organs: list[str]) -> CheckResult:
                     if fh.read(4) != GLTF_MAGIC:
                         issues.append(f"Invalid GLB header in dist/models/{organ_id}.glb")
 
+        dist_prop = dist_models_dir / PROP_FISHBONE_REL
+        if not dist_prop.is_file():
+            issues.append("Missing built prop model: dist/models/props/fishbone_bolus.glb")
+        else:
+            dist_prop_size = dist_prop.stat().st_size
+            if dist_prop_size == 0 or dist_prop_size >= MAX_PROP_GLB_BYTES:
+                issues.append(
+                    f"Built prop GLB size out of bounds ({dist_prop_size / 1024.0:.2f} KB, expected 0 < size < {MAX_PROP_GLB_KB} KB)"
+                )
+            with dist_prop.open("rb") as fh:
+                if fh.read(4) != GLTF_MAGIC:
+                    issues.append("Invalid GLB header in dist/models/props/fishbone_bolus.glb")
+
     if issues:
         return CheckResult("Frontend Build", False, f"Build exited 0 but {len(issues)} dist artifact(s) invalid", issues)
 
     return CheckResult(
         "Frontend Build",
         True,
-        f"{npm_cmd} run build exit 0; dist/index.html + {len(organs)} dist/models/*.glb verified",
+        f"{npm_cmd} run build exit 0; dist/index.html + {len(organs)} dist/models/*.glb + props/fishbone_bolus.glb verified",
         [],
     )
 
@@ -435,13 +472,24 @@ def check_live_server(base_url: str, organs: list[str]) -> CheckResult:
         except Exception as exc:
             issues.append(f"GET /api/notes?organ={organ_id} failed: {exc}")
 
+    # 4. Myth Lab 3D prop GLB
+    prop_url = f"{base}/models/props/fishbone_bolus.glb"
+    try:
+        status, head = _http_get(prop_url, timeout=5.0, max_bytes=4)
+        if status != 200:
+            issues.append(f"GET /models/props/fishbone_bolus.glb returned HTTP {status}")
+        elif head != GLTF_MAGIC:
+            issues.append(f"GET /models/props/fishbone_bolus.glb bad magic header: {head!r}")
+    except Exception as exc:
+        issues.append(f"GET /models/props/fishbone_bolus.glb failed: {exc}")
+
     if issues:
         return CheckResult("Live 8799 Probe", False, f"{len(issues)} live endpoint failure(s) on {base}", issues)
 
     return CheckResult(
         "Live 8799 Probe",
         True,
-        f"{base} OK: /, /api/health, {len(organs)} GLBs & {len(organs)} /api/notes routes all 200",
+        f"{base} OK: /, /api/health, {len(organs)} GLBs, fishbone_bolus.glb & {len(organs)} /api/notes routes all 200",
         [],
     )
 

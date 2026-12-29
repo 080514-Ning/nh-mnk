@@ -19,8 +19,7 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const ENGINES_DIR = path.join(REPO_ROOT, 'src', 'engines');
 
-async function loadEngine(fileName) {
-  const fullPath = path.join(ENGINES_DIR, fileName);
+async function loadTsModule(fullPath) {
   const source = fs.readFileSync(fullPath, 'utf8');
   const transpiled = ts.transpileModule(source, {
     fileName: fullPath,
@@ -34,6 +33,12 @@ async function loadEngine(fileName) {
   const encoded = Buffer.from(transpiled.outputText, 'utf8').toString('base64');
   return import(`data:text/javascript;base64,${encoded}`);
 }
+
+async function loadEngine(fileName) {
+  return loadTsModule(path.join(ENGINES_DIR, fileName));
+}
+
+const engineRegistry = new Map();
 
 let totalAssertions = 0;
 const failures = [];
@@ -77,6 +82,7 @@ function checkDefaultsAndPresets(organ, mod, simFnName, defaultName, presetsName
     const out = sim(preset.params);
     assertFiniteDeep(organ, `preset(${preset.id})->output`, out);
   }
+  engineRegistry.set(organ, { sim, def });
   return { sim, def, baseOut };
 }
 
@@ -417,15 +423,133 @@ async function runAll() {
     assert('coverage', testedFiles.has(file), `Engine file ${file} was not covered by regression suite`);
   }
 
+  // 27. Storyboards (6 Life Chains + 10 Myth Labs) automated parameter & metric direction verification
+  const storyboardsPath = path.join(REPO_ROOT, 'src', 'data', 'storyboards.ts');
+  assert('storyboards', fs.existsSync(storyboardsPath), 'Missing src/data/storyboards.ts');
+  const storyboardsMod = await loadTsModule(storyboardsPath);
+  const { LIFE_CHAINS, MYTH_LABS } = storyboardsMod;
+
+  assert(
+    'storyboards',
+    Array.isArray(LIFE_CHAINS) && LIFE_CHAINS.length === 6,
+    `Expected LIFE_CHAINS.length === 6, found ${Array.isArray(LIFE_CHAINS) ? LIFE_CHAINS.length : typeof LIFE_CHAINS}`
+  );
+  assert(
+    'storyboards',
+    Array.isArray(MYTH_LABS) && MYTH_LABS.length === 10,
+    `Expected MYTH_LABS.length === 10, found ${Array.isArray(MYTH_LABS) ? MYTH_LABS.length : typeof MYTH_LABS}`
+  );
+
+  function verifyStoryboardScene(scopeLabel, organId, scene) {
+    const entry = engineRegistry.get(organId);
+    assert(scopeLabel, Boolean(entry), `Unknown or unloaded organId '${organId}'`);
+    assert(
+      scopeLabel,
+      Number.isInteger(scene?.step) && scene.step >= 1 && scene.step <= 5,
+      `Invalid step '${scene?.step}' (expected integer 1..5)`
+    );
+    if (!entry || !scene) return;
+
+    const { sim, def } = entry;
+    for (const [paramSetName, paramMap] of [
+      ['fromParams', scene.fromParams],
+      ['toParams', scene.toParams],
+    ]) {
+      const isObj = Boolean(paramMap) && typeof paramMap === 'object' && !Array.isArray(paramMap);
+      assert(scopeLabel, isObj, `${paramSetName} must be an object`);
+      if (!isObj) continue;
+      for (const [key, val] of Object.entries(paramMap)) {
+        const hasKey = Object.prototype.hasOwnProperty.call(def, key);
+        assert(scopeLabel, hasKey, `${paramSetName}.${key} does not exist on DEFAULT params of '${organId}'`);
+        if (!hasKey) continue;
+        const expectedType = typeof def[key];
+        assert(
+          scopeLabel,
+          typeof val === expectedType,
+          `${paramSetName}.${key} type mismatch on '${organId}': got ${typeof val}, expected ${expectedType}`
+        );
+        if (typeof val === 'number') {
+          assert(scopeLabel, Number.isFinite(val), `${paramSetName}.${key} must be finite (got ${val})`);
+        }
+      }
+    }
+
+    const fromOut = sim({ ...def, ...(scene.fromParams || {}) });
+    const toOut = sim({ ...def, ...(scene.toParams || {}) });
+    assertFiniteDeep(scopeLabel, 'fromParams->output', fromOut);
+    assertFiniteDeep(scopeLabel, 'toParams->output', toOut);
+
+    const metric = scene.expectedMetric;
+    assert(
+      scopeLabel,
+      Boolean(metric) && typeof metric.key === 'string' && (metric.direction === 'up' || metric.direction === 'down'),
+      `Invalid expectedMetric specification`
+    );
+    if (!metric || typeof metric.key !== 'string') return;
+
+    const fromVal = fromOut?.[metric.key];
+    const toVal = toOut?.[metric.key];
+    assert(
+      scopeLabel,
+      typeof fromVal === 'number' && Number.isFinite(fromVal),
+      `expectedMetric '${metric.key}' missing or non-finite on fromParams output of '${organId}' (got ${fromVal})`
+    );
+    assert(
+      scopeLabel,
+      typeof toVal === 'number' && Number.isFinite(toVal),
+      `expectedMetric '${metric.key}' missing or non-finite on toParams output of '${organId}' (got ${toVal})`
+    );
+    if (typeof fromVal === 'number' && Number.isFinite(fromVal) && typeof toVal === 'number' && Number.isFinite(toVal)) {
+      if (metric.direction === 'up') {
+        assert(
+          scopeLabel,
+          toVal > fromVal,
+          `expectedMetric '${metric.key}' expected direction 'up', got ${fromVal} -> ${toVal}`
+        );
+      } else if (metric.direction === 'down') {
+        assert(
+          scopeLabel,
+          toVal < fromVal,
+          `expectedMetric '${metric.key}' expected direction 'down', got ${fromVal} -> ${toVal}`
+        );
+      }
+    }
+  }
+
+  let verifiedLifeChainScenes = 0;
+  if (Array.isArray(LIFE_CHAINS)) {
+    for (const chain of LIFE_CHAINS) {
+      assert(`chain:${chain?.id}`, Array.isArray(chain?.scenes) && chain.scenes.length > 0, 'Life chain has no scenes');
+      if (!Array.isArray(chain?.scenes)) continue;
+      for (let i = 0; i < chain.scenes.length; i += 1) {
+        const scene = chain.scenes[i];
+        verifyStoryboardScene(`chain:${chain.id}#${i + 1}(${scene?.organId})`, scene?.organId, scene);
+        verifiedLifeChainScenes += 1;
+      }
+    }
+  }
+
+  let verifiedMythContrastScenes = 0;
+  if (Array.isArray(MYTH_LABS)) {
+    for (const myth of MYTH_LABS) {
+      for (const stance of ['wrong', 'right']) {
+        verifyStoryboardScene(`myth:${myth?.id}.${stance}(${myth?.organId})`, myth?.organId, myth?.[stance]);
+        verifiedMythContrastScenes += 1;
+      }
+    }
+  }
+
   if (failures.length > 0) {
-    console.error(`NH MNK Engine Regression FAILED (${failures.length} failure(s), ${totalAssertions} assertions across ${testedFiles.size} engines):`);
+    console.error(`NH MNK Engine Regression FAILED (${failures.length} failure(s), ${totalAssertions} assertions across ${testedFiles.size} engines + ${verifiedLifeChainScenes} life-chain scenes + ${verifiedMythContrastScenes} myth-lab contrast scenes):`);
     for (const f of failures) {
       console.error(`  - ${f}`);
     }
     process.exit(1);
   }
 
-  console.log(`PASS: All ${testedFiles.size} physiology engines verified (${totalAssertions} numerical & causal assertions, 0 NaN/Infinity).`);
+  console.log(
+    `PASS: All ${testedFiles.size} physiology engines + ${LIFE_CHAINS.length} Life Chains (${verifiedLifeChainScenes} scenes) + ${MYTH_LABS.length} Myth Labs (${verifiedMythContrastScenes} contrast scenes) verified (${totalAssertions} assertions, 0 NaN/Infinity).`
+  );
 }
 
 runAll().catch((err) => {

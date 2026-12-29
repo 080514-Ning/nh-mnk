@@ -4571,3 +4571,894 @@ input[type='range'].atlas-range::-moz-range-thumb {
     padding: 0 7px;
   }
 }
+
+
+/* ============================================================================
+   Phase 2: Life Chains & Myth Lab (StoryboardDrawer, StoryboardHud, Fade Curtain)
+   Style A locked: Warm Paper (#F6F5F0) × Pine Ink Green (#1E3A34) / Dark (#101715)
+   ============================================================================ */
+
+/* Header Compact Triggers (never crowd ← 人体总览 or center organ dropdown) */
+.header-sb-btn {
+  border-color: var(--accent-pine-border);
+  background: var(--bg-surface);
+  color: var(--accent-pine);
+  font-weight: 600;
+  gap: 5px;
+}
+
+.header-sb-btn:hover,
+.header-sb-btn.active {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+}
+
+.header-sb-btn.myth {
+  border-color: color-mix(in srgb, var(--arterial) 30%, var(--border-subtle));
+  color: var(--arterial);
+}
+
+.header-sb-btn.myth:hover,
+.header-sb-btn.myth.active {
+  border-color: var(--arterial);
+  background: var(--arterial);
+  color: #f9f8f3;
+}
+
+@media (max-width: 1220px) {
+  .header-sb-label,
+  .header-finder-label {
+    display: none;
+  }
+
+  .header-sb-btn,
+  .header-finder-btn {
+    padding: 0 8px;
+  }
+}
+
+/* BodyAtlasHome Quick-Entry Storyboard Accents */
+.atlas-qf-btn.storyboard-primary {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+}
+
+.atlas-qf-btn.storyboard-primary:hover {
+  background: var(--accent-pine-hover);
+  border-color: var(--accent-pine-hover);
+}
+
+.atlas-qf-btn.storyboard-myth {
+  border-color: color-mix(in srgb, var(--arterial) 42%, var(--border-subtle));
+  background: color-mix(in srgb, var(--arterial-soft) 55%, var(--bg-elevated));
+  color: var(--arterial);
+}
+
+.atlas-qf-btn.storyboard-myth:hover {
+  border-color: var(--arterial);
+  background: var(--arterial-soft);
+}
+
+/* 200ms Cross-Organ Fade Curtain over 3D Canvas */
+.viewport-fade-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: var(--bg-canvas);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.viewport-fade-curtain.active {
+  opacity: 0.94;
+}
+
+/* ============================================================================
+   StoryboardDrawer (Lazy-loaded Life Chains & Myth Lab Catalog)
+   ============================================================================ */
+
+.sb-drawer-shell {
+  width: min(1040px, 94vw);
+  max-height: min(86vh, 820px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  box-shadow: 0 22px 54px rgba(16, 23, 21, 0.22);
+  overflow: hidden;
+}
+
+.sb-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+}
+
+.sb-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sb-chain-card,
+.sb-myth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.sb-chain-card:hover,
+.sb-myth-card:hover {
+  border-color: var(--accent-pine);
+  box-shadow: var(--shadow-soft);
+}
+
+.sb-chain-card.active {
+  border-color: var(--accent-pine);
+  background: color-mix(in srgb, var(--accent-pine-soft) 45%, var(--bg-elevated));
+  box-shadow: 0 0 0 1px var(--accent-pine-border);
+}
+
+.sb-myth-card.active {
+  border-color: var(--arterial);
+  background: color-mix(in srgb, var(--arterial-soft) 38%, var(--bg-elevated));
+}
+
+.sb-card-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sb-index-num {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.sb-tag-pill {
+  font-size: 10.8px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+  border: 1px solid var(--accent-pine-border);
+}
+
+.sb-tag-pill.myth {
+  background: var(--arterial-soft);
+  color: var(--arterial);
+  border-color: color-mix(in srgb, var(--arterial) 30%, transparent);
+}
+
+.sb-duration-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.sb-active-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+}
+
+.sb-prop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.4px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: var(--gold-soft);
+  color: var(--status-caution-fg);
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+}
+
+.sb-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.sb-myth-claim {
+  font-size: 14.5px;
+}
+
+.sb-card-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.sb-domino-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.sb-domino-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 11.2px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.sb-domino-chip:hover {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+}
+
+.sb-domino-num {
+  color: var(--accent-pine);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.sb-domino-arrow {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.sb-card-footer {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--accent-pine);
+  font-size: 11.8px;
+  font-weight: 600;
+}
+
+.sb-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sb-card-arrow {
+  transition: transform 0.15s ease;
+}
+
+.sb-chain-card:hover .sb-card-arrow {
+  transform: translateX(2px);
+}
+
+.sb-myth-actions-row {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sb-stance-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-size: 11.2px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.14s ease;
+}
+
+.sb-stance-quick-btn.wrong {
+  color: var(--arterial);
+  border-color: color-mix(in srgb, var(--arterial) 34%, transparent);
+  background: color-mix(in srgb, var(--arterial-soft) 60%, var(--bg-surface));
+}
+
+.sb-stance-quick-btn.wrong:hover {
+  background: var(--arterial);
+  border-color: var(--arterial);
+  color: #f9f8f3;
+}
+
+.sb-stance-quick-btn.right {
+  color: var(--accent-pine);
+  border-color: var(--accent-pine-border);
+  background: color-mix(in srgb, var(--accent-pine-soft) 60%, var(--bg-surface));
+}
+
+.sb-stance-quick-btn.right:hover {
+  background: var(--accent-pine);
+  border-color: var(--accent-pine);
+  color: var(--accent-pine-text);
+}
+
+/* ============================================================================
+   StoryboardHud (Docked Bottom Viewport Controller — Zero-Scroll Desktop Safe)
+   ============================================================================ */
+
+.sb-hud-dock {
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 16px 10px;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border-strong);
+  z-index: 9;
+}
+
+.sb-hud-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.sb-hud-progress-fill {
+  height: 100%;
+  background: var(--accent-pine);
+  transition: width 0.06s linear, background-color 0.2s ease;
+}
+
+.sb-hud-progress-fill.wrong {
+  background: var(--arterial);
+}
+
+.sb-hud-progress-fill.right {
+  background: var(--accent-pine);
+}
+
+.sb-hud-progress-fill.manual {
+  background: var(--gold);
+}
+
+.sb-hud-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sb-hud-title-cluster {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sb-hud-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.6px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sb-hud-mode-badge.story {
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+  border: 1px solid var(--accent-pine-border);
+}
+
+.sb-hud-mode-badge.myth {
+  background: var(--arterial-soft);
+  color: var(--arterial);
+  border: 1px solid color-mix(in srgb, var(--arterial) 30%, transparent);
+}
+
+.sb-hud-main-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sb-hud-state-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sb-hud-state-chip.running {
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+}
+
+.sb-hud-state-chip.done {
+  background: var(--status-normal-bg);
+  color: var(--status-normal-fg);
+}
+
+.sb-hud-state-chip.manual {
+  background: var(--status-caution-bg);
+  color: var(--status-caution-fg);
+}
+
+.sb-hud-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.sb-hud-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 25px;
+  padding: 0 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.sb-hud-mini-btn:hover {
+  border-color: var(--accent-pine);
+  color: var(--accent-pine);
+  background: var(--accent-pine-soft);
+}
+
+.sb-hud-mini-btn.copied {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+}
+
+.sb-hud-mini-btn.close:hover {
+  border-color: var(--arterial);
+  color: var(--arterial);
+  background: var(--arterial-soft);
+}
+
+/* Domino Step Strip inside Life Chain HUD */
+.sb-domino-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sb-domino-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.sb-domino-pill:hover {
+  border-color: var(--accent-pine);
+  color: var(--accent-pine);
+}
+
+.sb-domino-pill.completed {
+  border-color: var(--accent-pine-border);
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+}
+
+.sb-domino-pill.active {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+  font-weight: 600;
+}
+
+.sb-domino-pill-num {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Dual-State Capsule Toggle inside Myth Lab HUD */
+.sb-myth-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sb-myth-capsule {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  padding: 2.5px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  gap: 3px;
+  max-width: 100%;
+}
+
+.sb-myth-capsule-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.8px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.sb-myth-capsule-btn:hover {
+  color: var(--text-primary);
+}
+
+.sb-myth-capsule-btn.wrong.active {
+  background: var(--arterial);
+  border-color: var(--arterial);
+  color: #f9f8f3;
+  box-shadow: 0 1px 4px rgba(184, 74, 57, 0.25);
+}
+
+.sb-myth-capsule-btn.right.active {
+  background: var(--accent-pine);
+  border-color: var(--accent-pine);
+  color: var(--accent-pine-text);
+  box-shadow: 0 1px 4px rgba(30, 58, 52, 0.22);
+}
+
+.sb-capsule-mark {
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.sb-capsule-sub {
+  font-weight: 500;
+  opacity: 0.88;
+  font-size: 11px;
+}
+
+/* HUD Body & Captions */
+.sb-hud-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-hud-scene-headline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 2px;
+}
+
+.sb-scene-title {
+  font-size: 12.6px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sb-metric-chip {
+  font-family: var(--font-mono);
+  font-size: 10.6px;
+  font-weight: 600;
+  padding: 1.5px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.sb-metric-chip.dir-up,
+.sb-metric-chip.myth-wrong {
+  background: var(--arterial-soft);
+  color: var(--arterial);
+}
+
+.sb-metric-chip.dir-down {
+  background: var(--venous-soft);
+  color: var(--venous);
+}
+
+.sb-metric-chip.myth-right {
+  background: var(--status-normal-bg);
+  color: var(--status-normal-fg);
+}
+
+.sb-hud-caption-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.sb-hud-next-callout {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border-left: 2.5px solid var(--accent-pine);
+  font-size: 11.4px;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+.sb-next-kicker {
+  font-weight: 700;
+  color: var(--accent-pine);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sb-hud-redflag-inline {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--status-urgent-bg) 52%, var(--bg-surface));
+  border-left: 2.5px solid var(--arterial);
+  font-size: 11.4px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.sb-myth-insight-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.sb-myth-insight-item {
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.sb-myth-insight-item p {
+  margin: 2px 0 0;
+  font-size: 11.6px;
+  line-height: 1.46;
+  color: var(--text-secondary);
+}
+
+.sb-insight-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.2px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* HUD Footer Controls Row */
+.sb-hud-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.sb-hud-controls-left,
+.sb-hud-controls-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sb-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.sb-ctrl-btn:hover:not(:disabled) {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+}
+
+.sb-ctrl-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.sb-ctrl-btn.primary {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+}
+
+.sb-ctrl-btn.primary:hover:not(:disabled) {
+  background: var(--accent-pine-hover);
+  color: var(--accent-pine-text);
+}
+
+.sb-ctrl-btn.subtle-danger {
+  border-color: color-mix(in srgb, var(--arterial) 32%, transparent);
+  color: var(--arterial);
+  background: color-mix(in srgb, var(--arterial-soft) 50%, var(--bg-surface));
+}
+
+.sb-ctrl-btn.subtle-danger:hover,
+.sb-ctrl-btn.subtle-danger.active {
+  border-color: var(--arterial);
+  background: var(--arterial-soft);
+  color: var(--arterial);
+}
+
+.sb-ctrl-btn.sandbox {
+  border-color: var(--accent-pine-border);
+  color: var(--accent-pine);
+  background: var(--bg-elevated);
+}
+
+@media (max-width: 959px) {
+  .sb-drawer-shell {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 92vh;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .sb-drawer-body {
+    padding: 12px 12px 16px;
+  }
+
+  .sb-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .viewport-column.has-storyboard-hud {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .viewport-column.has-storyboard-hud .viewport-canvas-wrap {
+    height: 40vh;
+    min-height: 270px;
+    max-height: 350px;
+    flex: none;
+  }
+
+  .viewport-column.has-storyboard-hud .legend-pill-group {
+    display: none;
+  }
+
+  .sb-hud-dock {
+    padding: 9px 12px 10px;
+  }
+
+  .sb-hud-header-row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .sb-hud-title-cluster {
+    flex-wrap: wrap;
+    row-gap: 5px;
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .sb-hud-main-title {
+    flex: 1 1 100%;
+    order: 3;
+    white-space: normal;
+    line-height: 1.35;
+  }
+
+  .sb-hud-head-tools {
+    margin-left: auto;
+  }
+
+  .sb-hide-sm,
+  .sb-capsule-sub {
+    display: none;
+  }
+
+  .sb-myth-capsule {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sb-myth-capsule-btn {
+    padding: 0 8px;
+    font-size: 11.4px;
+  }
+
+  .sb-hud-next-callout {
+    flex-direction: column;
+    gap: 2px;
+  }
+}

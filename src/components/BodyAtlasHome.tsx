@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowRight, FlaskConical, ShieldAlert } from 'lucide-react';
+import { ArrowRight, Clapperboard, FlaskConical, ShieldAlert, TestTube2 } from 'lucide-react';
 import type { OrganId, TranslationBundle } from '../i18n/translations';
 import { countMasteredOrgans, type MasteredProgressMap } from '../services/learningProgress';
 import type { PracticalFinderTab } from './PracticalFinderModal';
+import type { StoryboardDrawerTab } from './StoryboardDrawer';
 
 export type AtlasSex = 'male' | 'female';
 
@@ -14,6 +15,7 @@ interface BodyAtlasHomeProps {
   onSelectOrgan: (organ: OrganId) => void;
   onEnterOrgan: (organ: OrganId) => void;
   onOpenFinder: (tab: PracticalFinderTab) => void;
+  onOpenStoryboardDrawer: (tab: StoryboardDrawerTab) => void;
 }
 
 const COMMON_MODULE_ORDER: { id: OrganId; num: string }[] = [
@@ -74,6 +76,7 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
   onSelectOrgan,
   onEnterOrgan,
   onOpenFinder,
+  onOpenStoryboardDrawer,
 }) => {
   const [sex, setSex] = useState<AtlasSex>(() =>
     selectedOrgan === 'pelvis_female' ? 'female' : 'male'
@@ -1926,7 +1929,30 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
           RIGHT 38%: ARCHIVAL ORGAN PREVIEW CARD & COMPACT 9-MODULE GRID
          ===================================================================== */}
       <aside className="atlas-inspector-col">
-        {/* Compact Practical Reference Quick-Entry Bar (Zero Atlas Stage Crowding) */}
+        {/* Compact Storyboard & Practical Reference Quick-Entry Bars (Zero Atlas Stage Crowding) */}
+        <div
+          className="atlas-quick-finder-bar two-col"
+          role="region"
+          aria-label={isZh ? '生活剧场与误区实验室入口' : 'Life Chains and Myth Lab shortcuts'}
+        >
+          <button
+            type="button"
+            className="atlas-qf-btn storyboard-primary"
+            onClick={() => onOpenStoryboardDrawer('chains')}
+          >
+            <Clapperboard size={13} />
+            <span>{isZh ? '生活剧场（6条连锁）' : 'Life Chains (6)'}</span>
+          </button>
+          <button
+            type="button"
+            className="atlas-qf-btn storyboard-myth"
+            onClick={() => onOpenStoryboardDrawer('myths')}
+          >
+            <TestTube2 size={13} />
+            <span>{isZh ? '误区实验室（10项）' : 'Myth Lab (10)'}</span>
+          </button>
+        </div>
+
         <div
           className="atlas-quick-finder-bar two-col"
           role="region"

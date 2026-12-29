@@ -4,7 +4,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clapperboard,
   Compass,
+  FlaskConical,
   Globe,
   Moon,
   RefreshCw,
@@ -14,6 +16,7 @@ import {
 import type { Lang, OrganId, TranslationBundle } from '../i18n/translations';
 import type { LocalAssistantStatus } from '../services/localAssistant';
 import type { PracticalFinderTab } from './PracticalFinderModal';
+import type { StoryboardDrawerTab } from './StoryboardDrawer';
 
 export type AppView = 'atlas' | 'organ';
 
@@ -28,6 +31,8 @@ interface HeaderProps {
   onBackToAtlas: () => void;
   onSelectOrgan: (organ: OrganId) => void;
   onOpenFinder: (tab?: PracticalFinderTab) => void;
+  onOpenStoryboardDrawer: (tab: StoryboardDrawerTab) => void;
+  activeStoryboardMode?: 'story' | 'myth' | null;
   onOpenAiExplainer: () => void;
   onToggleLang: () => void;
   onToggleTheme: () => void;
@@ -126,6 +131,8 @@ export const Header: React.FC<HeaderProps> = ({
   onBackToAtlas,
   onSelectOrgan,
   onOpenFinder,
+  onOpenStoryboardDrawer,
+  activeStoryboardMode = null,
   onOpenAiExplainer,
   onToggleLang,
   onToggleTheme,
@@ -291,12 +298,32 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           type="button"
+          className={`icon-btn header-sb-btn ${activeStoryboardMode === 'story' ? 'active' : ''}`}
+          onClick={() => onOpenStoryboardDrawer('chains')}
+          title={lang === 'zh' ? '生活剧场：6 条跨器官因果连锁' : 'Life Chains: 6 Cross-Organ Scenarios'}
+        >
+          <Clapperboard size={13} />
+          <span className="header-sb-label">{lang === 'zh' ? '生活剧场' : 'Life Chains'}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`icon-btn header-sb-btn myth ${activeStoryboardMode === 'myth' ? 'active' : ''}`}
+          onClick={() => onOpenStoryboardDrawer('myths')}
+          title={lang === 'zh' ? '误区实验室：10 项日常医学迷思对照' : 'Myth Lab: 10 Everyday Medical Myths'}
+        >
+          <FlaskConical size={13} />
+          <span className="header-sb-label">{lang === 'zh' ? '误区实验室' : 'Myth Lab'}</span>
+        </button>
+
+        <button
+          type="button"
           className="icon-btn header-finder-btn"
           onClick={() => onOpenFinder('lab')}
           title={lang === 'zh' ? '生活实用速查（体检指标速查 · 急诊红旗口袋卡）' : 'Practical Reference Workbench'}
         >
           <Compass size={13} style={{ color: 'var(--accent-pine)' }} />
-          <span>{lang === 'zh' ? '生活速查' : 'Quick Finder'}</span>
+          <span className="header-finder-label">{lang === 'zh' ? '生活速查' : 'Quick Finder'}</span>
         </button>
 
         <button

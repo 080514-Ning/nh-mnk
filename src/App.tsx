@@ -1,13 +1,22 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BodyAtlasHome } from './components/BodyAtlasHome';
 import { Header, type AppView } from './components/Header';
-import type { AlveolusFocusParam } from './components/OrganViewport';
+import type { ActiveViewportProp, AlveolusFocusParam } from './components/OrganViewport';
 import { ViewportErrorBoundary } from './components/ViewportErrorBoundary';
 import type {
   PracticalFinderTab,
   PresetJumpOrigin,
 } from './components/PracticalFinderModal';
+import type { StoryboardDrawerTab } from './components/StoryboardDrawer';
+import type { StoryboardSession } from './components/StoryboardHud';
 import type { PresetParamsOverride } from './data/labIndicators';
+import type {
+  FishbonePropSpec,
+  LifeChain,
+  MythLab,
+  MythStance,
+  StoryboardParamMap,
+} from './data/storyboards';
 
 const OrganViewport = lazy(() =>
   import('./components/OrganViewport').then((m) => ({ default: m.OrganViewport }))
@@ -23,6 +32,12 @@ const SelectionExplainer = lazy(() =>
 );
 const AiSettingsModal = lazy(() =>
   import('./components/AiSettingsModal').then((m) => ({ default: m.AiSettingsModal }))
+);
+const StoryboardDrawer = lazy(() =>
+  import('./components/StoryboardDrawer').then((m) => ({ default: m.StoryboardDrawer }))
+);
+const StoryboardHud = lazy(() =>
+  import('./components/StoryboardHud').then((m) => ({ default: m.StoryboardHud }))
 );
 import {
   DEFAULT_AIRWAY_PARAMS,
@@ -215,6 +230,44 @@ function decodePosture(val: unknown): StomachPosture {
   return 'upright';
 }
 
+const STORYBOARD_TWEEN_DURATION_MS = 1800;
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function getDefaultParamsForOrgan(targetOrgan: OrganId): PresetParamsOverride {
+  const defaultsByOrgan: Record<OrganId, PresetParamsOverride> = {
+    alveolus: { ...DEFAULT_ALVEOLUS_PARAMS },
+    nephron: { ...DEFAULT_NEPHRON_PARAMS },
+    stomach: { ...DEFAULT_STOMACH_PARAMS },
+    heart: { ...DEFAULT_HEART_PARAMS },
+    skin: { ...DEFAULT_SKIN_PARAMS },
+    ear: { ...DEFAULT_EAR_PARAMS },
+    eye: { ...DEFAULT_EYE_PARAMS },
+    liver: { ...DEFAULT_LIVER_PARAMS },
+    brain: { ...DEFAULT_BRAIN_PARAMS },
+    immune: { ...DEFAULT_IMMUNE_PARAMS },
+    airway: { ...DEFAULT_AIRWAY_PARAMS },
+    vein: { ...DEFAULT_VEIN_PARAMS },
+    spine: { ...DEFAULT_SPINE_PARAMS },
+    thyroid: { ...DEFAULT_THYROID_PARAMS },
+    tooth: { ...DEFAULT_TOOTH_PARAMS },
+    gallbladder: { ...DEFAULT_GALLBLADDER_PARAMS },
+    tumor: { ...DEFAULT_TUMOR_PARAMS },
+    pancreas: { ...DEFAULT_PANCREAS_PARAMS },
+    pelvis_male: { ...DEFAULT_PELVIS_MALE_PARAMS },
+    pelvis_female: { ...DEFAULT_PELVIS_FEMALE_PARAMS },
+    knee: { ...DEFAULT_KNEE_PARAMS },
+    colon: { ...DEFAULT_COLON_PARAMS },
+    sinus: { ...DEFAULT_SINUS_PARAMS },
+    bladder: { ...DEFAULT_BLADDER_PARAMS },
+    bone: { ...DEFAULT_BONE_PARAMS },
+    muscle: { ...DEFAULT_MUSCLE_PARAMS },
+  };
+  return defaultsByOrgan[targetOrgan];
+}
+
 export const App: React.FC = () => {
   const initialRoute = useMemo(
     () => (typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { view: 'atlas' as const }),
@@ -238,8 +291,35 @@ export const App: React.FC = () => {
   const lastWrittenHashRef = useRef<string>(
     typeof window !== 'undefined' ? window.location.hash : ''
   );
-  const prevNavKeyRef = useRef<string>(`${initialRoute.view}:${initialRoute.organ ?? 'heart'}`);
+  const prevNavKeyRef = useRef<string>(
+    initialRoute.storyChainId
+      ? `story:${initialRoute.storyChainId}:${initialRoute.storySceneIndex ?? 0}`
+      : initialRoute.mythId
+        ? `myth:${initialRoute.mythId}`
+        : `${initialRoute.view}:${initialRoute.organ ?? 'heart'}`
+  );
   const initialParamsAppliedRef = useRef<boolean>(false);
+  const pendingStoryboardHydrationRef = useRef<boolean>(
+    Boolean(initialRoute.storyChainId || initialRoute.mythId)
+  );
+
+  // Unified Storyboard Player state (shared by Life Chains & Myth Lab)
+  const [storyboardDrawerOpen, setStoryboardDrawerOpen] = useState(false);
+  const [storyboardDrawerTab, setStoryboardDrawerTab] = useState<StoryboardDrawerTab>('chains');
+  const [storyboard, setStoryboard] = useState<StoryboardSession | null>(null);
+  const [tweenProgress, setTweenProgress] = useState<number>(1);
+  const [isTweening, setIsTweening] = useState<boolean>(false);
+  const [userTookControl, setUserTookControl] = useState<boolean>(false);
+  const [viewportTransitioning, setViewportTransitioning] = useState<boolean>(false);
+  const [fishbonePropSpec, setFishbonePropSpec] = useState<FishbonePropSpec | null>(null);
+
+  const tweenRafRef = useRef<number | null>(null);
+  const fadeTimerRef = useRef<number | null>(null);
+  const prefetchedGlbUrlsRef = useRef<Set<string>>(new Set());
+  const organRef = useRef<OrganId>(organ);
+  organRef.current = organ;
+  const storyboardRef = useRef<StoryboardSession | null>(storyboard);
+  storyboardRef.current = storyboard;
 
   // Inner Ear Epley 4-step cascade + one-shot head-turn pulse
   const [epleyPlaying, setEpleyPlaying] = useState(false);
@@ -315,191 +395,220 @@ export const App: React.FC = () => {
     };
   }, [lang]);
 
+  const cancelStoryboardTween = useCallback((markManualControl = false) => {
+    if (tweenRafRef.current !== null) {
+      cancelAnimationFrame(tweenRafRef.current);
+      tweenRafRef.current = null;
+    }
+    setIsTweening(false);
+    if (markManualControl && storyboardRef.current) {
+      setUserTookControl(true);
+    }
+  }, []);
+
   const stopEpley = useCallback(() => {
     setEpleyPlaying(false);
   }, []);
 
+  const stopInteractiveModes = useCallback(() => {
+    stopEpley();
+    cancelStoryboardTween(true);
+  }, [stopEpley, cancelStoryboardTween]);
+
+  useEffect(() => {
+    return () => {
+      if (tweenRafRef.current !== null) {
+        cancelAnimationFrame(tweenRafRef.current);
+        tweenRafRef.current = null;
+      }
+      if (fadeTimerRef.current !== null) {
+        window.clearTimeout(fadeTimerRef.current);
+        fadeTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const handleManualAlveolus = useCallback(
     (next: AlveolusParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setAlveolusParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualNephron = useCallback(
     (next: NephronParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setNephronParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualStomach = useCallback(
     (next: StomachParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setStomachParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualHeart = useCallback(
     (next: HeartParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setHeartParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualSkin = useCallback(
     (next: SkinParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setSkinParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualEar = useCallback(
     (next: EarParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setEarParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualEye = useCallback(
     (next: EyeParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setEyeParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualLiver = useCallback(
     (next: LiverParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setLiverParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualBrain = useCallback(
     (next: BrainParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setBrainParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualImmune = useCallback(
     (next: ImmuneParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setImmuneParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualAirway = useCallback(
     (next: AirwayParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setAirwayParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualVein = useCallback(
     (next: VeinParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setVeinParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualSpine = useCallback(
     (next: SpineParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setSpineParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualThyroid = useCallback(
     (next: ThyroidParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setThyroidParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualTooth = useCallback(
     (next: ToothParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setToothParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualGallbladder = useCallback(
     (next: GallbladderParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setGallbladderParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualTumor = useCallback(
     (next: TumorParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setTumorParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualPancreas = useCallback(
     (next: PancreasParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setPancreasParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualPelvisMale = useCallback(
     (next: PelvisMaleParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setPelvisMaleParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualPelvisFemale = useCallback(
     (next: PelvisFemaleParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setPelvisFemaleParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualKnee = useCallback(
     (next: KneeParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setKneeParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualColon = useCallback(
     (next: ColonParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setColonParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualSinus = useCallback(
     (next: SinusParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setSinusParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualBladder = useCallback(
     (next: BladderParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setBladderParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualBone = useCallback(
     (next: BoneParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setBoneParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
   const handleManualMuscle = useCallback(
     (next: MuscleParams) => {
-      stopEpley();
+      stopInteractiveModes();
       setMuscleParams(next);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
 
   // One-click 4-Step Epley Sequence Cascade inside Inner Ear Step 04
@@ -551,7 +660,7 @@ export const App: React.FC = () => {
 
   // Keyboard shortcuts on desktop organ workbench (ArrowLeft/Right and 1..5 switch steps)
   useEffect(() => {
-    if (view !== 'organ' || finderOpen || aiSettingsOpen) return;
+    if (view !== 'organ' || finderOpen || aiSettingsOpen || storyboardDrawerOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -566,21 +675,21 @@ export const App: React.FC = () => {
       }
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        stopEpley();
+        stopInteractiveModes();
         setGuidedStep((s) => Math.max(0, s - 1));
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        stopEpley();
+        stopInteractiveModes();
         setGuidedStep((s) => Math.min(4, s + 1));
       } else if (e.key >= '1' && e.key <= '5') {
         e.preventDefault();
-        stopEpley();
+        stopInteractiveModes();
         setGuidedStep(Number(e.key) - 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [view, finderOpen, aiSettingsOpen, stopEpley]);
+  }, [view, finderOpen, aiSettingsOpen, storyboardDrawerOpen, stopInteractiveModes]);
 
   // Probe optional local Python assistant (Mode 3 dual-mode architecture)
   useEffect(() => {
@@ -643,6 +752,8 @@ export const App: React.FC = () => {
   const handleSelectOrgan = useCallback(
     (nextOrgan: OrganId) => {
       stopEpley();
+      cancelStoryboardTween(false);
+      setStoryboard(null);
       setOrgan(nextOrgan);
       setSelectedAtlasOrgan(nextOrgan);
       setGuidedStep(0);
@@ -650,21 +761,28 @@ export const App: React.FC = () => {
       setPresetOriginBanner(null);
       setView('organ');
     },
-    [stopEpley]
+    [stopEpley, cancelStoryboardTween]
   );
 
   const handleBackToAtlas = useCallback(() => {
     stopEpley();
+    cancelStoryboardTween(false);
+    setStoryboard(null);
     setSelectedAtlasOrgan(organ);
     setAlveolusFocusParam(null);
     setPresetOriginBanner(null);
     setView('atlas');
-  }, [organ, stopEpley]);
+  }, [organ, stopEpley, cancelStoryboardTween]);
 
   const handleOpenFinder = useCallback((tab: PracticalFinderTab = 'lab', labId?: string) => {
     setFinderTab(tab);
     setFinderLabId(labId ?? null);
     setFinderOpen(true);
+  }, []);
+
+  const handleOpenStoryboardDrawer = useCallback((tab: StoryboardDrawerTab = 'chains') => {
+    setStoryboardDrawerTab(tab);
+    setStoryboardDrawerOpen(true);
   }, []);
 
   const handleChallengeCorrect = useCallback((targetOrgan: OrganId, challengeId: string) => {
@@ -673,10 +791,10 @@ export const App: React.FC = () => {
 
   const handleChangeGuidedStep = useCallback(
     (step: number) => {
-      stopEpley();
+      stopInteractiveModes();
       setGuidedStep(step);
     },
-    [stopEpley]
+    [stopInteractiveModes]
   );
 
   const handleToggleTheme = () => {
@@ -876,6 +994,8 @@ export const App: React.FC = () => {
       origin?: PresetJumpOrigin
     ) => {
       stopEpley();
+      cancelStoryboardTween(false);
+      setStoryboard(null);
       setOrgan(organId);
       setSelectedAtlasOrgan(organId);
       setAlveolusFocusParam(null);
@@ -887,51 +1007,180 @@ export const App: React.FC = () => {
       setFinderOpen(false);
       setPresetOriginBanner(origin ?? null);
     },
-    [applyParamsToOrgan, stopEpley]
+    [applyParamsToOrgan, stopEpley, cancelStoryboardTween]
   );
 
   const handleResetActiveOrgan = useCallback(() => {
-    stopEpley();
-    const defaultsByOrgan: Record<OrganId, PresetParamsOverride> = {
-      alveolus: { ...DEFAULT_ALVEOLUS_PARAMS },
-      nephron: { ...DEFAULT_NEPHRON_PARAMS },
-      stomach: { ...DEFAULT_STOMACH_PARAMS },
-      heart: { ...DEFAULT_HEART_PARAMS },
-      skin: { ...DEFAULT_SKIN_PARAMS },
-      ear: { ...DEFAULT_EAR_PARAMS },
-      eye: { ...DEFAULT_EYE_PARAMS },
-      liver: { ...DEFAULT_LIVER_PARAMS },
-      brain: { ...DEFAULT_BRAIN_PARAMS },
-      immune: { ...DEFAULT_IMMUNE_PARAMS },
-      airway: { ...DEFAULT_AIRWAY_PARAMS },
-      vein: { ...DEFAULT_VEIN_PARAMS },
-      spine: { ...DEFAULT_SPINE_PARAMS },
-      thyroid: { ...DEFAULT_THYROID_PARAMS },
-      tooth: { ...DEFAULT_TOOTH_PARAMS },
-      gallbladder: { ...DEFAULT_GALLBLADDER_PARAMS },
-      tumor: { ...DEFAULT_TUMOR_PARAMS },
-      pancreas: { ...DEFAULT_PANCREAS_PARAMS },
-      pelvis_male: { ...DEFAULT_PELVIS_MALE_PARAMS },
-      pelvis_female: { ...DEFAULT_PELVIS_FEMALE_PARAMS },
-      knee: { ...DEFAULT_KNEE_PARAMS },
-      colon: { ...DEFAULT_COLON_PARAMS },
-      sinus: { ...DEFAULT_SINUS_PARAMS },
-      bladder: { ...DEFAULT_BLADDER_PARAMS },
-      bone: { ...DEFAULT_BONE_PARAMS },
-      muscle: { ...DEFAULT_MUSCLE_PARAMS },
-    };
-    applyParamsToOrgan(organ, defaultsByOrgan[organ]);
+    stopInteractiveModes();
+    applyParamsToOrgan(organ, getDefaultParamsForOrgan(organ));
     setPresetOriginBanner(null);
-  }, [applyParamsToOrgan, organ, stopEpley]);
+  }, [applyParamsToOrgan, organ, stopInteractiveModes]);
+
+  // Unified Storyboard Player Engine: controlled single-run 1.8s easeInOutCubic tween (never loops)
+  const triggerCrossOrganFade = useCallback((prevOrganId: OrganId, nextOrganId: OrganId) => {
+    if (prevOrganId === nextOrganId) return;
+    if (fadeTimerRef.current !== null) {
+      window.clearTimeout(fadeTimerRef.current);
+    }
+    setViewportTransitioning(true);
+    fadeTimerRef.current = window.setTimeout(() => {
+      setViewportTransitioning(false);
+      fadeTimerRef.current = null;
+    }, 200);
+  }, []);
+
+  const startStoryboardTween = useCallback(
+    (targetOrgan: OrganId, fromParams: StoryboardParamMap, toParams: StoryboardParamMap) => {
+      cancelStoryboardTween(false);
+      const baseDefaults = getDefaultParamsForOrgan(targetOrgan);
+      const startSnapshot: PresetParamsOverride = { ...baseDefaults, ...fromParams };
+      const endSnapshot: PresetParamsOverride = { ...baseDefaults, ...toParams };
+
+      // Snap cleanly to start frame before animating
+      applyParamsToOrgan(targetOrgan, startSnapshot);
+      setUserTookControl(false);
+      setTweenProgress(0);
+      setIsTweening(true);
+
+      const keys = Object.keys(endSnapshot);
+      const startTime = performance.now();
+
+      const tick = (now: number) => {
+        const rawT = Math.min(1, (now - startTime) / STORYBOARD_TWEEN_DURATION_MS);
+        const eased = easeInOutCubic(rawT);
+        const frameParams: PresetParamsOverride = {};
+
+        for (const key of keys) {
+          const sv = startSnapshot[key];
+          const ev = endSnapshot[key];
+          if (typeof sv === 'number' && typeof ev === 'number') {
+            frameParams[key] = sv + (ev - sv) * eased;
+          } else {
+            frameParams[key] = rawT >= 0.5 ? ev : sv;
+          }
+        }
+
+        applyParamsToOrgan(targetOrgan, frameParams);
+        setTweenProgress(eased);
+
+        if (rawT < 1) {
+          tweenRafRef.current = requestAnimationFrame(tick);
+        } else {
+          tweenRafRef.current = null;
+          setTweenProgress(1);
+          setIsTweening(false);
+        }
+      };
+
+      tweenRafRef.current = requestAnimationFrame(tick);
+    },
+    [applyParamsToOrgan, cancelStoryboardTween]
+  );
+
+  const launchLifeChainScene = useCallback(
+    (chain: LifeChain, rawSceneIndex = 0) => {
+      const safeIdx = Math.max(0, Math.min(chain.scenes.length - 1, rawSceneIndex));
+      const scene = chain.scenes[safeIdx];
+      stopEpley();
+      triggerCrossOrganFade(organRef.current, scene.organId);
+      setOrgan(scene.organId);
+      setSelectedAtlasOrgan(scene.organId);
+      setGuidedStep(Math.max(0, Math.min(4, scene.step - 1)));
+      setAlveolusFocusParam(null);
+      setPresetOriginBanner(null);
+      setView('organ');
+      setStoryboardDrawerOpen(false);
+      setStoryboard({ mode: 'story', chain, sceneIndex: safeIdx });
+      startStoryboardTween(scene.organId, scene.fromParams, scene.toParams);
+    },
+    [stopEpley, triggerCrossOrganFade, startStoryboardTween]
+  );
+
+  const launchMythLab = useCallback(
+    (myth: MythLab, stance: MythStance = 'wrong') => {
+      const scene = stance === 'right' ? myth.right : myth.wrong;
+      stopEpley();
+      triggerCrossOrganFade(organRef.current, myth.organId);
+      if (myth.propId === 'fishbone_bolus' && !fishbonePropSpec) {
+        import('./data/storyboards').then((m) => setFishbonePropSpec(m.FISHBONE_PROP_SPEC));
+      }
+      setOrgan(myth.organId);
+      setSelectedAtlasOrgan(myth.organId);
+      setGuidedStep(Math.max(0, Math.min(4, scene.step - 1)));
+      setAlveolusFocusParam(null);
+      setPresetOriginBanner(null);
+      setView('organ');
+      setStoryboardDrawerOpen(false);
+      setStoryboard({ mode: 'myth', myth, stance });
+      startStoryboardTween(myth.organId, scene.fromParams, scene.toParams);
+    },
+    [stopEpley, triggerCrossOrganFade, startStoryboardTween, fishbonePropSpec]
+  );
+
+  const handleReplayStoryboard = useCallback(() => {
+    const active = storyboardRef.current;
+    if (!active) return;
+    if (active.mode === 'story') {
+      const scene = active.chain.scenes[active.sceneIndex];
+      if (!scene) return;
+      setGuidedStep(Math.max(0, Math.min(4, scene.step - 1)));
+      startStoryboardTween(scene.organId, scene.fromParams, scene.toParams);
+    } else {
+      const scene = active.stance === 'right' ? active.myth.right : active.myth.wrong;
+      setGuidedStep(Math.max(0, Math.min(4, scene.step - 1)));
+      startStoryboardTween(active.myth.organId, scene.fromParams, scene.toParams);
+    }
+  }, [startStoryboardTween]);
+
+  const handleJumpLifeChainScene = useCallback(
+    (nextIndex: number) => {
+      const active = storyboardRef.current;
+      if (!active || active.mode !== 'story') return;
+      launchLifeChainScene(active.chain, nextIndex);
+    },
+    [launchLifeChainScene]
+  );
+
+  const handleChangeMythStance = useCallback(
+    (nextStance: MythStance) => {
+      const active = storyboardRef.current;
+      if (!active || active.mode !== 'myth') return;
+      launchMythLab(active.myth, nextStance);
+    },
+    [launchMythLab]
+  );
+
+  const handleExitStoryboardToSandbox = useCallback(() => {
+    cancelStoryboardTween(false);
+    setStoryboard(null);
+    setUserTookControl(false);
+  }, [cancelStoryboardTween]);
+
+  const handleUserCameraInteract = useCallback(() => {
+    cancelStoryboardTween(true);
+  }, [cancelStoryboardTween]);
+
+  // Zero-wait cross-scene GLB prefetch for the upcoming organ in a Life Chain
+  useEffect(() => {
+    if (!storyboard || storyboard.mode !== 'story') return;
+    const nextScene = storyboard.chain.scenes[storyboard.sceneIndex + 1];
+    if (!nextScene) return;
+    const url = `./models/${nextScene.organId}.glb?v=${modelVersion}`;
+    if (prefetchedGlbUrlsRef.current.has(url)) return;
+    prefetchedGlbUrlsRef.current.add(url);
+    fetch(url).catch(() => {
+      prefetchedGlbUrlsRef.current.delete(url);
+    });
+  }, [storyboard, modelVersion]);
 
   // Apply Clinical Challenge verifyParams directly to the 3D organ & jump camera to proof step
   const handleApplyChallenge = useCallback(
     (verifyParams: Record<string, number | string | boolean>, stepIndex: number) => {
-      stopEpley();
+      stopInteractiveModes();
       applyParamsToOrgan(organ, verifyParams);
       setGuidedStep(Math.max(0, Math.min(4, stepIndex)));
     },
-    [applyParamsToOrgan, organ, stopEpley]
+    [applyParamsToOrgan, organ, stopInteractiveModes]
   );
 
   // Lookup active organ's current & default params for URL hash deep-link serialization
@@ -1001,26 +1250,87 @@ export const App: React.FC = () => {
     muscleParams,
   ]);
 
-  // Apply deep-linked params on initial mount if URL hash carried `p=...`
+  // Apply deep-linked params or hydrate deep-linked Life Chain / Myth Lab route on initial mount
   useEffect(() => {
     if (initialParamsAppliedRef.current) return;
     initialParamsAppliedRef.current = true;
+    if (initialRoute.storyChainId || initialRoute.mythId) {
+      let active = true;
+      import('./data/storyboards')
+        .then(({ LIFE_CHAINS, MYTH_LABS, FISHBONE_PROP_SPEC }) => {
+          if (!active) return;
+          if (initialRoute.storyChainId) {
+            const chain = LIFE_CHAINS.find((c) => c.id === initialRoute.storyChainId);
+            if (chain) {
+              const safeIdx = Math.max(
+                0,
+                Math.min(chain.scenes.length - 1, initialRoute.storySceneIndex ?? 0)
+              );
+              prevNavKeyRef.current = `story:${chain.id}:${safeIdx}`;
+              pendingStoryboardHydrationRef.current = false;
+              launchLifeChainScene(chain, safeIdx);
+              return;
+            }
+          } else if (initialRoute.mythId) {
+            const myth = MYTH_LABS.find((m) => m.id === initialRoute.mythId);
+            if (myth) {
+              if (myth.propId === 'fishbone_bolus') {
+                setFishbonePropSpec(FISHBONE_PROP_SPEC);
+              }
+              prevNavKeyRef.current = `myth:${myth.id}`;
+              pendingStoryboardHydrationRef.current = false;
+              launchMythLab(myth, initialRoute.mythMode ?? 'wrong');
+              return;
+            }
+          }
+          pendingStoryboardHydrationRef.current = false;
+          setStoryboard(null);
+          setView('atlas');
+        })
+        .catch(() => {
+          if (!active) return;
+          pendingStoryboardHydrationRef.current = false;
+          setStoryboard(null);
+          setView('atlas');
+        });
+      return () => {
+        active = false;
+      };
+    }
+
     if (initialRoute.view === 'organ' && initialRoute.organ && initialRoute.paramsOverride) {
       applyParamsToOrgan(initialRoute.organ, initialRoute.paramsOverride);
     }
-  }, [initialRoute, applyParamsToOrgan]);
+  }, [initialRoute, applyParamsToOrgan, launchLifeChainScene, launchMythLab]);
 
-  // Sync React state -> browser Hash URL (pushState on view/organ switches, replaceState on step/slider/lang)
+  // Sync React state -> browser Hash URL (pushState on view/organ/scene switches, replaceState on step/slider/lang)
   useEffect(() => {
+    if (pendingStoryboardHydrationRef.current) return;
+
+    const storyRoute =
+      storyboard?.mode === 'story'
+        ? { chainId: storyboard.chain.id, sceneIndex: storyboard.sceneIndex }
+        : null;
+    const mythRoute =
+      storyboard?.mode === 'myth'
+        ? { mythId: storyboard.myth.id, mode: storyboard.stance }
+        : null;
+
     const nextHash = buildHashRoute({
       view,
       organ,
       step: guidedStep,
       lang,
-      currentParams: view === 'organ' ? activeOrganParamPair.current : undefined,
-      defaultParams: view === 'organ' ? activeOrganParamPair.defaults : undefined,
+      currentParams: view === 'organ' && !storyboard ? activeOrganParamPair.current : undefined,
+      defaultParams: view === 'organ' && !storyboard ? activeOrganParamPair.defaults : undefined,
+      story: storyRoute,
+      myth: mythRoute,
     });
-    const navKey = `${view}:${organ}`;
+    const navKey = storyRoute
+      ? `story:${storyRoute.chainId}:${storyRoute.sceneIndex}`
+      : mythRoute
+        ? `myth:${mythRoute.mythId}`
+        : `${view}:${organ}`;
     if (window.location.hash !== nextHash) {
       lastWrittenHashRef.current = nextHash;
       if (prevNavKeyRef.current !== navKey) {
@@ -1030,7 +1340,7 @@ export const App: React.FC = () => {
       }
     }
     prevNavKeyRef.current = navKey;
-  }, [view, organ, guidedStep, lang, activeOrganParamPair]);
+  }, [view, organ, guidedStep, lang, activeOrganParamPair, storyboard]);
 
   // Listen to browser Back / Forward navigation via hashchange & popstate
   useEffect(() => {
@@ -1043,6 +1353,42 @@ export const App: React.FC = () => {
       if (parsed.lang) {
         setLang(parsed.lang);
       }
+
+      if (parsed.storyChainId || parsed.mythId) {
+        import('./data/storyboards').then(({ LIFE_CHAINS, MYTH_LABS, FISHBONE_PROP_SPEC }) => {
+          if (parsed.storyChainId) {
+            const chain = LIFE_CHAINS.find((c) => c.id === parsed.storyChainId);
+            if (chain) {
+              const safeIdx = Math.max(
+                0,
+                Math.min(chain.scenes.length - 1, parsed.storySceneIndex ?? 0)
+              );
+              prevNavKeyRef.current = `story:${chain.id}:${safeIdx}`;
+              launchLifeChainScene(chain, safeIdx);
+              return;
+            }
+          } else if (parsed.mythId) {
+            const myth = MYTH_LABS.find((m) => m.id === parsed.mythId);
+            if (myth) {
+              if (myth.propId === 'fishbone_bolus') {
+                setFishbonePropSpec(FISHBONE_PROP_SPEC);
+              }
+              prevNavKeyRef.current = `myth:${myth.id}`;
+              launchMythLab(myth, parsed.mythMode ?? 'wrong');
+              return;
+            }
+          }
+          cancelStoryboardTween(false);
+          setStoryboard(null);
+          prevNavKeyRef.current = `atlas:${organRef.current}`;
+          setView('atlas');
+        });
+        return;
+      }
+
+      cancelStoryboardTween(false);
+      setStoryboard(null);
+
       if (parsed.view === 'organ' && parsed.organ) {
         prevNavKeyRef.current = `organ:${parsed.organ}`;
         setOrgan(parsed.organ);
@@ -1054,7 +1400,7 @@ export const App: React.FC = () => {
         }
         setView('organ');
       } else {
-        prevNavKeyRef.current = `atlas:${organ}`;
+        prevNavKeyRef.current = `atlas:${organRef.current}`;
         setPresetOriginBanner(null);
         setAlveolusFocusParam(null);
         setView('atlas');
@@ -1066,7 +1412,13 @@ export const App: React.FC = () => {
       window.removeEventListener('hashchange', syncFromHash);
       window.removeEventListener('popstate', syncFromHash);
     };
-  }, [applyParamsToOrgan, organ, stopEpley]);
+  }, [
+    applyParamsToOrgan,
+    stopEpley,
+    cancelStoryboardTween,
+    launchLifeChainScene,
+    launchMythLab,
+  ]);
 
   const handleSaveNote = useCallback(
     async (text: string) => {
@@ -1385,6 +1737,22 @@ export const App: React.FC = () => {
     }
   }, [organ, rebuilding]);
 
+  const activeViewportProp = useMemo<ActiveViewportProp | null>(() => {
+    if (
+      storyboard?.mode === 'myth' &&
+      storyboard.myth.propId === 'fishbone_bolus' &&
+      organ === 'airway'
+    ) {
+      return {
+        propId: 'fishbone_bolus',
+        mode: storyboard.stance,
+        progress: tweenProgress,
+        spec: fishbonePropSpec ?? undefined,
+      };
+    }
+    return null;
+  }, [storyboard, organ, tweenProgress, fishbonePropSpec]);
+
   const activeOrgan = view === 'atlas' ? selectedAtlasOrgan : organ;
   const activeStepTitle =
     view === 'atlas'
@@ -1406,6 +1774,8 @@ export const App: React.FC = () => {
         onBackToAtlas={handleBackToAtlas}
         onSelectOrgan={handleSelectOrgan}
         onOpenFinder={handleOpenFinder}
+        onOpenStoryboardDrawer={handleOpenStoryboardDrawer}
+        activeStoryboardMode={storyboard?.mode ?? null}
         onToggleLang={() => setLang((prev) => (prev === 'zh' ? 'en' : 'zh'))}
         onToggleTheme={handleToggleTheme}
         onRebuildModel={handleRebuildModel}
@@ -1421,6 +1791,7 @@ export const App: React.FC = () => {
           onSelectOrgan={setSelectedAtlasOrgan}
           onEnterOrgan={handleSelectOrgan}
           onOpenFinder={handleOpenFinder}
+          onOpenStoryboardDrawer={handleOpenStoryboardDrawer}
         />
       ) : (
         <main className="workspace-main">
@@ -1451,6 +1822,28 @@ export const App: React.FC = () => {
               presetOriginBanner={presetOriginBanner}
               onDismissPresetBanner={() => setPresetOriginBanner(null)}
               onResetFromBanner={handleResetActiveOrgan}
+              activeProp={activeViewportProp}
+              onUserCameraInteract={handleUserCameraInteract}
+              viewportTransitioning={viewportTransitioning}
+              storyboardFooterSlot={
+                storyboard ? (
+                  <Suspense fallback={null}>
+                    <StoryboardHud
+                      session={storyboard}
+                      lang={lang}
+                      progress={tweenProgress}
+                      isTweening={isTweening}
+                      userTookControl={userTookControl}
+                      onReplay={handleReplayStoryboard}
+                      onJumpScene={handleJumpLifeChainScene}
+                      onChangeMythStance={handleChangeMythStance}
+                      onEnterFreeSandbox={handleExitStoryboardToSandbox}
+                      onOpenDrawer={handleOpenStoryboardDrawer}
+                      onClose={handleExitStoryboardToSandbox}
+                    />
+                  </Suspense>
+                ) : null
+              }
               alveolusParams={alveolusParams}
               alveolusOut={alveolusOut}
               alveolusFocusParam={organ === 'alveolus' ? alveolusFocusParam : null}
@@ -1660,6 +2053,21 @@ export const App: React.FC = () => {
             t={t}
             onClose={() => setFinderOpen(false)}
             onJumpToOrganPreset={handleJumpToOrganPreset}
+          />
+        </Suspense>
+      )}
+
+      {storyboardDrawerOpen && (
+        <Suspense fallback={null}>
+          <StoryboardDrawer
+            open={storyboardDrawerOpen}
+            initialTab={storyboardDrawerTab}
+            lang={lang}
+            activeChainId={storyboard?.mode === 'story' ? storyboard.chain.id : null}
+            activeMythId={storyboard?.mode === 'myth' ? storyboard.myth.id : null}
+            onClose={() => setStoryboardDrawerOpen(false)}
+            onSelectLifeChain={launchLifeChainScene}
+            onSelectMythLab={launchMythLab}
           />
         </Suspense>
       )}

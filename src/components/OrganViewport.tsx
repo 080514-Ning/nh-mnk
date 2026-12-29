@@ -31,7 +31,15 @@ import type { BladderOutput, BladderParams } from '../engines/bladder';
 import type { BoneOutput, BoneParams } from '../engines/bone';
 import type { MuscleOutput, MuscleParams } from '../engines/muscle';
 import type { Lang, OrganId, TranslationBundle } from '../i18n/translations';
+import type { FishbonePropSpec, MythPropId, MythStance } from '../data/storyboards';
 import type { PresetJumpOrigin } from './PracticalFinderModal';
+
+export interface ActiveViewportProp {
+  propId: MythPropId;
+  mode: MythStance;
+  progress: number;
+  spec?: FishbonePropSpec;
+}
 
 export type AlveolusFocusParam =
   | 'ventilation'
@@ -49,6 +57,10 @@ interface OrganViewportProps {
   presetOriginBanner?: PresetJumpOrigin | null;
   onDismissPresetBanner?: () => void;
   onResetFromBanner?: () => void;
+  activeProp?: ActiveViewportProp | null;
+  onUserCameraInteract?: () => void;
+  viewportTransitioning?: boolean;
+  storyboardFooterSlot?: React.ReactNode;
   alveolusParams: AlveolusParams;
   alveolusOut: AlveolusOutput;
   alveolusFocusParam?: AlveolusFocusParam | null;
@@ -842,6 +854,10 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
   presetOriginBanner,
   onDismissPresetBanner,
   onResetFromBanner,
+  activeProp = null,
+  onUserCameraInteract,
+  viewportTransitioning = false,
+  storyboardFooterSlot = null,
   alveolusParams,
   alveolusOut,
   alveolusFocusParam = null,
@@ -954,12 +970,21 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
   }, [organ]);
 
   // Keep latest simulation state in a ref so the 60fps animation loop reads it without recreating WebGL
+  const onUserCameraInteractRef = useRef(onUserCameraInteract);
+  onUserCameraInteractRef.current = onUserCameraInteract;
+
+  const organPivotRef = useRef<THREE.Group | null>(null);
+  const propRootRef = useRef<THREE.Object3D | null>(null);
+  const propMeshesRef = useRef<Partial<Record<'Prop_Fishbone' | 'Prop_FoodBolus' | 'Prop_DangerZone', THREE.Mesh>>>({});
+  const propSpecRef = useRef<FishbonePropSpec | null>(null);
+
   const stateRef = useRef({
     organ,
     theme,
     paused,
     showLabels,
     guidedStep,
+    activeProp,
     alveolusParams,
     alveolusOut,
     alveolusFocusParam,
@@ -1023,6 +1048,7 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
     paused,
     showLabels,
     guidedStep,
+    activeProp,
     alveolusParams,
     alveolusOut,
     alveolusFocusParam,
@@ -1169,6 +1195,18 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
     let lastChoreoStep = stateRef.current.guidedStep;
 
     const triggerShot = (stepIdx: number) => {
+      const currentProp = stateRef.current.activeProp;
+      const fishboneSpec =
+        organ === 'airway' && currentProp?.propId === 'fishbone_bolus'
+          ? currentProp.spec ?? propSpecRef.current
+          : null;
+      if (fishboneSpec) {
+        const preset = fishboneSpec.cameraFocus.front;
+        camGoalPos.set(preset.position[0], preset.position[1], preset.position[2]);
+        camGoalTarget.set(preset.target[0], preset.target[1], preset.target[2]);
+        camTransitioning = true;
+        return;
+      }
       const shots = ORGAN_GUIDED_SHOTS[organ];
       const shot = shots[Math.max(0, Math.min(shots.length - 1, stepIdx))];
       if (shot) {
@@ -1183,6 +1221,7 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
 
     const onUserOrbitStart = () => {
       camTransitioning = false;
+      onUserCameraInteractRef.current?.();
     };
     controls.addEventListener('start', onUserOrbitStart);
 
@@ -1211,6 +1250,7 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
 
     const organPivot = new THREE.Group();
     scene.add(organPivot);
+    organPivotRef.current = organPivot;
 
     // Track named anatomical meshes and their base colors/scales for non-destructive animation
     const namedParts: Record<string, THREE.Object3D> = {};
@@ -7152,6 +7192,64 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
         }
       }
 
+      // Smoothly update on-demand lightweight 3D prop (e.g., fishbone_bolus inside airway)
+      if (s.organ === 'airway' && s.activeProp?.propId === 'fishbone_bolus') {
+        const spec = s.activeProp.spec ?? propSpecRef.current;
+        if (spec) {
+          const propMode = s.activeProp.mode;
+          const p = clamp01(s.activeProp.progress);
+          const meshNames = ['Prop_Fishbone', 'Prop_FoodBolus', 'Prop_DangerZone'] as const;
+          for (const name of meshNames) {
+            const mesh = propMeshesRef.current[name];
+            if (!mesh) continue;
+            const track = spec.meshes[name]?.animations[propMode];
+            if (!track) continue;
+            const st = track.start;
+            const en = track.end;
+            mesh.position.set(
+              st.position[0] + (en.position[0] - st.position[0]) * p,
+              st.position[1] + (en.position[1] - st.position[1]) * p,
+              st.position[2] + (en.position[2] - st.position[2]) * p
+            );
+            mesh.rotation.set(
+              st.rotation[0] + (en.rotation[0] - st.rotation[0]) * p,
+              st.rotation[1] + (en.rotation[1] - st.rotation[1]) * p,
+              st.rotation[2] + (en.rotation[2] - st.rotation[2]) * p
+            );
+            mesh.scale.set(
+              st.scale[0] + (en.scale[0] - st.scale[0]) * p,
+              st.scale[1] + (en.scale[1] - st.scale[1]) * p,
+              st.scale[2] + (en.scale[2] - st.scale[2]) * p
+            );
+            let targetOpacity = st.opacity + (en.opacity - st.opacity) * p;
+            if (
+              name === 'Prop_DangerZone' &&
+              propMode === 'wrong' &&
+              p >= 0.95 &&
+              !s.paused &&
+              track.pulseAmplitude
+            ) {
+              const freq = track.pulseFrequencyHz ?? 1.2;
+              targetOpacity = clamp01(
+                targetOpacity + Math.sin(simClock * Math.PI * 2 * freq) * track.pulseAmplitude
+              );
+            }
+            const shouldShow =
+              (st.visible || en.visible) &&
+              !(p <= 0 && !st.visible) &&
+              !(p >= 1 && !en.visible) &&
+              targetOpacity > 0.005;
+            mesh.visible = shouldShow;
+            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            for (const mat of mats) {
+              if (mat instanceof THREE.MeshStandardMaterial) {
+                mat.opacity = targetOpacity;
+              }
+            }
+          }
+        }
+      }
+
       // Smoothly lerp camera & OrbitControls target during Guided Demo step transitions
       if (camTransitioning) {
         const lerpAlpha = 1 - Math.exp(-Math.max(0.001, dt) * 4.8);
@@ -7266,6 +7364,10 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
 
     return () => {
       disposed = true;
+      organPivotRef.current = null;
+      propRootRef.current = null;
+      propMeshesRef.current = {};
+      propSpecRef.current = null;
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
       controls.removeEventListener('start', onUserOrbitStart);
@@ -7283,6 +7385,106 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
       }
     };
   }, [organ, modelVersion]);
+
+  // On-demand lightweight 3D prop loader (ONLY mounts fishbone_bolus.glb inside airway when active)
+  const activePropId = activeProp?.propId ?? null;
+  useEffect(() => {
+    const cleanupProp = () => {
+      propMeshesRef.current = {};
+      propSpecRef.current = null;
+      if (propRootRef.current) {
+        if (propRootRef.current.parent) {
+          propRootRef.current.parent.remove(propRootRef.current);
+        }
+        disposeObject3D(propRootRef.current);
+        propRootRef.current = null;
+      }
+    };
+
+    if (organ !== 'airway' || activePropId !== 'fishbone_bolus') {
+      cleanupProp();
+      return;
+    }
+
+    let cancelled = false;
+
+    const mountProp = async () => {
+      const spec =
+        stateRef.current.activeProp?.spec ??
+        (await import('../data/storyboards')).FISHBONE_PROP_SPEC;
+      if (cancelled || !organPivotRef.current) return;
+      propSpecRef.current = spec;
+
+      const propLoader = new GLTFLoader();
+      const propUrl = `${spec.runtimeUrl}?v=${modelVersion}`;
+
+      propLoader.load(
+        propUrl,
+        (gltf) => {
+          if (cancelled || !organPivotRef.current) {
+            disposeObject3D(gltf.scene);
+            return;
+          }
+          cleanupProp();
+          propSpecRef.current = spec;
+
+          const root = gltf.scene;
+          const [rx, ry, rz] = spec.attachment.rootPosition;
+          const [rotX, rotY, rotZ] = spec.attachment.rootRotation;
+          const [sx, sy, sz] = spec.attachment.rootScale;
+          root.position.set(rx, ry, rz);
+          root.rotation.set(rotX, rotY, rotZ);
+          root.scale.set(sx, sy, sz);
+
+          const meshes: Partial<
+            Record<'Prop_Fishbone' | 'Prop_FoodBolus' | 'Prop_DangerZone', THREE.Mesh>
+          > = {};
+
+          root.traverse((child) => {
+            if ((child as THREE.Mesh).isMesh) {
+              const mesh = child as THREE.Mesh;
+              if (
+                mesh.name === 'Prop_Fishbone' ||
+                mesh.name === 'Prop_FoodBolus' ||
+                mesh.name === 'Prop_DangerZone'
+              ) {
+                meshes[mesh.name] = mesh;
+              }
+              const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+              mats.forEach((m) => {
+                if (m instanceof THREE.MeshStandardMaterial) {
+                  m.side = THREE.DoubleSide;
+                  m.envMapIntensity = 0.65;
+                  if (mesh.name === 'Prop_FoodBolus' || mesh.name === 'Prop_DangerZone') {
+                    m.transparent = true;
+                    m.depthWrite = false;
+                  }
+                }
+              });
+            }
+          });
+
+          propMeshesRef.current = meshes;
+          propRootRef.current = root;
+          organPivotRef.current.add(root);
+          resetViewRef.current?.();
+        },
+        undefined,
+        (err) => {
+          if (!cancelled) {
+            console.error(`3D Prop load error (${propUrl})`, err);
+          }
+        }
+      );
+    };
+
+    mountProp();
+
+    return () => {
+      cancelled = true;
+      cleanupProp();
+    };
+  }, [organ, modelVersion, activePropId]);
 
   const organCopy = t.organs[organ];
   const activeStateCopy =
@@ -7397,7 +7599,10 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
       : `05 · ${t.alveolusFlow.outcomeTitle}`;
 
   return (
-    <section className="viewport-column" aria-label={organCopy.title}>
+    <section
+      className={`viewport-column ${storyboardFooterSlot ? 'has-storyboard-hud' : ''}`}
+      aria-label={organCopy.title}
+    >
       {presetOriginBanner && (
         <div className="preset-origin-banner" role="status" aria-live="polite">
           <div className="preset-origin-text">
@@ -7580,7 +7785,14 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
             <span>{activeStateCopy.badge}</span>
           </span>
         </div>
+
+        <div
+          className={`viewport-fade-curtain ${viewportTransitioning ? 'active' : ''}`}
+          aria-hidden="true"
+        />
       </div>
+
+      {storyboardFooterSlot}
     </section>
   );
 };
