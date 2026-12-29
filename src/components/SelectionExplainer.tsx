@@ -1,8 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Send, Settings, Sparkles, X } from 'lucide-react';
-import { lookupOfflineExplanation, type OfflineGlossaryResult } from '../data/medicalGlossary';
+import type { OfflineGlossaryResult } from '../data/medicalGlossary';
 import type { Lang, OrganId, TranslationBundle } from '../i18n/translations';
 import { requestAiExplanation } from '../services/localAssistant';
+
+let glossaryModulePromise: Promise<typeof import('../data/medicalGlossary')> | null = null;
+function loadGlossaryModule() {
+  if (!glossaryModulePromise) {
+    glossaryModulePromise = import('../data/medicalGlossary');
+  }
+  return glossaryModulePromise;
+}
 
 interface SelectionExplainerProps {
   t: TranslationBundle;
@@ -53,7 +61,8 @@ export const SelectionExplainer: React.FC<SelectionExplainerProps> = ({
       setPill(null);
       setPanelOpen(true);
 
-      // Compute instant offline answer immediately so UI feels zero-latency even before live API responds
+      // Dynamically load offline glossary on demand (zero initial bundle cost)
+      const { lookupOfflineExplanation } = await loadGlossaryModule();
       const offlineHit = lookupOfflineExplanation(
         extraFollowUp ? `${cleaned} ${extraFollowUp}` : cleaned,
         organ,
@@ -97,11 +106,13 @@ export const SelectionExplainer: React.FC<SelectionExplainerProps> = ({
       setPanelOpen(true);
       if (!result) {
         const defaultTopic = stepTitle || t.organs[organ].shortName;
-        const offlineHit = lookupOfflineExplanation(defaultTopic, organ, lang);
-        setResult({
-          query: defaultTopic,
-          source: 'offline',
-          offline: offlineHit,
+        loadGlossaryModule().then(({ lookupOfflineExplanation }) => {
+          const offlineHit = lookupOfflineExplanation(defaultTopic, organ, lang);
+          setResult({
+            query: defaultTopic,
+            source: 'offline',
+            offline: offlineHit,
+          });
         });
       }
     }

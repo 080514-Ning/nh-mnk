@@ -502,7 +502,7 @@ body,
   left: 16px;
   z-index: 6;
   pointer-events: none;
-  max-width: 62%;
+  max-width: min(56%, calc(100% - 260px));
   padding: 10px 14px;
   border-radius: var(--radius-md);
   background: linear-gradient(
@@ -516,10 +516,10 @@ body,
 
 .organ-heading {
   font-family: var(--font-serif);
-  font-size: 28px;
+  font-size: clamp(20px, 1.75vw, 26px);
   font-weight: 500;
   letter-spacing: -0.01em;
-  line-height: 1.18;
+  line-height: 1.2;
   color: var(--text-primary);
   margin: 0 0 5px 0;
 }
@@ -4394,5 +4394,180 @@ input[type='range'].atlas-range::-moz-range-thumb {
 
   .finder-direction-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* ============================================================================
+   Phase 1: Restrained Style A Loading Progress & Lazy Suspense Placeholders
+   ============================================================================ */
+
+.lazy-stage-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.viewport-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.viewport-loading-card {
+  width: min(260px, 76%);
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.viewport-loading-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.6px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.viewport-loading-pct {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-pine);
+  font-weight: 600;
+}
+
+.viewport-loading-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+  position: relative;
+}
+
+.viewport-loading-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-pine);
+  transition: width 0.16s ease-out;
+}
+
+@keyframes atlasIndeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.viewport-loading-fill.indeterminate {
+  width: 32%;
+  animation: atlasIndeterminate 1.25s ease-in-out infinite;
+}
+
+
+/* ============================================================================
+   Phase 4: WebGL ErrorBoundary Fallback & Mobile Gesture / Header Polish
+   ============================================================================ */
+
+.viewport-error-card {
+  width: min(380px, 92%);
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.viewport-error-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.viewport-error-desc {
+  margin: 0;
+  font-size: 12.2px;
+  line-height: 1.56;
+  color: var(--text-secondary);
+}
+
+.viewport-canvas-wrap canvas {
+  touch-action: none;
+}
+
+@media (max-width: 959px) {
+  .organ-dropdown-wrap {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    padding-top: 2px;
+  }
+
+  .organ-dropdown-trigger {
+    flex: 1;
+    max-width: 240px;
+    justify-content: center;
+  }
+
+  .header-finder-btn {
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+
+  .viewport-column {
+    height: 44vh;
+    min-height: 300px;
+    max-height: 380px;
+  }
+
+  .viewport-overlay-header {
+    top: 46px;
+    left: 10px;
+    right: 10px;
+    max-width: none;
+    padding: 6px 10px;
+  }
+
+  .viewport-overlay-header .organ-heading {
+    font-size: 16px;
+    margin-bottom: 2px;
+  }
+
+  .viewport-overlay-header .unit-tag,
+  .viewport-overlay-header .organ-sub {
+    display: none;
+  }
+
+  .viewport-toolbar {
+    top: 10px;
+    right: 10px;
+    gap: 4px;
+  }
+
+  .viewport-toolbar .icon-btn {
+    height: 29px;
+    padding: 0 7px;
   }
 }

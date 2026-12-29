@@ -327,39 +327,36 @@ def build_cutaway_kidney_solid(
     rx_base: float,
     rz_base: float,
     z_cut_local: float,
-    waist_pinch: float = 0.11,
+    waist_pinch: float = 0.175,
     mat_outer: int = 0,
     mat_cut_marrow: int = 1,
     mat_endplate_bot: int = 2,
     mat_endplate_top: int = 2,
-    ny: int = 20,
-    nt: int = 44,
-    bevel_cut: float = 0.032,
+    ny: int = 32,
+    nt: int = 60,
+    bevel_cut: float = 0.038,
 ):
     """
     Build a watertight, zero-pinch cutaway lumbar vertebral body with:
-      - Hourglass-waisted outer cortical bone (flared epiphyseal rims at top/bottom)
-      - Crisp beveled +Z sagittal-paramedian cutaway exposing recessed spongy trabecular marrow (mat_cut_marrow)
-        framed by a raised ivory cortical bone rim (mat_outer)
+      - Authentic deep hourglass-waisted outer cortical bone + flared epiphyseal ring apophyses
+      - Crisp beveled +Z sagittal-paramedian cutaway exposing recessed 3D micro-pitted trabecular marrow
+        (mat_cut_marrow) + basivertebral nutrient channel dimple framed by a plump ivory cortical rim
       - Rounded top & bottom hyaline cartilaginous endplate caps!
     Local origin is at (0, 0, 0) (caller shifts into world/mesh space).
     """
-    # Trace contour from anterior cut point (z = z_cut_local) around -Z back to posterior cut point (z = z_cut_local)
-    # In eval_kidney_xz, theta in [-0.26, pi + 0.26] reaches z > 0 up to z_cut_local!
-    def sample_clipped_arc(scale_r: float) -> list[tuple[float, float]]:
+    def sample_clipped_arc(scale_r: float, fy: float) -> list[tuple[float, float]]:
         rx = rx_base * scale_r
         rz = rz_base * scale_r
-        # Sample dense curve and clip at z <= z_cut_local
-        pts = []
         t_start = -0.34
         t_end = math.pi + 0.34
         raw = []
-        steps = 120
+        steps = 150
         for i in range(steps + 1):
             th = lerp(t_start, t_end, i / steps)
             x, z = eval_kidney_xz(th, rx, rz)
-            raw.append((x, z))
-        # Find exact crossings where z crosses z_cut_local going negative, and going back positive
+            # Subtle organic cortical periosteal waviness (breaks smooth cylinder look)
+            peri = 1.0 + 0.012 * math.sin(th * 5.0 + fy * 7.0) + 0.006 * math.cos(th * 11.0 - fy * 13.0)
+            raw.append((x * peri, z * peri))
         clipped = []
         for i in range(len(raw) - 1):
             x0, z0 = raw[i]
@@ -377,7 +374,6 @@ def build_cutaway_kidney_solid(
                 u = (z_cut_local - z0) / (z1 - z0 + 1e-9)
                 clipped.append((lerp(x0, x1, u), z_cut_local))
                 break
-        # Resample clipped polyline to exact nt+1 evenly spaced points by arc length
         dists = [0.0]
         for i in range(1, len(clipped)):
             dx = clipped[i][0] - clipped[i - 1][0]
@@ -397,23 +393,26 @@ def build_cutaway_kidney_solid(
             out.append((x, z))
         return out
 
-    # Build vertical rings along outer arc (from anterior cut end -> -Z -> posterior cut end)
-    # Plus crisp front cutaway face grid (nx_cut x ny) with cortical frame + spongy trabecular marrow center!
     y_vals = []
     r_scales = []
     for iy in range(ny + 1):
         fy = iy / ny
         y = lerp(y_bot, y_top, fy)
-        # Authentic hourglass waist: flared epiphyseal rims near fy=0 & fy=1, smooth concave waist at fy=0.5
-        waist = 1.0 - waist_pinch * (math.sin(fy * math.pi) ** 1.15)
-        # Gentle bevel rounding right at top & bottom epiphyseal rims
-        rim_round = 1.0 - 0.045 * (smoothstep(0.90, 1.0, fy) ** 2 + smoothstep(0.10, 0.0, fy) ** 2)
+        # Authentic deep lumbar hourglass waist + subtly flared ring apophysis lips near fy=0.08 / 0.92
+        waist = 1.0 - waist_pinch * (math.sin(fy * math.pi) ** 1.05)
+        apophysis = 0.036 * (
+            math.exp(-((fy - 0.085) / 0.065) ** 2)
+            + math.exp(-((fy - 0.915) / 0.065) ** 2)
+        )
+        # Smooth bevel rounding at very top & bottom epiphyseal rims
+        rim_round = 1.0 - 0.062 * (smoothstep(0.90, 1.0, fy) ** 2 + smoothstep(0.10, 0.0, fy) ** 2)
         y_vals.append(y)
-        r_scales.append(waist * rim_round)
+        r_scales.append((waist + apophysis) * rim_round)
 
     outer_rings = []
     for iy in range(ny + 1):
-        arc = sample_clipped_arc(r_scales[iy])
+        fy = iy / ny
+        arc = sample_clipped_arc(r_scales[iy], fy)
         y = y_vals[iy]
         ring = [bm.verts.new(Vector((x, y, z))) for (x, z) in arc]
         outer_rings.append(ring)
@@ -424,12 +423,14 @@ def build_cutaway_kidney_solid(
         for j in range(nt):
             bm.faces.new((rA[j], rA[j + 1], rB[j + 1], rB[j])).material_index = mat_outer
 
-    # Build the front +Z beveled cutaway wall!
-    # Horizontal columns across X from posterior cut edge (ring[nt]) to anterior cut edge (ring[0])
-    # Columns: 0 (ring[nt]), 1 (cortical lip), 2..nx-2 (spongy trabecular marrow), nx-1 (cortical lip), nx (ring[0])
-    nx_cut = 14
-    u_cols = [0.0, 0.065, 0.12, 0.22, 0.32, 0.42, 0.50, 0.58, 0.68, 0.78, 0.88, 0.935, 1.0]
+    # Build the front +Z beveled cutaway wall with high-res recessed trabecular cancellous bone relief!
+    u_cols = [
+        0.0, 0.04, 0.085,
+        0.14, 0.20, 0.26, 0.32, 0.38, 0.44, 0.50, 0.56, 0.62, 0.68, 0.74, 0.80, 0.86,
+        0.915, 0.96, 1.0,
+    ]
     nx_c = len(u_cols) - 1
+    y_center = 0.5 * (y_bot + y_top)
     front_grid = []
     for iy in range(ny + 1):
         fy = iy / ny
@@ -443,15 +444,21 @@ def build_cutaway_kidney_solid(
                 row.append(v_ant)
             else:
                 p = v_post.co.lerp(v_ant.co, u)
-                # Cortical border sits proudly at +bevel_cut; trabecular marrow core sits slightly recessed (-0.012)!
-                in_marrow_x = (2 <= ic <= nx_c - 2)
-                in_marrow_y = (2 <= iy <= ny - 2)
+                in_marrow_x = (3 <= ic <= nx_c - 3)
+                in_marrow_y = (3 <= iy <= ny - 3)
+                on_inner_lip = (ic in (2, nx_c - 2) or iy in (2, ny - 2)) and (2 <= ic <= nx_c - 2) and (2 <= iy <= ny - 2)
                 if in_marrow_x and in_marrow_y:
-                    # Subtle organic micro-relief on spongy bone cross-section
-                    bump = 0.005 * math.sin(p.x * 18.0 + p.y * 14.0)
-                    p.z = z_cut_local + bevel_cut * 0.55 + bump
+                    # Distinct 3D spongy trabecular bone micro-pitting + recessed basivertebral vein notch!
+                    pore1 = 0.011 * math.sin(p.x * 28.0 + p.y * 23.0) * math.cos(p.y * 31.0 - p.x * 19.0)
+                    pore2 = 0.006 * math.cos(p.x * 47.0 - p.y * 41.0)
+                    # Anatomical basivertebral venous channel indentation entering from posterior mid-body
+                    bvv = -0.022 * math.exp(-(((u - 0.30) / 0.14) ** 2 + ((p.y - y_center) / 0.13) ** 2))
+                    p.z = z_cut_local + bevel_cut * 0.36 + pore1 + pore2 + bvv
+                elif on_inner_lip:
+                    p.z = z_cut_local + bevel_cut * 0.88
                 else:
-                    p.z = z_cut_local + bevel_cut
+                    # Plump rounded ivory cortical bone wall framing the spongy interior
+                    p.z = z_cut_local + bevel_cut * 1.06
                 row.append(bm.verts.new(p))
         front_grid.append(row)
 
@@ -461,7 +468,7 @@ def build_cutaway_kidney_solid(
             v10 = front_grid[iy][ic + 1]
             v11 = front_grid[iy + 1][ic + 1]
             v01 = front_grid[iy + 1][ic]
-            is_marrow = (2 <= ic <= nx_c - 3) and (2 <= iy <= ny - 3)
+            is_marrow = (3 <= ic <= nx_c - 4) and (3 <= iy <= ny - 4)
             f = bm.faces.new((v00, v10, v11, v01))
             f.material_index = mat_cut_marrow if is_marrow else mat_outer
 
@@ -550,35 +557,41 @@ def add_posterior_arch(
         init_up=Vector((0.0, 1.0, 0.0)),
     )
 
-    # 3. Lumbar Hatchet-Shaped Spinous Process extending posteriorly (+X, slightly downward)
-    sp_pts = [
-        Vector((1.66, ped_y - 0.14, -0.02)),
-        Vector((1.92, ped_y - 0.22, -0.02)),
-        Vector((2.16, ped_y - 0.30, -0.02)),
-        Vector((2.28, ped_y - 0.34, -0.02)),
+    # 3. Sculpted Lumbar Hatchet-Shaped Spinous Process extending posteriorly (+X, slightly downward)
+    sp_ctrl = [
+        Vector((1.62, ped_y - 0.13, -0.02)),
+        Vector((1.84, ped_y - 0.19, -0.02)),
+        Vector((2.08, ped_y - 0.27, -0.02)),
+        Vector((2.24, ped_y - 0.33, -0.02)),
+        Vector((2.34, ped_y - 0.36, -0.02)),
     ]
+    sp_pts = [catmull_rom_sample(sp_ctrl, i / 12.0) for i in range(13)]
+    sp_rn = [lerp(0.24, 0.28, math.sin((i / 12.0) * math.pi)) * lerp(1.0, 0.78, (i / 12.0) ** 3) for i in range(13)]
+    sp_rb = [lerp(0.115, 0.095, i / 12.0) + 0.018 * math.exp(-((i / 12.0 - 0.85) / 0.14) ** 2) for i in range(13)]
     add_elliptical_tube(
         bm,
         sp_pts,
-        radii_n=[0.24, 0.27, 0.25, 0.17],
-        radii_b=[0.11, 0.10, 0.095, 0.08],
-        ring_steps=16,
+        radii_n=sp_rn,
+        radii_b=sp_rb,
+        ring_steps=20,
         mat_idx=mat_bone,
         init_up=Vector((0.0, 1.0, 0.0)),
     )
 
-    # 4. Far-side Transverse Process projecting laterally into -Z
-    tp_pts = [
-        Vector((1.22, ped_y, -0.44)),
-        Vector((1.28, ped_y + 0.02, -0.78)),
-        Vector((1.30, ped_y + 0.01, -1.04)),
+    # 4. Far-side Transverse Process projecting laterally into -Z (organic flared root + rounded tip)
+    tp_ctrl = [
+        Vector((1.20, ped_y, -0.42)),
+        Vector((1.26, ped_y + 0.03, -0.68)),
+        Vector((1.30, ped_y + 0.02, -0.94)),
+        Vector((1.31, ped_y + 0.00, -1.08)),
     ]
+    tp_pts = [catmull_rom_sample(tp_ctrl, i / 10.0) for i in range(11)]
     add_elliptical_tube(
         bm,
         tp_pts,
-        radii_n=[0.13, 0.11, 0.075],
-        radii_b=[0.11, 0.09, 0.065],
-        ring_steps=14,
+        radii_n=[lerp(0.14, 0.072, i / 10.0) for i in range(11)],
+        radii_b=[lerp(0.115, 0.062, i / 10.0) for i in range(11)],
+        ring_steps=16,
         mat_idx=mat_bone,
     )
 
@@ -672,14 +685,14 @@ def build_vertebra(name: str, is_upper: bool, mat_cortical, mat_marrow, mat_endp
         rx_base=0.84,
         rz_base=0.78,
         z_cut_local=Z_CUT,
-        waist_pinch=0.115,
+        waist_pinch=0.175,
         mat_outer=0,
         mat_cut_marrow=1,
         mat_endplate_bot=m_bot,
         mat_endplate_top=m_top,
-        ny=20,
-        nt=44,
-        bevel_cut=0.032,
+        ny=32,
+        nt=60,
+        bevel_cut=0.038,
     )
     add_posterior_arch(bm, y_mid=y_mid, is_upper=is_upper, mat_bone=0, mat_cart=2)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -788,17 +801,18 @@ def build_ligaments(mat_ligament, mat_flavum):
         init_up=Vector((1.0, 0.0, 0.0)),
     )
 
-    # D. Interspinous Ligament connecting L4 & L5 spinous processes
+    # D. Interspinous Ligament anchored seamlessly between L4 & L5 spinous processes
     isp_pts = [
-        Vector((1.44,  0.40, -0.02)),
-        Vector((1.48,  0.00, -0.02)),
-        Vector((1.44, -0.42, -0.02)),
+        Vector((1.44,  0.64, -0.02)),
+        Vector((1.47,  0.22, -0.02)),
+        Vector((1.48, -0.10, -0.02)),
+        Vector((1.45, -0.62, -0.02)),
     ]
     add_elliptical_tube(
         bm,
         isp_pts,
-        radii_n=[0.16, 0.18, 0.16],
-        radii_b=[0.045, 0.050, 0.045],
+        radii_n=[0.17, 0.19, 0.19, 0.17],
+        radii_b=[0.048, 0.052, 0.052, 0.048],
         ring_steps=12,
         mat_idx=0,
         init_up=Vector((1.0, 0.0, 0.0)),
@@ -834,18 +848,18 @@ def build_annulus_fibrosus(mat_annulus_outer, mat_annulus_inner):
     half_h = DISC_HALF_H - 0.006  # 0.269 -> kisses upper/lower endplates cleanly without overlap
 
     # 6 concentric lamellar layers from innermost (around nucleus) to outermost (disc perimeter)
-    # (r_in_frac, r_out_frac, z_step_relief, mat_idx)
+    # Pronounced stepped onion-ring Z relief + alternating +-30deg collagen fiber 3D ridges!
     layers = [
-        (0.51, 0.59, 0.000, 1),
-        (0.595, 0.67, 0.010, 0),
-        (0.675, 0.75, 0.018, 1),
-        (0.755, 0.83, 0.026, 0),
-        (0.835, 0.915, 0.034, 1),
-        (0.920, 1.00, 0.042, 0),
+        (0.505, 0.585, 0.000, 1),
+        (0.592, 0.668, 0.013, 0),
+        (0.675, 0.748, 0.025, 1),
+        (0.755, 0.830, 0.037, 0),
+        (0.837, 0.914, 0.049, 1),
+        (0.920, 1.000, 0.061, 0),
     ]
 
-    nt = 44
-    ny = 10
+    nt = 58
+    ny = 16
 
     def sample_lamella_arc(r_frac: float, z_cap: float) -> list[tuple[float, float]]:
         rx = rx_outer * r_frac
@@ -908,14 +922,24 @@ def build_annulus_fibrosus(mat_annulus_outer, mat_annulus_inner):
             fy = iy / ny
             y = lerp(-half_h, half_h, fy)
             # Gentle physiological barrel-bulge of disc annulus at mid-height
-            bulge = 1.0 + 0.052 * math.sin(fy * math.pi)
+            bulge = 1.0 + 0.062 * math.sin(fy * math.pi)
+            # Alternating +-30 degree oblique collagen fiber ridges sculpted directly in 3D geometry!
+            ply_sign = 1.0 if (layer_idx % 2 == 0) else -1.0
             ring = []
             for k in range(n_a):
                 x, z = arc_out[k]
-                ring.append(bm.verts.new(Vector((x * bulge, y, z * (1.0 + 0.03 * math.sin(fy * math.pi))))))
+                u_arc = k / nt
+                fiber_bump = 0.0085 * math.sin(u_arc * 36.0 + ply_sign * fy * 16.0) * math.sin(fy * math.pi)
+                # Slightly round front cutaway edges for soft light catch
+                edge_z = 0.006 * math.sin(fy * math.pi) if (k == 0 or k == nt) else 0.0
+                ring.append(bm.verts.new(Vector((
+                    x * bulge + fiber_bump * (x / (math.hypot(x, z) + 1e-5)),
+                    y,
+                    z * (1.0 + 0.036 * math.sin(fy * math.pi)) + edge_z + fiber_bump * 0.6,
+                ))))
             for k in range(nt, -1, -1):
                 x, z = arc_in[k]
-                ring.append(bm.verts.new(Vector((x * bulge, y, z * (1.0 + 0.02 * math.sin(fy * math.pi))))))
+                ring.append(bm.verts.new(Vector((x * bulge, y, z * (1.0 + 0.024 * math.sin(fy * math.pi))))))
             rings.append(ring)
 
         for iy in range(ny):
@@ -978,8 +1002,8 @@ def build_nucleus_pulposus(mat_nucleus):
     matching true lumbar anatomy!).
     """
     bm = bmesh.new()
-    u_steps = 36
-    v_steps = 22
+    u_steps = 48
+    v_steps = 30
     rx, ry, rz = 0.41, 0.235, 0.37
 
     rings = []
@@ -988,16 +1012,16 @@ def build_nucleus_pulposus(mat_nucleus):
         cp = math.cos(phi)
         sp = math.sin(phi)
         # Slightly pillowed top & bottom so it sits flush against both cartilaginous endplates
-        y = ry * math.copysign(abs(sp) ** 0.82, sp)
+        y = ry * math.copysign(abs(sp) ** 0.80, sp)
         ring = []
         for iu in range(u_steps):
             th = (iu / u_steps) * math.tau
             x = rx * cp * math.cos(th)
             z = rz * cp * math.sin(th)
-            # Gentle organic gel cushion contour & subtle front cutaway flattening so it gleams toward +Z
+            # Gentle organic gel cushion contour & convex gleaming cutaway meniscus toward +Z
             if z > Z_CUT + 0.02:
-                z = Z_CUT + 0.02 + (z - (Z_CUT + 0.02)) * 0.35
-            ripple = 1.0 + 0.022 * math.sin(th * 3.0 + phi * 2.0)
+                z = Z_CUT + 0.02 + (z - (Z_CUT + 0.02)) * 0.42
+            ripple = 1.0 + 0.028 * math.sin(th * 4.0 + phi * 3.0) + 0.012 * math.cos(th * 7.0 - phi * 5.0)
             ring.append(bm.verts.new(Vector((x * ripple, y, z * ripple))))
         rings.append(ring)
 
@@ -1206,18 +1230,19 @@ def build_nerve_root_sciatic(mat_nerve_root):
         Vector(( 0.28, -1.14,  0.42)),  # Descending sciatic trunk
         Vector(( 0.36, -1.48,  0.46)),  # Lower sciatic continuation
     ]
-    pts = [catmull_rom_sample(ctrl_pts, i / 28.0) for i in range(29)]
+    pts = [catmull_rom_sample(ctrl_pts, i / 36.0) for i in range(37)]
     radii_n = []
     radii_b = []
-    for i in range(29):
-        t = i / 28.0
-        # Plump ovoid Dorsal Root Ganglion swelling right around t ≈ 0.48!
-        drg = 0.044 * math.exp(-((t - 0.48) / 0.11) ** 2)
-        base_r = lerp(0.064, 0.056, t) + drg
+    for i in range(37):
+        t = i / 36.0
+        # Plump ovoid Dorsal Root Ganglion swelling right around t ≈ 0.48 + subtle perineurial sleeve taper
+        drg = 0.050 * math.exp(-((t - 0.48) / 0.11) ** 2)
+        cuff = 0.016 * math.exp(-((t - 0.08) / 0.07) ** 2)
+        base_r = lerp(0.066, 0.056, t) + drg + cuff
         radii_n.append(base_r)
         radii_b.append(base_r * 0.92)
 
-    add_elliptical_tube(bm, pts, radii_n, radii_b, ring_steps=16, mat_idx=0, cap_start=True, cap_end=True)
+    add_elliptical_tube(bm, pts, radii_n, radii_b, ring_steps=22, mat_idx=0, cap_start=True, cap_end=True)
 
     # Secondary posterior ramus twig branching cleanly posteriorly below the DRG for atlas realism
     ramus_ctrl = [

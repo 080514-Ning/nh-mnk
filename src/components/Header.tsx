@@ -156,6 +156,14 @@ export const Header: React.FC<HeaderProps> = ({
     setMenuOpen(false);
   }, [view, organ]);
 
+  useEffect(() => {
+    if (!menuOpen || !dropdownRef.current) return;
+    const activeEl = dropdownRef.current.querySelector('.organ-menu-item.active');
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }, [menuOpen]);
+
   const currentIndex = Math.max(0, FLAT_ORGAN_ORDER.indexOf(organ));
   const stepOrgan = (delta: number) => {
     const nextIdx = (currentIndex + delta + FLAT_ORGAN_ORDER.length) % FLAT_ORGAN_ORDER.length;

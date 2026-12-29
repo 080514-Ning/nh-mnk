@@ -466,7 +466,7 @@ def eval_gb_spine_and_radius(s: float):
         pouch = 0.030 * math.exp(-((s - 0.76) / 0.065) ** 2)
         r = lerp(0.285, 0.105, smoothstep(0.0, 1.0, t)) + pouch
 
-    wt = lerp(0.068, 0.038, s)
+    wt = lerp(0.086, 0.048, s)
     return pos, r, wt
 
 
@@ -478,16 +478,15 @@ def build_liver_inferior_bed(mat_liver_outer, mat_liver_cut, mat_capsule):
     bm = bmesh.new()
 
     # Sculpted inferior crescent of the right & quadrate hepatic lobes cradling the gallbladder from above & behind (-Z, +Y)
-    nu = 44
-    nv = 24
+    nu = 60
+    nv = 32
     rings = []
-    # Spine arching gracefully from far left (-1.52, 0.12, -0.34) over the top (-0.25, 0.96, -0.36) to hilum (0.74, 0.88, -0.32)
     liver_ctrl = [
-        (-1.46, -0.08, -0.30),
+        (-1.48, -0.08, -0.30),
         (-1.08,  0.54, -0.32),
-        (-0.36,  0.94, -0.34),
-        ( 0.34,  1.02, -0.32),
-        ( 0.88,  0.88, -0.26),
+        (-0.36,  0.96, -0.34),
+        ( 0.34,  1.04, -0.32),
+        ( 0.90,  0.88, -0.26),
     ]
     spine = sample_curve(liver_ctrl, steps=nu)
     tangents, normals, binormals = compute_parallel_transport_frames(spine, init_up=Vector((0.0, 0.0, 1.0)))
@@ -497,23 +496,26 @@ def build_liver_inferior_bed(mat_liver_outer, mat_liver_cut, mat_capsule):
         c = spine[iu]
         ni = normals[iu]
         bi = binormals[iu]
-        # Asymmetric wedge profile: thick superior-right lobe tapering smoothly at left & right tips
-        env = math.sin(fu * math.pi) ** 0.52
-        rx = 0.36 * env + 0.04
-        ry = 0.44 * env + 0.04
+        # Smooth rounded ovoid envelope with gentle dome tips (no sudden pole pinch)
+        env = math.sin(fu * math.pi) ** 0.44
+        # Slight quadrate-to-right lobe fissure indentation near fu ~ 0.68
+        lobe_notch = 1.0 - 0.12 * math.exp(-((fu - 0.68) / 0.065) ** 2)
+        rx = (0.40 * env + 0.055) * lobe_notch
+        ry = (0.48 * env + 0.055) * lobe_notch
 
         ring = []
         for iv in range(nv):
             ang = (iv / nv) * math.tau
             ca = math.cos(ang)
             sa = math.sin(ang)
-            # Flatten anterior-inferior cystic fossa gently so gallbladder sits cleanly with zero clipping
             fossa = smoothstep(0.18, 0.65, fu) * (1.0 - smoothstep(0.65, 0.92, fu))
-            z_push = -0.14 * fossa * max(0.0, ca)
-            # Subtle organic hepatic surface undulation
-            undul = 0.018 * math.sin(fu * 14.0 + ang * 3.0) * env
+            z_push = -0.15 * fossa * max(0.0, ca)
+            # Multi-scale organic hepatic Glisson capsule undulation (eliminates smooth plastic bean look)
+            undul = (
+                0.022 * math.sin(fu * 16.0 + ang * 3.0)
+                + 0.011 * math.cos(fu * 29.0 - ang * 5.0)
+            ) * env
             p = c + ni * ((rx + undul) * ca + z_push) + bi * ((ry + undul) * sa)
-            # Ensure liver stays cleanly behind gallbladder & biliary ducts (z <= -0.10 near gallbladder)
             if p.y < 0.56 and p.x < 0.40:
                 p.z = min(p.z, -0.14)
             ring.append(bm.verts.new(p))
@@ -525,22 +527,21 @@ def build_liver_inferior_bed(mat_liver_outer, mat_liver_cut, mat_capsule):
             ivn = (iv + 1) % nv
             bm.faces.new((rA[iv], rA[ivn], rB[ivn], rB[iv])).material_index = 0
 
-    # Smooth hemispherical end caps (zero pointy spikes)
+    # Smooth flush dome caps derived directly from end ring vertices (zero nipple/pinch)
     for is_start in (True, False):
         idx = 0 if is_start else -1
-        c_end = spine[idx]
         t_end = -tangents[idx] if is_start else tangents[idx]
-        n_end = normals[idx]
-        b_end = binormals[idx]
         prev = rings[idx]
-        r_cap = 0.055
+        c_ring = sum((v.co for v in prev), Vector((0.0, 0.0, 0.0))) / len(prev)
+        avg_r = sum((v.co - c_ring).length for v in prev) / len(prev)
+        cap_depth = min(avg_r * 0.65, 0.036)
         for k in (1, 2):
             phi = (k / 3.0) * (0.5 * math.pi)
-            cr = r_cap * math.cos(phi)
-            cz = r_cap * math.sin(phi)
+            sc = math.cos(phi)
+            cz = cap_depth * math.sin(phi)
             nxt = [
-                bm.verts.new(c_end + t_end * cz + (n_end * math.cos(j / nv * math.tau) + b_end * math.sin(j / nv * math.tau)) * cr)
-                for j in range(nv)
+                bm.verts.new(c_ring + (v.co - c_ring) * sc + t_end * cz)
+                for v in prev
             ]
             for iv in range(nv):
                 ivn = (iv + 1) % nv
@@ -549,7 +550,7 @@ def build_liver_inferior_bed(mat_liver_outer, mat_liver_cut, mat_capsule):
                 else:
                     bm.faces.new((prev[iv], prev[ivn], nxt[ivn], nxt[iv])).material_index = 0
             prev = nxt
-        tip = bm.verts.new(c_end + t_end * r_cap)
+        tip = bm.verts.new(c_ring + t_end * cap_depth)
         for iv in range(nv):
             ivn = (iv + 1) % nv
             if is_start:
@@ -557,13 +558,23 @@ def build_liver_inferior_bed(mat_liver_outer, mat_liver_cut, mat_capsule):
             else:
                 bm.faces.new((prev[iv], prev[ivn], tip)).material_index = 0
 
-    # Falciform ligament subtle ribbon crease on superior-right aspect
+    # Falciform & round ligament (ligamentum teres) fibrous anchor + cystic-bed peritoneal cuff
     lig_pts = sample_curve([
-        (0.16, 1.30, -0.18),
-        (0.18, 1.06, -0.06),
-        (0.22, 0.84, -0.08),
-    ], steps=12)
-    add_tube_to_bmesh(bm, lig_pts, [0.022] * len(lig_pts), ring_steps=10, mat_idx=2)
+        (0.15, 1.24, -0.14),
+        (0.18, 1.04, -0.02),
+        (0.24, 0.80, -0.05),
+        (0.28, 0.60, -0.10),
+    ], steps=18)
+    add_tube_to_bmesh(bm, lig_pts, [lerp(0.032, 0.020, i / 18) for i in range(19)], ring_steps=12, mat_idx=2)
+
+    # Cystic fossa connective fibrous cradle rim bridging liver bed to gallbladder posterior wall
+    bed_pts = sample_curve([
+        (-0.88, -0.02, -0.16),
+        (-0.56,  0.26, -0.17),
+        (-0.18,  0.46, -0.16),
+        ( 0.16,  0.54, -0.14),
+    ], steps=20)
+    add_tube_to_bmesh(bm, bed_pts, [lerp(0.032, 0.044, math.sin((i / 20) * math.pi)) for i in range(21)], ring_steps=12, mat_idx=2)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Liver_Inferior_Bed")
@@ -595,8 +606,8 @@ def build_liver_inferior_bed(mat_liver_outer, mat_liver_cut, mat_capsule):
 def build_gallbladder_wall_cutaway(mat_serosa, mat_mucosa, mat_wall_cut):
     bm = bmesh.new()
 
-    ns = 48
-    n_arc = 30
+    ns = 68
+    n_arc = 42
     spine_pts = []
     outer_rs = []
     wall_ts = []
@@ -643,19 +654,22 @@ def build_gallbladder_wall_cutaway(mat_serosa, mat_mucosa, mat_wall_cut):
             ang = lerp(theta_start, theta_end, fj)
             d = side * math.cos(ang) - front * math.sin(ang)
 
-            # Subtle organic serosal undulation on outer pear wall
-            serosa_bump = 0.008 * math.sin(s * 16.0 + ang * 4.0) * math.sin(s * math.pi)
-            # Signature 3D honeycomb mucosal rugae ridges lining the interior cavity!
+            # Organic serosal muscularis undulation on outer pear wall
+            serosa_bump = (
+                0.011 * math.sin(s * 18.0 + ang * 4.0)
+                + 0.005 * math.cos(s * 31.0 - ang * 6.0)
+            ) * math.sin(s * math.pi)
+            # Prominent 3D honeycomb mucosal rugae ridges lining the interior cavity!
             honeycomb = (
-                0.016 * (
-                    math.sin(s * 26.0 + ang * 7.0)
-                    * math.cos(s * 21.0 - ang * 8.0)
+                0.026 * (
+                    math.sin(s * 30.0 + ang * 8.0)
+                    * math.cos(s * 24.0 - ang * 9.0)
                 )
-                + 0.010 * math.sin(s * 40.0 + ang * 11.0)
-            ) * smoothstep(0.06, 0.22, s) * (1.0 - 0.55 * smoothstep(0.76, 1.0, s))
+                + 0.013 * math.sin(s * 48.0 + ang * 12.0)
+            ) * smoothstep(0.05, 0.20, s) * (1.0 - 0.50 * smoothstep(0.76, 1.0, s))
 
-            # Neck spiral transition ridges near s > 0.80
-            neck_fold = 0.014 * smoothstep(0.78, 0.98, s) * (0.5 + 0.5 * math.sin(s * 34.0 + ang * 2.0))
+            # Distinct spiral mucosal folds entering Hartmann's pouch & cystic neck
+            neck_fold = 0.020 * smoothstep(0.74, 0.98, s) * (0.5 + 0.5 * math.sin(s * 38.0 + ang * 2.2))
 
             o_row.append(bm.verts.new(c + d * (r_out + serosa_bump)))
             i_row.append(bm.verts.new(c + d * max(0.025, r_in_base - honeycomb - neck_fold)))
@@ -824,54 +838,63 @@ def build_bile_lumen_pool(mat_bile):
 def build_biliary_tree_ducts(mat_duct_outer, mat_duct_inner, mat_duct_rim):
     bm = bmesh.new()
 
-    # A. Cystic Duct (Open cutaway revealing sculpted 3D Spiral Valves of Heister!)
+    # A. Cystic Duct (High-res open cutaway revealing crisp 3D Spiral Valves of Heister!)
     cystic_pts = sample_curve([
         (0.22, 0.29, 0.12),
-        (0.35, 0.35, 0.11),
-        (0.48, 0.37, 0.10),
+        (0.35, 0.36, 0.11),
+        (0.48, 0.38, 0.10),
         (0.60, 0.35, 0.08),
-    ], steps=24)
-    cystic_r = [lerp(0.108, 0.088, i / 24) for i in range(25)]
-    cystic_wt = [0.028] * 25
+    ], steps=36)
+    cystic_r = [
+        lerp(0.114, 0.094, i / 36) + 0.008 * math.sin((i / 36) * math.tau * 5.0)
+        for i in range(37)
+    ]
+    cystic_wt = [0.032] * 37
     add_cutaway_tube_to_bmesh(
         bm,
         cystic_pts,
         cystic_r,
         cystic_wt,
-        arc_steps=18,
+        arc_steps=26,
         mat_outer=0,
         mat_inner=1,
         mat_rim=2,
         theta_start=-0.12 * math.pi,
         theta_end=1.12 * math.pi,
-        spiral_ridge_amp=0.024,
-        spiral_freq=4.5,
+        spiral_ridge_amp=0.034,
+        spiral_freq=5.5,
         cap_ends=False,
     )
 
-    # B. Right & Left Hepatic Ducts emerging cleanly from liver hilum into Common Hepatic Duct
+    # B. Right & Left Hepatic Ducts + secondary intrahepatic radicles emerging from liver hilum
     r_hep_pts = sample_curve([
-        (0.24, 1.04, -0.02),
+        (0.22, 1.06, -0.02),
         (0.42, 0.90,  0.03),
         (0.56, 0.74,  0.05),
+    ], steps=20)
+    add_tube_to_bmesh(bm, r_hep_pts, [lerp(0.058, 0.078, i / 20) for i in range(21)], ring_steps=20, mat_idx=0)
+
+    r_sub_pts = sample_curve([
+        (0.04, 1.14, -0.06),
+        (0.20, 1.04, -0.02),
+        (0.34, 0.95,  0.01),
     ], steps=14)
-    add_tube_to_bmesh(bm, r_hep_pts, [lerp(0.056, 0.072, i / 14) for i in range(15)], ring_steps=16, mat_idx=0)
+    add_tube_to_bmesh(bm, r_sub_pts, [lerp(0.032, 0.050, i / 14) for i in range(15)], ring_steps=14, mat_idx=0)
 
     l_hep_pts = sample_curve([
-        (0.84, 1.02, -0.02),
+        (0.86, 1.04, -0.02),
         (0.70, 0.88,  0.03),
         (0.56, 0.74,  0.05),
-    ], steps=14)
-    add_tube_to_bmesh(bm, l_hep_pts, [lerp(0.054, 0.072, i / 14) for i in range(15)], ring_steps=16, mat_idx=0)
+    ], steps=20)
+    add_tube_to_bmesh(bm, l_hep_pts, [lerp(0.056, 0.078, i / 20) for i in range(21)], ring_steps=20, mat_idx=0)
 
-    # C. Common Hepatic Duct -> Common Bile Duct (CBD) descending cleanly into Duodenum & Sphincter of Oddi
-    # Upper section closed tube; middle-to-lower section open cutaway showing bile passage down to Oddi!
+    # C. Common Hepatic Duct -> Common Bile Duct (CBD) with subtle organic ring undulations
     chd_pts = sample_curve([
         (0.56,  0.74, 0.05),
         (0.59,  0.54, 0.07),
         (0.61,  0.35, 0.08),
-    ], steps=12)
-    add_tube_to_bmesh(bm, chd_pts, [lerp(0.084, 0.094, i / 12) for i in range(13)], ring_steps=18, mat_idx=0, cap_end=False)
+    ], steps=16)
+    add_tube_to_bmesh(bm, chd_pts, [lerp(0.090, 0.102, i / 16) for i in range(17)], ring_steps=22, mat_idx=0, cap_end=False)
 
     cbd_pts = sample_curve([
         (0.61,  0.35, 0.08),
@@ -879,22 +902,25 @@ def build_biliary_tree_ducts(mat_duct_outer, mat_duct_inner, mat_duct_rim):
         (0.76, -0.32, 0.07),
         (0.82, -0.64, 0.07),
         (0.88, -0.82, 0.07),
-    ], steps=28)
-    cbd_r = [lerp(0.098, 0.082, i / 28) for i in range(29)]
-    cbd_wt = [0.026] * 29
+    ], steps=40)
+    cbd_r = [
+        lerp(0.104, 0.088, i / 40) + 0.0045 * math.sin((i / 40) * math.tau * 7.0)
+        for i in range(41)
+    ]
+    cbd_wt = [0.030] * 41
     add_cutaway_tube_to_bmesh(
         bm,
         cbd_pts,
         cbd_r,
         cbd_wt,
-        arc_steps=18,
+        arc_steps=24,
         mat_outer=0,
         mat_inner=1,
         mat_rim=2,
         theta_start=-0.10 * math.pi,
         theta_end=1.10 * math.pi,
-        spiral_ridge_amp=0.004,
-        spiral_freq=2.0,
+        spiral_ridge_amp=0.008,
+        spiral_freq=3.5,
         cap_ends=False,
     )
 
@@ -936,47 +962,49 @@ def build_biliary_tree_ducts(mat_duct_outer, mat_duct_inner, mat_duct_rim):
 def build_duodenum_oddi_window(mat_duo_outer, mat_duo_mucosa, mat_duo_rim, mat_oddi):
     bm = bmesh.new()
 
-    # Sculpted descending C-segment of duodenum open on the front (+Z) with circular Kerckring folds (plicae)
+    # Thick-walled sculpted descending C-segment of duodenum with prominent circular Kerckring folds (plicae)
     duo_pts = sample_curve([
-        (1.06, -0.34, 0.04),
-        (1.12, -0.64, 0.05),
-        (1.08, -0.98, 0.05),
-        (0.90, -1.24, 0.04),
-    ], steps=24)
+        (1.06, -0.30, 0.04),
+        (1.14, -0.64, 0.05),
+        (1.09, -1.00, 0.05),
+        (0.88, -1.28, 0.04),
+    ], steps=40)
     duo_local = [p - DUODENUM_ORIGIN for p in duo_pts]
-    duo_r = [0.27 + 0.02 * math.sin((i / 24) * math.pi) for i in range(25)]
-    duo_wt = [0.050] * 25
+    duo_r = [
+        0.33 + 0.026 * math.sin((i / 40) * math.pi) + 0.012 * math.sin((i / 40) * math.tau * 8.0)
+        for i in range(41)
+    ]
+    duo_wt = [0.068] * 41
     add_cutaway_tube_to_bmesh(
         bm,
         duo_local,
         duo_r,
         duo_wt,
-        arc_steps=22,
+        arc_steps=32,
         mat_outer=0,
         mat_inner=1,
         mat_rim=2,
-        theta_start=-0.30 * math.pi,
-        theta_end=1.08 * math.pi,
-        spiral_ridge_amp=0.018,
-        spiral_freq=6.0,
+        theta_start=-0.26 * math.pi,
+        theta_end=1.12 * math.pi,
+        spiral_ridge_amp=0.032,
+        spiral_freq=8.0,
         cap_ends=True,
     )
 
-    # Prominent muscular Sphincter of Oddi / Major Duodenal Papilla ring clearly visible from anterior view
-    papilla_center = Vector((0.94, -0.82, 0.10)) - DUODENUM_ORIGIN
-    n_u = 24
-    n_v = 14
-    torus_R = 0.074
-    torus_r = 0.032
+    # Prominent muscular Sphincter of Oddi / Major Duodenal Papilla ring + longitudinal fold
+    papilla_center = Vector((0.94, -0.82, 0.11)) - DUODENUM_ORIGIN
+    n_u = 28
+    n_v = 18
+    torus_R = 0.084
+    torus_r = 0.038
     rings = []
     for iu in range(n_u):
         u = (iu / n_u) * math.tau
         ring = []
         for iv in range(n_v):
             v = (iv / n_v) * math.tau
-            # Oriented facing into the duodenal lumen (+X, +Z)
             rr = torus_R + torus_r * math.cos(v)
-            px = torus_r * math.sin(v) * 1.15
+            px = torus_r * math.sin(v) * 1.18
             py = rr * math.cos(u)
             pz = rr * math.sin(u)
             ring.append(bm.verts.new(papilla_center + Vector((px, py, pz))))
@@ -986,6 +1014,14 @@ def build_duodenum_oddi_window(mat_duo_outer, mat_duo_mucosa, mat_duo_rim, mat_o
         for iv in range(n_v):
             ivn = (iv + 1) % n_v
             bm.faces.new((rings[iu][iv], rings[iun][iv], rings[iun][ivn], rings[iu][ivn])).material_index = 3
+
+    # Hooding mucosal fold (plica longitudinalis duodeni) above & below the papilla
+    hood_pts = sample_curve([
+        papilla_center + Vector((0.02,  0.14, -0.02)),
+        papilla_center + Vector((0.05,  0.09,  0.04)),
+        papilla_center + Vector((0.04, -0.14, -0.02)),
+    ], steps=14)
+    add_tube_to_bmesh(bm, hood_pts, [0.022] * 15, ring_steps=10, mat_idx=3)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Duodenum_Oddi_Window")
@@ -1033,7 +1069,7 @@ def build_fundus_gallstones(mat_stone_amber, mat_stone_dark):
         (Vector((-0.64, -0.78, 0.08)), 0.068, 8.8, 1),
     ]
     for pos, rad, seed, mi in stone_specs:
-        add_faceted_stone_to_bmesh(bm, pos - FUNDUS_STONES_ORIGIN, rad, seed=seed, mat_idx=mi, subdiv=2)
+        add_faceted_stone_to_bmesh(bm, pos - FUNDUS_STONES_ORIGIN, rad, seed=seed, mat_idx=mi, subdiv=3)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Gallstones_Fundus_Cluster")

@@ -322,8 +322,8 @@ def eval_unified_sheath_outer(v: float) -> tuple[float, float, float, float]:
 
 
 def eval_unified_sheath_inner(v: float) -> tuple[float, float, float, float]:
-    """Uniform anatomical wall thickness (0.068 in sac, 0.064 in cord) w/ smooth rounded inner dome."""
-    wall = lerp(0.070, 0.062, smoothstep(0.35, 0.75, v))
+    """Rich anatomical wall thickness (0.096 in sac, 0.082 in cord) w/ smooth rounded inner dome."""
+    wall = lerp(0.096, 0.082, smoothstep(0.35, 0.75, v))
     if v <= 0.22:
         u = v / 0.22
         ang = u * 0.5 * math.pi
@@ -343,12 +343,12 @@ def eval_unified_sheath_inner(v: float) -> tuple[float, float, float, float]:
 def build_tunica_vaginalis_sac(mat_outer, mat_cut_rim, mat_inner):
     """
     Single watertight, continuous cutaway shell from scrotal floor seamlessly up through the
-    spermatic cord fascia sheath — zero flat cutoff, zero V-crease, tightly tailored to testis + epididymis!
+    spermatic cord fascia sheath — zero flat cutoff, zero V-crease, organic multi-layer beveled rim.
     """
     bm = bmesh.new()
-    v_steps = 58
-    t_steps = 44  # even for clean bottom pole cap
-    rim_steps = 4
+    v_steps = 68
+    t_steps = 52  # even for clean bottom pole cap
+    rim_steps = 6
 
     rings = []
     n_out = t_steps + 1
@@ -368,18 +368,21 @@ def build_tunica_vaginalis_sac(mat_outer, mat_cut_rim, mat_inner):
         else:
             seg_mat.append(1)  # Left rounded bevel cut rim
 
-    # Start slightly above exact pole (v_min = 0.025) so rings never degenerate, then close pole smoothly with zero V-crease!
     for iv in range(v_steps + 1):
-        v = lerp(0.028, 1.0, iv / v_steps)
+        v = lerp(0.026, 1.0, iv / v_steps)
         cx_o, rx_o, y_o, rz_o = eval_unified_sheath_outer(v)
         cx_i, rx_i, y_i, rz_i = eval_unified_sheath_inner(v)
         ring = []
 
-        # 1. Outer posterior wall (-pi/2 -> +pi/2)
+        # 1. Outer posterior wall (-pi/2 -> +pi/2) with subtle organic fascial grain
         for it in range(t_steps + 1):
             th = lerp(-0.5 * math.pi, 0.5 * math.pi, it / t_steps)
-            x = cx_o + rx_o * math.sin(th)
-            z = Z_CUT_SAC - rz_o * math.cos(th)
+            grain = (
+                0.007 * math.sin(th * 9.0 + y_o * 3.8)
+                + 0.004 * math.cos(y_o * 11.5 - th * 5.0)
+            ) * smoothstep(0.08, 0.28, v)
+            x = cx_o + (rx_o + grain) * math.sin(th)
+            z = Z_CUT_SAC - (rz_o + grain * 0.75) * math.cos(th)
             ring.append(bm.verts.new(Vector((x, y_o, z))))
 
         # 2. Right rounded beveled cut rim (mat 1)
@@ -387,14 +390,15 @@ def build_tunica_vaginalis_sac(mat_outer, mat_cut_rim, mat_inner):
         p_ir = Vector((cx_i + rx_i, y_i, Z_CUT_SAC))
         for ir in range(1, rim_steps):
             u = ir / rim_steps
-            bulge = math.sin(u * math.pi) * 0.024
+            bulge = math.sin(u * math.pi) * 0.032
             ring.append(bm.verts.new(p_or.lerp(p_ir, u) + Vector((0.0, 0.0, bulge))))
 
-        # 3. Inner posterior wall (+pi/2 -> -pi/2)
+        # 3. Inner posterior wall (+pi/2 -> -pi/2) with gentle serous plicae
         for it in range(t_steps, -1, -1):
             th = lerp(-0.5 * math.pi, 0.5 * math.pi, it / t_steps)
-            x = cx_i + rx_i * math.sin(th)
-            z = Z_CUT_SAC - rz_i * math.cos(th)
+            inner_rib = 0.0045 * math.sin(th * 12.0 + y_i * 5.0) * smoothstep(0.10, 0.30, v)
+            x = cx_i + (rx_i + inner_rib) * math.sin(th)
+            z = Z_CUT_SAC - (rz_i + inner_rib * 0.7) * math.cos(th)
             ring.append(bm.verts.new(Vector((x, y_i, z))))
 
         # 4. Left rounded beveled cut rim (mat 1)
@@ -402,7 +406,7 @@ def build_tunica_vaginalis_sac(mat_outer, mat_cut_rim, mat_inner):
         p_ol = Vector((cx_o - rx_o, y_o, Z_CUT_SAC))
         for ir in range(1, rim_steps):
             u = ir / rim_steps
-            bulge = math.sin(u * math.pi) * 0.024
+            bulge = math.sin(u * math.pi) * 0.032
             ring.append(bm.verts.new(p_il.lerp(p_ol, u) + Vector((0.0, 0.0, bulge))))
 
         rings.append(ring)
@@ -483,16 +487,22 @@ def build_tunica_vaginalis_sac(mat_outer, mat_cut_rim, mat_inner):
     bm.free()
 
     def sac_vcol(co, nrm, mi):
-        # Gentle anatomical warm-ivory gradient from upper fascia into translucent lower sac
+        # Layered dartos/cremasteric fascia tint along cut rim & warm ivory serous interior
         cord_blend = smoothstep(0.18, 0.85, co.y)
         if mi == 1:
-            return (lerp(0.95, 0.99, cord_blend), lerp(0.91, 0.95, cord_blend), lerp(0.84, 0.88, cord_blend))
+            # Subtle rosy muscular mid-layer stripe across the beveled cut rim
+            mid_band = math.sin(clamp((co.z - (Z_CUT_SAC - 0.01)) / 0.045, 0.0, 1.0) * math.pi)
+            r = lerp(0.95, 0.99, cord_blend)
+            g = lerp(0.89, 0.82, mid_band * 0.55)
+            b = lerp(0.81, 0.74, mid_band * 0.6)
+            return (r, g, b)
         if mi == 2:
             depth = smoothstep(-0.78, 0.12, co.z)
-            v = lerp(0.86, 0.98, depth)
-            return (v, v * 0.97, v * 0.92)
-        v = lerp(0.93, 1.00, cord_blend)
-        return (v, v * 0.975, v * 0.925)
+            v = lerp(0.84, 0.98, depth)
+            return (v, v * 0.95, v * 0.89)
+        rib = 0.03 * math.sin(co.y * 14.0 + co.x * 8.0)
+        v = clamp(lerp(0.92, 0.99, cord_blend) + rib, 0.84, 1.0)
+        return (v, v * 0.95, v * 0.89)
 
     apply_vertex_color_fn(mesh, sac_vcol)
 
@@ -518,42 +528,38 @@ def build_spermatic_cord_sheath(mat_cremaster):
     origin = Vector((0.0, 1.35, 0.0))
     bm = bmesh.new()
 
-    # 7 slender flat muscle ribbons draping smoothly along the posterior & lateral cord exterior
-    # All angles strictly within [-0.46*pi, +0.46*pi] so they stay FLUSH on the sheath and never poke out!
+    # 9 sculpted organic cremasteric muscle fascicle ribbons draping obliquely along outer cord & upper sac
     strip_specs = [
-        (-0.43 * math.pi, -0.35 * math.pi, 0.052, 0.44, 0.99),
-        (-0.31 * math.pi, -0.22 * math.pi, 0.056, 0.48, 0.99),
-        (-0.17 * math.pi, -0.07 * math.pi, 0.054, 0.50, 0.99),
-        ( 0.00 * math.pi,  0.09 * math.pi, 0.052, 0.50, 0.99),
-        ( 0.16 * math.pi,  0.25 * math.pi, 0.056, 0.48, 0.99),
-        ( 0.30 * math.pi,  0.38 * math.pi, 0.054, 0.46, 0.99),
-        ( 0.41 * math.pi,  0.46 * math.pi, 0.048, 0.44, 0.99),
+        (-0.48 * math.pi, -0.37 * math.pi, 0.056, 0.24, 0.99),
+        (-0.36 * math.pi, -0.25 * math.pi, 0.062, 0.30, 0.99),
+        (-0.24 * math.pi, -0.12 * math.pi, 0.060, 0.36, 0.99),
+        (-0.11 * math.pi,  0.00 * math.pi, 0.058, 0.40, 0.99),
+        ( 0.02 * math.pi,  0.12 * math.pi, 0.058, 0.40, 0.99),
+        ( 0.14 * math.pi,  0.25 * math.pi, 0.060, 0.36, 0.99),
+        ( 0.26 * math.pi,  0.37 * math.pi, 0.062, 0.30, 0.99),
+        ( 0.38 * math.pi,  0.48 * math.pi, 0.056, 0.24, 0.99),
     ]
 
-    n_seg = 24
+    n_seg = 30
     for th_bot, th_top, half_ang, v_start, v_end in strip_specs:
-        # Build a thin conforming curved ribbon (2 layers: inner flush on sheath, outer +0.014 proud)
         rings = []
         for i in range(n_seg + 1):
             u = i / n_seg
             v = lerp(v_start, v_end, u)
             cx, rx, y, rz = eval_unified_sheath_outer(v)
-            # Gentle oblique sweep along the cord fascia
-            th_c = lerp(th_bot, th_top, u)
-            # Taper width & thickness gracefully to 0 at both ends so bands blend seamlessly!
-            taper = math.sin(u * math.pi) ** 0.42
+            th_c = lerp(th_bot, th_top, u) + 0.045 * math.sin(u * math.tau)
+            taper = math.sin(u * math.pi) ** 0.38
             w_ang = half_ang * taper
-            thick = 0.014 * taper + 0.002
+            thick = 0.024 * taper + 0.004
 
-            # 4-point flat ribbon cross-section conforming to the elliptical sheath surface
             pts_sec = []
             for s_ang, dr in (
-                (th_c - w_ang, 0.001),
-                (th_c - w_ang * 0.65, thick),
-                (th_c + w_ang * 0.65, thick),
-                (th_c + w_ang, 0.001),
+                (th_c - w_ang, 0.002),
+                (th_c - w_ang * 0.58, thick),
+                (th_c + w_ang * 0.58, thick),
+                (th_c + w_ang, 0.002),
             ):
-                th_clamped = clamp(s_ang, -0.49 * math.pi, 0.49 * math.pi)
+                th_clamped = clamp(s_ang, -0.495 * math.pi, 0.495 * math.pi)
                 x = cx + (rx + dr) * math.sin(th_clamped)
                 z = Z_CUT_SAC - (rz + dr) * math.cos(th_clamped)
                 pts_sec.append(bm.verts.new(Vector((x, y, z)) - origin))
@@ -593,31 +599,42 @@ def build_testicular_artery(mat_artery):
     origin = Vector((0.0, 0.65, 0.0))
     bm = bmesh.new()
 
-    # Main smooth trunk all the way from inguinal top (y=+1.94) down into posterior testis hilum (y=-0.62)
+    # Main gently tortuous arterial trunk descending into posterior mediastinum hilum
     ctrl_main = [
-        (-0.13,  1.94, -0.02),
-        (-0.14,  1.42,  0.00),
-        (-0.11,  0.90,  0.02),
-        (-0.08,  0.42,  0.00),
-        (-0.04,  0.08, -0.10),  # dips gracefully behind superior pole & epididymis head
-        ( 0.06, -0.24, -0.22),  # enters posterior mediastinum testis hilum cleanly!
-        ( 0.10, -0.58, -0.22),  # runs along posterior testicular border
-        ( 0.04, -0.92, -0.18),  # lower capsular continuation inside posterior tunica
+        (-0.14,  1.94, -0.02),
+        (-0.18,  1.52,  0.02),
+        (-0.10,  1.10, -0.02),
+        (-0.15,  0.68,  0.03),
+        (-0.08,  0.34, -0.02),
+        (-0.04,  0.06, -0.11),
+        ( 0.08, -0.24, -0.22),
+        ( 0.12, -0.58, -0.22),
+        ( 0.05, -0.94, -0.18),
     ]
-    pts_main = sample_curve(ctrl_main, 60)
-    radii_main = [lerp(0.056, 0.032, smoothstep(0.15, 1.0, i / 59.0)) for i in range(60)]
+    pts_main = sample_curve(ctrl_main, 68)
+    radii_main = [lerp(0.058, 0.030, smoothstep(0.15, 1.0, i / 67.0)) for i in range(68)]
     add_tube_to_bmesh(bm, [p - origin for p in pts_main], radii_main, ring_steps=20, mat_idx=0)
 
     # Smooth epididymal branch entering the caput (head) posteriorly
     ctrl_epi = [
         (-0.05,  0.14, -0.08),
-        ( 0.08,  0.10, -0.10),
-        ( 0.24,  0.02, -0.11),
-        ( 0.36, -0.12, -0.12),
+        ( 0.08,  0.12, -0.09),
+        ( 0.25,  0.04, -0.09),
+        ( 0.39, -0.10, -0.10),
     ]
     pts_epi = sample_curve(ctrl_epi, 24)
-    radii_epi = [lerp(0.030, 0.016, i / 23.0) for i in range(24)]
+    radii_epi = [lerp(0.032, 0.015, i / 23.0) for i in range(24)]
     add_tube_to_bmesh(bm, [p - origin for p in pts_epi], radii_epi, ring_steps=14, mat_idx=0)
+
+    # Capsular arterial twigs curving onto the superior & lateral tunica vasculosa
+    capsular_twigs = [
+        [(-0.08, 0.32, -0.02), (-0.22, 0.10, 0.02), (-0.34, -0.16, 0.08), (-0.38, -0.44, 0.12)],
+        [( 0.06, -0.24, -0.20), (-0.08, -0.32, 0.06), (-0.26, -0.56, 0.15)],
+    ]
+    for twig in capsular_twigs:
+        t_pts = sample_curve(twig, 22)
+        t_rad = [lerp(0.024, 0.011, i / 21.0) for i in range(22)]
+        add_tube_to_bmesh(bm, [p - origin for p in t_pts], t_rad, ring_steps=12, mat_idx=0)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Testicular_Artery")
@@ -644,63 +661,89 @@ def build_pampiniform_venous_plexus(mat_vein):
     origin = Vector((0.0, 0.65, 0.0))
     bm = bmesh.new()
 
-    # Each strand starts embedded cleanly at the posterior testicular hilum / epididymis margin!
+    # 5 braided pampiniform venous channels creating an authentic counter-current heat-exchange plexus
     strand_defs = [
         (
             [
-                ( 0.14, -0.82, -0.22),
-                ( 0.22, -0.44, -0.20),
-                ( 0.18, -0.04, -0.10),
-                ( 0.12,  0.42, -0.01),
-                ( 0.18,  0.92,  0.03),
-                ( 0.08,  1.42, -0.01),
-                ( 0.14,  1.94, -0.03),
+                ( 0.14, -0.86, -0.22),
+                ( 0.24, -0.44, -0.19),
+                ( 0.20, -0.02, -0.08),
+                ( 0.08,  0.42,  0.03),
+                ( 0.21,  0.90,  0.05),
+                ( 0.07,  1.42, -0.02),
+                ( 0.16,  1.94, -0.03),
             ],
-            0.036,
+            0.037,
         ),
         (
             [
-                ( 0.24, -0.62, -0.20),
-                ( 0.26, -0.22, -0.16),
-                ( 0.12,  0.18, -0.04),
-                ( 0.20,  0.66, -0.04),
-                ( 0.09,  1.16,  0.02),
-                ( 0.18,  1.60, -0.02),
+                ( 0.26, -0.64, -0.19),
+                ( 0.28, -0.20, -0.15),
+                ( 0.10,  0.18, -0.02),
+                ( 0.22,  0.64, -0.04),
+                ( 0.06,  1.14,  0.04),
+                ( 0.19,  1.60, -0.01),
                 ( 0.07,  1.94, -0.04),
             ],
-            0.032,
+            0.033,
         ),
         (
             [
-                ( 0.04, -0.68, -0.22),
-                ( 0.14, -0.26, -0.18),
-                ( 0.22,  0.14, -0.06),
-                ( 0.08,  0.58,  0.02),
-                ( 0.19,  1.06, -0.03),
-                ( 0.10,  1.54,  0.01),
-                ( 0.18,  1.94, -0.04),
+                ( 0.04, -0.70, -0.22),
+                ( 0.15, -0.26, -0.17),
+                ( 0.24,  0.14, -0.05),
+                ( 0.06,  0.58,  0.05),
+                ( 0.20,  1.06, -0.04),
+                ( 0.09,  1.54,  0.03),
+                ( 0.20,  1.94, -0.04),
             ],
-            0.029,
+            0.030,
+        ),
+        (
+            [
+                (-0.04, -0.48, -0.22),
+                ( 0.02, -0.06, -0.14),
+                (-0.06,  0.34,  0.04),
+                ( 0.04,  0.80, -0.04),
+                (-0.04,  1.26,  0.04),
+                ( 0.03,  1.68, -0.02),
+                (-0.02,  1.94, -0.04),
+            ],
+            0.025,
+        ),
+        (
+            [
+                ( 0.30, -0.32, -0.16),
+                ( 0.24,  0.06, -0.10),
+                ( 0.16,  0.48, -0.08),
+                ( 0.24,  0.96, -0.07),
+                ( 0.14,  1.44, -0.08),
+                ( 0.22,  1.94, -0.06),
+            ],
+            0.024,
         ),
     ]
 
     for ctrl, base_r in strand_defs:
-        pts = sample_curve(ctrl, 54)
+        pts = sample_curve(ctrl, 58)
         radii = [
-            base_r * lerp(0.72, 1.05, smoothstep(0.0, 0.35, i / 53.0))
-            for i in range(54)
+            base_r * lerp(0.74, 1.06, smoothstep(0.0, 0.35, i / 57.0))
+            for i in range(58)
         ]
         add_tube_to_bmesh(bm, [p - origin for p in pts], radii, ring_steps=16, mat_idx=0)
 
-    # Delicate smooth venous cross-anastomoses tucked cleanly between braided strands (zero protruding stubs)
+    # Smooth venous anastomotic bridges linking the pampiniform net cleanly
     crosses = [
-        [(0.12, 0.42, -0.01), (0.15, 0.46, -0.02), (0.18, 0.50, -0.03)],
-        [(0.11, 0.96,  0.01), (0.14, 0.98,  0.00), (0.18, 1.00, -0.02)],
-        [(0.09, 1.46, -0.01), (0.13, 1.49, -0.01), (0.17, 1.52, -0.02)],
+        [( 0.08, 0.42,  0.03), ( 0.15, 0.46, -0.01), ( 0.20, 0.52, -0.04)],
+        [(-0.05, 0.34,  0.04), ( 0.02, 0.38,  0.03), ( 0.08, 0.42,  0.03)],
+        [( 0.06, 0.88,  0.01), ( 0.13, 0.90,  0.03), ( 0.21, 0.90,  0.05)],
+        [(-0.03, 1.24,  0.03), ( 0.02, 1.22,  0.02), ( 0.08, 1.18,  0.03)],
+        [( 0.08, 1.46, -0.01), ( 0.14, 1.50, -0.01), ( 0.19, 1.56, -0.01)],
+        [( 0.16, 0.12, -0.07), ( 0.20, 0.14, -0.06), ( 0.24, 0.14, -0.05)],
     ]
     for c_pts in crosses:
         s_pts = sample_curve(c_pts, 12)
-        add_tube_to_bmesh(bm, [p - origin for p in s_pts], [0.017] * 12, ring_steps=10, mat_idx=0)
+        add_tube_to_bmesh(bm, [p - origin for p in s_pts], [0.016] * 12, ring_steps=10, mat_idx=0)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Pampiniform_Venous_Plexus")
@@ -773,8 +816,8 @@ def build_testis_parenchyma(mat_albuginea, mat_lobules):
     z_cut = 0.16
     wall_frac = 0.875  # inner lobule perimeter relative to outer tunica albuginea
 
-    # --- A. Quad-Grid Anterior Parenchyma Cutaway Face (mat 1, 24x24 pure quads -> ZERO center pinch!) ---
-    N = 24  # even
+    # --- A. High-Res Quad-Grid Anterior Parenchyma Cutaway Face (mat 1, 36x36 quads) ---
+    N = 36  # even
     grid = []
     for iy in range(N + 1):
         v = lerp(-1.0, 1.0, iy / N)
@@ -785,16 +828,15 @@ def build_testis_parenchyma(mat_albuginea, mat_lobules):
             taper = 1.0 + 0.04 * dy
             x = dx * rx * wall_frac * taper
             y = dy * ry * wall_frac
-            # Ultra-gentle convex meniscus (<0.008) + delicate radial septula micro-relief (<0.004)
-            # anchored at posterior-right mediastinum (0.22, 0.04), completely free of central pinch!
             r2 = dx * dx + dy * dy
-            mx, my = x - 0.22, y - 0.04
+            mx, my = x - 0.24, y - 0.04
             m_dist = math.hypot(mx, my)
             m_ang = math.atan2(my, mx)
-            # Soft lobule pillowing strictly away from the mediastinum hub
-            sept_w = smoothstep(0.14, 0.30, m_dist) * (1.0 - smoothstep(0.84, 1.0, math.sqrt(r2)))
-            lobule_pillow = 0.0045 * (abs(math.sin(m_ang * 4.5)) ** 0.7) * sept_w
-            z = z_cut + 0.020 + 0.007 * (1.0 - r2) + lobule_pillow
+            # Clear sculpted lobule pillows separated by crisp fibrous septula troughs + elevated mediastinum
+            sept_w = smoothstep(0.11, 0.24, m_dist) * (1.0 - smoothstep(0.84, 1.0, math.sqrt(r2)))
+            lobule_pillow = 0.020 * (abs(math.sin(m_ang * 4.5)) ** 0.65) * sept_w
+            med_ridge = 0.022 * math.exp(-((m_dist) / 0.13) ** 2)
+            z = z_cut + 0.016 + 0.008 * (1.0 - r2) + lobule_pillow + med_ridge
             row.append(bm.verts.new(Vector((x, y, z))))
         grid.append(row)
 
@@ -857,6 +899,79 @@ def build_testis_parenchyma(mat_albuginea, mat_lobules):
         iun = (iu + 1) % u_steps
         bm.faces.new((r_last[iu], pole_v, r_last[iun])).material_index = 0
 
+    # --- D. Sculpted 3D Fibrous Septula Ridges, Mediastinum Rete & Coiled Seminiferous Tubules ---
+    med_hub = Vector((0.24, 0.04, z_cut + 0.036))
+    # 7 radial pale-ivory septula ribs fanning out from mediastinum toward inner tunica albuginea
+    sept_angles = [-2.68, -2.26, -1.86, -1.48, 2.74, 2.34, 1.94]
+    for ang in sept_angles:
+        c_dir = Vector((math.cos(ang), math.sin(ang), 0.0))
+        # Find inner ellipse intersection distance from med_hub
+        best_d = 0.22
+        for step_d in range(10, 78):
+            d = step_d * 0.01
+            px = med_hub.x + c_dir.x * d
+            py = med_hub.y + c_dir.y * d
+            ex = px / (rx * wall_frac * 0.94)
+            ey = py / (ry * wall_frac * 0.94)
+            if ex * ex + ey * ey <= 1.0:
+                best_d = d
+            else:
+                break
+        if best_d > 0.24:
+            s_pts = [
+                Vector((
+                    med_hub.x + c_dir.x * lerp(0.08, best_d, k / 9.0),
+                    med_hub.y + c_dir.y * lerp(0.08, best_d, k / 9.0),
+                    z_cut + 0.032 + 0.008 * math.sin((k / 9.0) * math.pi),
+                ))
+                for k in range(10)
+            ]
+            s_rad = [lerp(0.014, 0.009, k / 9.0) for k in range(10)]
+            add_tube_to_bmesh(bm, s_pts, s_rad, ring_steps=8, mat_idx=0, cap_start=True, cap_end=True)
+
+    # 8 sculpted convoluted seminiferous tubule loops nestled cleanly inside each testicular lobule
+    tubule_angles = [-2.88, -2.47, -2.06, -1.67, 2.94, 2.54, 2.14, 1.72]
+    for idx_t, ang in enumerate(tubule_angles):
+        c_dir = Vector((math.cos(ang), math.sin(ang), 0.0))
+        p_dir = Vector((-math.sin(ang), math.cos(ang), 0.0))
+        max_d = 0.24
+        for step_d in range(12, 74):
+            d = step_d * 0.01
+            px = med_hub.x + c_dir.x * d
+            py = med_hub.y + c_dir.y * d
+            ex = px / (rx * wall_frac * 0.87)
+            ey = py / (ry * wall_frac * 0.87)
+            if ex * ex + ey * ey <= 1.0:
+                max_d = d
+            else:
+                break
+        if max_d > 0.26:
+            coil_pts = []
+            n_c = 26
+            for k in range(n_c):
+                u = k / (n_c - 1)
+                d = lerp(0.14, max_d, u)
+                amp = lerp(0.022, 0.056, u) * math.sin(u * math.pi) ** 0.3
+                wiggle = math.sin(u * math.pi * 5.0 + idx_t * 0.9) * amp
+                pt = Vector((
+                    med_hub.x + c_dir.x * d + p_dir.x * wiggle,
+                    med_hub.y + c_dir.y * d + p_dir.y * wiggle,
+                    z_cut + 0.036 + 0.010 * math.sin(u * math.pi),
+                ))
+                coil_pts.append(pt)
+            add_tube_to_bmesh(bm, coil_pts, [0.015] * n_c, ring_steps=8, mat_idx=1, cap_start=True, cap_end=True)
+
+    # White fibrous mediastinum testis hub + efferent ductules bridging into epididymis head
+    med_pts = [
+        Vector((0.20, -0.26, z_cut + 0.030)),
+        Vector((0.26, -0.02, z_cut + 0.038)),
+        Vector((0.25,  0.24, z_cut + 0.034)),
+        Vector((0.22,  0.46, z_cut + 0.020)),
+    ]
+    med_s = sample_curve(med_pts, 18)
+    med_r = [lerp(0.026, 0.044, math.sin((i / 17.0) * math.pi)) for i in range(18)]
+    add_tube_to_bmesh(bm, med_s, med_r, ring_steps=12, mat_idx=0)
+
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Testis_Parenchyma")
     bm.to_mesh(mesh)
@@ -916,17 +1031,38 @@ def build_epididymis(mat_epi):
         ( 0.36, -0.68, -0.10),  # slender cauda curving around inferior pole -> meets Vas Deferens!
         ( 0.24, -0.70, -0.10),  # seamless junction into vas deferens
     ]
-    pts = sample_curve(ctrl, 52)
+    pts = sample_curve(ctrl, 68)
     radii = []
-    for i in range(52):
-        u = i / 51.0
-        # Plump head peaking around u=0.14, tapering decisively through corpus into slender tail!
-        head_bulge = 0.125 * math.exp(-((u - 0.14) / 0.15) ** 2)
-        base_taper = lerp(0.135, 0.046, smoothstep(0.05, 0.96, u))
-        radii.append(base_taper + head_bulge)
+    for i in range(68):
+        u = i / 67.0
+        head_bulge = 0.130 * math.exp(-((u - 0.14) / 0.15) ** 2)
+        base_taper = lerp(0.142, 0.048, smoothstep(0.05, 0.96, u))
+        # Subtle lobulated epididymal ductule undulations along the caput & corpus
+        lob_wave = 0.014 * math.sin(u * math.tau * 9.5) * (1.0 - smoothstep(0.72, 0.98, u))
+        radii.append(base_taper + head_bulge + lob_wave)
 
     # Gently flatten cross-section slightly (aspect_y=0.86) so corpus hugs the testis snugly
-    add_tube_to_bmesh(bm, pts, radii, ring_steps=20, mat_idx=0, aspect_y=0.86)
+    add_tube_to_bmesh(bm, pts, radii, ring_steps=22, mat_idx=0, aspect_y=0.86)
+
+    # Sculpted coiled epididymal tubule convolutions wrapping the outer face of caput & corpus
+    tangents, normals, binormals = compute_parallel_transport_frames(pts, init_up=Vector((0.0, 0.0, 1.0)))
+    coil_pts = []
+    n_coil = 96
+    for k in range(n_coil):
+        u = lerp(0.04, 0.88, k / (n_coil - 1))
+        idx_f = u * (len(pts) - 1)
+        idx0 = min(int(idx_f), len(pts) - 2)
+        frac = idx_f - idx0
+        c = pts[idx0].lerp(pts[idx0 + 1], frac)
+        ni = normals[idx0].lerp(normals[idx0 + 1], frac).normalized()
+        bi = binormals[idx0].lerp(binormals[idx0 + 1], frac).normalized()
+        r_host = lerp(radii[idx0], radii[idx0 + 1], frac)
+        ang = math.sin(u * math.tau * 13.0) * 1.05
+        # Hug the anterior-lateral visible surface of the epididymis cleanly without floating
+        offset = (ni * math.cos(ang) * 0.78 + bi * math.sin(ang)) * (r_host * 0.88)
+        coil_pts.append(c + offset)
+    coil_r = [lerp(0.024, 0.012, k / (n_coil - 1)) for k in range(n_coil)]
+    add_tube_to_bmesh(bm, coil_pts, coil_r, ring_steps=10, mat_idx=0)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Epididymis_Head_Tail")

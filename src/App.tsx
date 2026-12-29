@@ -1,16 +1,29 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AiSettingsModal } from './components/AiSettingsModal';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BodyAtlasHome } from './components/BodyAtlasHome';
-import { ControlPanel } from './components/ControlPanel';
 import { Header, type AppView } from './components/Header';
-import { OrganViewport, type AlveolusFocusParam } from './components/OrganViewport';
-import {
-  PracticalFinderModal,
-  type PracticalFinderTab,
-  type PresetJumpOrigin,
+import type { AlveolusFocusParam } from './components/OrganViewport';
+import { ViewportErrorBoundary } from './components/ViewportErrorBoundary';
+import type {
+  PracticalFinderTab,
+  PresetJumpOrigin,
 } from './components/PracticalFinderModal';
-import { SelectionExplainer } from './components/SelectionExplainer';
 import type { PresetParamsOverride } from './data/labIndicators';
+
+const OrganViewport = lazy(() =>
+  import('./components/OrganViewport').then((m) => ({ default: m.OrganViewport }))
+);
+const ControlPanel = lazy(() =>
+  import('./components/ControlPanel').then((m) => ({ default: m.ControlPanel }))
+);
+const PracticalFinderModal = lazy(() =>
+  import('./components/PracticalFinderModal').then((m) => ({ default: m.PracticalFinderModal }))
+);
+const SelectionExplainer = lazy(() =>
+  import('./components/SelectionExplainer').then((m) => ({ default: m.SelectionExplainer }))
+);
+const AiSettingsModal = lazy(() =>
+  import('./components/AiSettingsModal').then((m) => ({ default: m.AiSettingsModal }))
+);
 import {
   DEFAULT_AIRWAY_PARAMS,
   simulateAirway,
@@ -144,12 +157,19 @@ import {
   simulateMuscle,
   type MuscleParams,
 } from './engines/muscle';
-import { TRANSLATIONS, type Lang, type OrganId } from './i18n/translations';
+import {
+  ZH_TRANSLATION,
+  loadTranslationBundle,
+  type Lang,
+  type OrganId,
+  type TranslationBundle,
+} from './i18n/translations';
 import {
   loadMasteredProgress,
   recordMasteredChallenge,
   type MasteredProgressMap,
 } from './services/learningProgress';
+import { buildHashRoute, parseHashRoute } from './services/urlRouter';
 import {
   createNote,
   fetchNotes,
@@ -196,18 +216,30 @@ function decodePosture(val: unknown): StomachPosture {
 }
 
 export const App: React.FC = () => {
-  const [lang, setLang] = useState<Lang>('zh');
+  const initialRoute = useMemo(
+    () => (typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { view: 'atlas' as const }),
+    []
+  );
+
+  const [lang, setLang] = useState<Lang>(initialRoute.lang ?? 'zh');
   // Default to Style A Warm Paper Light Theme (#F6F5F0 + Pine Ink Green); toggleable via header
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
-  // Concept 1 Classic Wall-Chart Atlas as default landing homepage
-  const [view, setView] = useState<AppView>('atlas');
-  const [selectedAtlasOrgan, setSelectedAtlasOrgan] = useState<OrganId>('heart');
-  const [organ, setOrgan] = useState<OrganId>('heart');
+  // Concept 1 Classic Wall-Chart Atlas as default landing homepage (or deep-linked organ from URL hash)
+  const [view, setView] = useState<AppView>(initialRoute.view);
+  const [selectedAtlasOrgan, setSelectedAtlasOrgan] = useState<OrganId>(
+    initialRoute.organ ?? 'heart'
+  );
+  const [organ, setOrgan] = useState<OrganId>(initialRoute.organ ?? 'heart');
 
-  // Unified 5-step causal walkthrough state across all 9 organs (0..3 = mechanism+cause+evidence, 4 = Step 05 Outcome)
-  const [guidedStep, setGuidedStep] = useState<number>(0);
+  // Unified 5-step causal walkthrough state across all 26 organs (0..3 = mechanism+cause+evidence, 4 = Step 05 Outcome)
+  const [guidedStep, setGuidedStep] = useState<number>(initialRoute.step ?? 0);
   const [alveolusFocusParam, setAlveolusFocusParam] = useState<AlveolusFocusParam | null>(null);
+  const lastWrittenHashRef = useRef<string>(
+    typeof window !== 'undefined' ? window.location.hash : ''
+  );
+  const prevNavKeyRef = useRef<string>(`${initialRoute.view}:${initialRoute.organ ?? 'heart'}`);
+  const initialParamsAppliedRef = useRef<boolean>(false);
 
   // Inner Ear Epley 4-step cascade + one-shot head-turn pulse
   const [epleyPlaying, setEpleyPlaying] = useState(false);
@@ -267,7 +299,21 @@ export const App: React.FC = () => {
   const [rebuilding, setRebuilding] = useState(false);
   const [modelVersion, setModelVersion] = useState(() => Date.now());
 
-  const t = TRANSLATIONS[lang];
+  const [t, setT] = useState<TranslationBundle>(ZH_TRANSLATION);
+
+  useEffect(() => {
+    let active = true;
+    if (lang === 'zh') {
+      setT(ZH_TRANSLATION);
+      return;
+    }
+    loadTranslationBundle(lang).then((bundle) => {
+      if (active) setT(bundle);
+    });
+    return () => {
+      active = false;
+    };
+  }, [lang]);
 
   const stopEpley = useCallback(() => {
     setEpleyPlaying(false);
@@ -502,6 +548,39 @@ export const App: React.FC = () => {
     document.title =
       lang === 'zh' ? 'NH MNK · 基础医学机制与常识图谱' : 'NH MNK · Medical Normal Knowledge';
   }, [lang]);
+
+  // Keyboard shortcuts on desktop organ workbench (ArrowLeft/Right and 1..5 switch steps)
+  useEffect(() => {
+    if (view !== 'organ' || finderOpen || aiSettingsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stopEpley();
+        setGuidedStep((s) => Math.max(0, s - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stopEpley();
+        setGuidedStep((s) => Math.min(4, s + 1));
+      } else if (e.key >= '1' && e.key <= '5') {
+        e.preventDefault();
+        stopEpley();
+        setGuidedStep(Number(e.key) - 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [view, finderOpen, aiSettingsOpen, stopEpley]);
 
   // Probe optional local Python assistant (Mode 3 dual-mode architecture)
   useEffect(() => {
@@ -854,6 +933,140 @@ export const App: React.FC = () => {
     },
     [applyParamsToOrgan, organ, stopEpley]
   );
+
+  // Lookup active organ's current & default params for URL hash deep-link serialization
+  const activeOrganParamPair = useMemo((): {
+    current: Record<string, unknown>;
+    defaults: Record<string, unknown>;
+  } => {
+    const map: Record<OrganId, { current: Record<string, unknown>; defaults: Record<string, unknown> }> = {
+      alveolus: { current: { ...alveolusParams }, defaults: { ...DEFAULT_ALVEOLUS_PARAMS } },
+      nephron: { current: { ...nephronParams }, defaults: { ...DEFAULT_NEPHRON_PARAMS } },
+      stomach: { current: { ...stomachParams }, defaults: { ...DEFAULT_STOMACH_PARAMS } },
+      heart: { current: { ...heartParams }, defaults: { ...DEFAULT_HEART_PARAMS } },
+      skin: { current: { ...skinParams }, defaults: { ...DEFAULT_SKIN_PARAMS } },
+      ear: { current: { ...earParams }, defaults: { ...DEFAULT_EAR_PARAMS } },
+      eye: { current: { ...eyeParams }, defaults: { ...DEFAULT_EYE_PARAMS } },
+      liver: { current: { ...liverParams }, defaults: { ...DEFAULT_LIVER_PARAMS } },
+      brain: { current: { ...brainParams }, defaults: { ...DEFAULT_BRAIN_PARAMS } },
+      immune: { current: { ...immuneParams }, defaults: { ...DEFAULT_IMMUNE_PARAMS } },
+      airway: { current: { ...airwayParams }, defaults: { ...DEFAULT_AIRWAY_PARAMS } },
+      vein: { current: { ...veinParams }, defaults: { ...DEFAULT_VEIN_PARAMS } },
+      spine: { current: { ...spineParams }, defaults: { ...DEFAULT_SPINE_PARAMS } },
+      thyroid: { current: { ...thyroidParams }, defaults: { ...DEFAULT_THYROID_PARAMS } },
+      tooth: { current: { ...toothParams }, defaults: { ...DEFAULT_TOOTH_PARAMS } },
+      gallbladder: { current: { ...gallbladderParams }, defaults: { ...DEFAULT_GALLBLADDER_PARAMS } },
+      tumor: { current: { ...tumorParams }, defaults: { ...DEFAULT_TUMOR_PARAMS } },
+      pancreas: { current: { ...pancreasParams }, defaults: { ...DEFAULT_PANCREAS_PARAMS } },
+      pelvis_male: { current: { ...pelvisMaleParams }, defaults: { ...DEFAULT_PELVIS_MALE_PARAMS } },
+      pelvis_female: {
+        current: { ...pelvisFemaleParams },
+        defaults: { ...DEFAULT_PELVIS_FEMALE_PARAMS },
+      },
+      knee: { current: { ...kneeParams }, defaults: { ...DEFAULT_KNEE_PARAMS } },
+      colon: { current: { ...colonParams }, defaults: { ...DEFAULT_COLON_PARAMS } },
+      sinus: { current: { ...sinusParams }, defaults: { ...DEFAULT_SINUS_PARAMS } },
+      bladder: { current: { ...bladderParams }, defaults: { ...DEFAULT_BLADDER_PARAMS } },
+      bone: { current: { ...boneParams }, defaults: { ...DEFAULT_BONE_PARAMS } },
+      muscle: { current: { ...muscleParams }, defaults: { ...DEFAULT_MUSCLE_PARAMS } },
+    };
+    return map[organ];
+  }, [
+    organ,
+    alveolusParams,
+    nephronParams,
+    stomachParams,
+    heartParams,
+    skinParams,
+    earParams,
+    eyeParams,
+    liverParams,
+    brainParams,
+    immuneParams,
+    airwayParams,
+    veinParams,
+    spineParams,
+    thyroidParams,
+    toothParams,
+    gallbladderParams,
+    tumorParams,
+    pancreasParams,
+    pelvisMaleParams,
+    pelvisFemaleParams,
+    kneeParams,
+    colonParams,
+    sinusParams,
+    bladderParams,
+    boneParams,
+    muscleParams,
+  ]);
+
+  // Apply deep-linked params on initial mount if URL hash carried `p=...`
+  useEffect(() => {
+    if (initialParamsAppliedRef.current) return;
+    initialParamsAppliedRef.current = true;
+    if (initialRoute.view === 'organ' && initialRoute.organ && initialRoute.paramsOverride) {
+      applyParamsToOrgan(initialRoute.organ, initialRoute.paramsOverride);
+    }
+  }, [initialRoute, applyParamsToOrgan]);
+
+  // Sync React state -> browser Hash URL (pushState on view/organ switches, replaceState on step/slider/lang)
+  useEffect(() => {
+    const nextHash = buildHashRoute({
+      view,
+      organ,
+      step: guidedStep,
+      lang,
+      currentParams: view === 'organ' ? activeOrganParamPair.current : undefined,
+      defaultParams: view === 'organ' ? activeOrganParamPair.defaults : undefined,
+    });
+    const navKey = `${view}:${organ}`;
+    if (window.location.hash !== nextHash) {
+      lastWrittenHashRef.current = nextHash;
+      if (prevNavKeyRef.current !== navKey) {
+        window.history.pushState(null, '', nextHash);
+      } else {
+        window.history.replaceState(null, '', nextHash);
+      }
+    }
+    prevNavKeyRef.current = navKey;
+  }, [view, organ, guidedStep, lang, activeOrganParamPair]);
+
+  // Listen to browser Back / Forward navigation via hashchange & popstate
+  useEffect(() => {
+    const syncFromHash = () => {
+      const currentHash = window.location.hash;
+      if (currentHash === lastWrittenHashRef.current) return;
+      lastWrittenHashRef.current = currentHash;
+      const parsed = parseHashRoute(currentHash);
+      stopEpley();
+      if (parsed.lang) {
+        setLang(parsed.lang);
+      }
+      if (parsed.view === 'organ' && parsed.organ) {
+        prevNavKeyRef.current = `organ:${parsed.organ}`;
+        setOrgan(parsed.organ);
+        setSelectedAtlasOrgan(parsed.organ);
+        setGuidedStep(parsed.step ?? 0);
+        setAlveolusFocusParam(null);
+        if (parsed.paramsOverride) {
+          applyParamsToOrgan(parsed.organ, parsed.paramsOverride);
+        }
+        setView('organ');
+      } else {
+        prevNavKeyRef.current = `atlas:${organ}`;
+        setPresetOriginBanner(null);
+        setAlveolusFocusParam(null);
+        setView('atlas');
+      }
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    window.addEventListener('popstate', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+      window.removeEventListener('popstate', syncFromHash);
+    };
+  }, [applyParamsToOrgan, organ, stopEpley]);
 
   const handleSaveNote = useCallback(
     async (text: string) => {
@@ -1211,199 +1424,245 @@ export const App: React.FC = () => {
         />
       ) : (
         <main className="workspace-main">
-          <OrganViewport
-            t={t}
-            lang={lang}
-            organ={organ}
-            theme={theme}
-            modelVersion={modelVersion}
-            guidedStep={guidedStep}
-            presetOriginBanner={presetOriginBanner}
-            onDismissPresetBanner={() => setPresetOriginBanner(null)}
-            onResetFromBanner={handleResetActiveOrgan}
-            alveolusParams={alveolusParams}
-            alveolusOut={alveolusOut}
-            alveolusFocusParam={organ === 'alveolus' ? alveolusFocusParam : null}
-            nephronParams={nephronParams}
-            nephronOut={nephronOut}
-            stomachParams={stomachParams}
-            stomachOut={stomachOut}
-            heartParams={heartParams}
-            heartOut={heartOut}
-            skinParams={skinParams}
-            skinOut={skinOut}
-            earParams={earParams}
-            earOut={earOut}
-            earTurnPulseId={earTurnPulseId}
-            eyeParams={eyeParams}
-            eyeOut={eyeOut}
-            liverParams={liverParams}
-            liverOut={liverOut}
-            brainParams={brainParams}
-            brainOut={brainOut}
-            immuneParams={immuneParams}
-            immuneOut={immuneOut}
-            airwayParams={airwayParams}
-            airwayOut={airwayOut}
-            veinParams={veinParams}
-            veinOut={veinOut}
-            spineParams={spineParams}
-            spineOut={spineOut}
-            thyroidParams={thyroidParams}
-            thyroidOut={thyroidOut}
-            toothParams={toothParams}
-            toothOut={toothOut}
-            gallbladderParams={gallbladderParams}
-            gallbladderOut={gallbladderOut}
-            tumorParams={tumorParams}
-            tumorOut={tumorOut}
-            pancreasParams={pancreasParams}
-            pancreasOut={pancreasOut}
-            pelvisMaleParams={pelvisMaleParams}
-            pelvisMaleOut={pelvisMaleOut}
-            pelvisFemaleParams={pelvisFemaleParams}
-            pelvisFemaleOut={pelvisFemaleOut}
-            kneeParams={kneeParams}
-            kneeOut={kneeOut}
-            colonParams={colonParams}
-            colonOut={colonOut}
-            sinusParams={sinusParams}
-            sinusOut={sinusOut}
-            bladderParams={bladderParams}
-            bladderOut={bladderOut}
-            boneParams={boneParams}
-            boneOut={boneOut}
-            muscleParams={muscleParams}
-            muscleOut={muscleOut}
-          />
+          <ViewportErrorBoundary lang={lang} resetKey={`${organ}:${modelVersion}`}>
+            <Suspense
+              fallback={
+                <section className="viewport-column lazy-stage-fallback" aria-busy="true">
+                  <div className="viewport-loading-card">
+                    <div className="viewport-loading-label">
+                      <span>
+                        {lang === 'zh' ? '正在载入 3D 解剖工作台…' : 'Loading 3D Anatomical Stage…'}
+                      </span>
+                    </div>
+                    <div className="viewport-loading-track">
+                      <div className="viewport-loading-fill indeterminate" />
+                    </div>
+                  </div>
+                </section>
+              }
+            >
+              <OrganViewport
+              t={t}
+              lang={lang}
+              organ={organ}
+              theme={theme}
+              modelVersion={modelVersion}
+              guidedStep={guidedStep}
+              presetOriginBanner={presetOriginBanner}
+              onDismissPresetBanner={() => setPresetOriginBanner(null)}
+              onResetFromBanner={handleResetActiveOrgan}
+              alveolusParams={alveolusParams}
+              alveolusOut={alveolusOut}
+              alveolusFocusParam={organ === 'alveolus' ? alveolusFocusParam : null}
+              nephronParams={nephronParams}
+              nephronOut={nephronOut}
+              stomachParams={stomachParams}
+              stomachOut={stomachOut}
+              heartParams={heartParams}
+              heartOut={heartOut}
+              skinParams={skinParams}
+              skinOut={skinOut}
+              earParams={earParams}
+              earOut={earOut}
+              earTurnPulseId={earTurnPulseId}
+              eyeParams={eyeParams}
+              eyeOut={eyeOut}
+              liverParams={liverParams}
+              liverOut={liverOut}
+              brainParams={brainParams}
+              brainOut={brainOut}
+              immuneParams={immuneParams}
+              immuneOut={immuneOut}
+              airwayParams={airwayParams}
+              airwayOut={airwayOut}
+              veinParams={veinParams}
+              veinOut={veinOut}
+              spineParams={spineParams}
+              spineOut={spineOut}
+              thyroidParams={thyroidParams}
+              thyroidOut={thyroidOut}
+              toothParams={toothParams}
+              toothOut={toothOut}
+              gallbladderParams={gallbladderParams}
+              gallbladderOut={gallbladderOut}
+              tumorParams={tumorParams}
+              tumorOut={tumorOut}
+              pancreasParams={pancreasParams}
+              pancreasOut={pancreasOut}
+              pelvisMaleParams={pelvisMaleParams}
+              pelvisMaleOut={pelvisMaleOut}
+              pelvisFemaleParams={pelvisFemaleParams}
+              pelvisFemaleOut={pelvisFemaleOut}
+              kneeParams={kneeParams}
+              kneeOut={kneeOut}
+              colonParams={colonParams}
+              colonOut={colonOut}
+              sinusParams={sinusParams}
+              sinusOut={sinusOut}
+              bladderParams={bladderParams}
+              bladderOut={bladderOut}
+              boneParams={boneParams}
+              boneOut={boneOut}
+              muscleParams={muscleParams}
+              muscleOut={muscleOut}
+            />
+            </Suspense>
+          </ViewportErrorBoundary>
 
-          <ControlPanel
-            t={t}
-            lang={lang}
-            organ={organ}
-            guidedStep={guidedStep}
-            epleyPlaying={epleyPlaying}
-            onPlayEpleySequence={handlePlayEpleySequence}
-            onTriggerEarTurnPulse={handleTriggerEarTurnPulse}
-            onChangeGuidedStep={handleChangeGuidedStep}
-            onChangeAlveolusFocusParam={setAlveolusFocusParam}
-            onApplyChallenge={handleApplyChallenge}
-            onChallengeCorrect={handleChallengeCorrect}
-            masteredChallengeIds={masteredProgress[organ]}
-            onOpenLabIndicator={(labId) => handleOpenFinder('lab', labId)}
-            alveolusParams={alveolusParams}
-            alveolusOut={alveolusOut}
-            onChangeAlveolus={handleManualAlveolus}
-            nephronParams={nephronParams}
-            nephronOut={nephronOut}
-            onChangeNephron={handleManualNephron}
-            stomachParams={stomachParams}
-            stomachOut={stomachOut}
-            onChangeStomach={handleManualStomach}
-            heartParams={heartParams}
-            heartOut={heartOut}
-            onChangeHeart={handleManualHeart}
-            skinParams={skinParams}
-            skinOut={skinOut}
-            onChangeSkin={handleManualSkin}
-            earParams={earParams}
-            earOut={earOut}
-            onChangeEar={handleManualEar}
-            eyeParams={eyeParams}
-            eyeOut={eyeOut}
-            onChangeEye={handleManualEye}
-            liverParams={liverParams}
-            liverOut={liverOut}
-            onChangeLiver={handleManualLiver}
-            brainParams={brainParams}
-            brainOut={brainOut}
-            immuneParams={immuneParams}
-            immuneOut={immuneOut}
-            onChangeImmune={handleManualImmune}
-            airwayParams={airwayParams}
-            airwayOut={airwayOut}
-            onChangeBrain={handleManualBrain}
-            onChangeAirway={handleManualAirway}
-            veinParams={veinParams}
-            veinOut={veinOut}
-            onChangeVein={handleManualVein}
-            spineParams={spineParams}
-            spineOut={spineOut}
-            onChangeSpine={handleManualSpine}
-            thyroidParams={thyroidParams}
-            thyroidOut={thyroidOut}
-            toothParams={toothParams}
-            toothOut={toothOut}
-            gallbladderParams={gallbladderParams}
-            gallbladderOut={gallbladderOut}
-            onChangeThyroid={handleManualThyroid}
-            onChangeTooth={handleManualTooth}
-            onChangeGallbladder={handleManualGallbladder}
-            tumorParams={tumorParams}
-            tumorOut={tumorOut}
-            onChangeTumor={handleManualTumor}
-            pancreasParams={pancreasParams}
-            pancreasOut={pancreasOut}
-            onChangePancreas={handleManualPancreas}
-            pelvisMaleParams={pelvisMaleParams}
-            pelvisMaleOut={pelvisMaleOut}
-            onChangePelvisMale={handleManualPelvisMale}
-            pelvisFemaleParams={pelvisFemaleParams}
-            pelvisFemaleOut={pelvisFemaleOut}
-            onChangePelvisFemale={handleManualPelvisFemale}
-            kneeParams={kneeParams}
-            kneeOut={kneeOut}
-            onChangeKnee={handleManualKnee}
-            colonParams={colonParams}
-            colonOut={colonOut}
-            onChangeColon={handleManualColon}
-            sinusParams={sinusParams}
-            sinusOut={sinusOut}
-            onChangeSinus={handleManualSinus}
-            bladderParams={bladderParams}
-            bladderOut={bladderOut}
-            onChangeBladder={handleManualBladder}
-            boneParams={boneParams}
-            boneOut={boneOut}
-            onChangeBone={handleManualBone}
-            muscleParams={muscleParams}
-            muscleOut={muscleOut}
-            onChangeMuscle={handleManualMuscle}
-            online={assistant.online}
-            notes={notes}
-            onSaveNote={handleSaveNote}
-            onDeleteNote={handleDeleteNote}
-            onApplyNoteParams={handleApplyNoteParams}
-          />
+          <Suspense
+            fallback={
+              <aside className="panel-column lazy-stage-fallback" aria-busy="true">
+                <div className="viewport-loading-card">
+                  <div className="viewport-loading-label">
+                    <span>
+                      {lang === 'zh' ? '正在载入生理因果面板…' : 'Loading Physiology Panel…'}
+                    </span>
+                  </div>
+                  <div className="viewport-loading-track">
+                    <div className="viewport-loading-fill indeterminate" />
+                  </div>
+                </div>
+              </aside>
+            }
+          >
+            <ControlPanel
+              t={t}
+              lang={lang}
+              organ={organ}
+              guidedStep={guidedStep}
+              epleyPlaying={epleyPlaying}
+              onPlayEpleySequence={handlePlayEpleySequence}
+              onTriggerEarTurnPulse={handleTriggerEarTurnPulse}
+              onChangeGuidedStep={handleChangeGuidedStep}
+              onChangeAlveolusFocusParam={setAlveolusFocusParam}
+              onApplyChallenge={handleApplyChallenge}
+              onChallengeCorrect={handleChallengeCorrect}
+              masteredChallengeIds={masteredProgress[organ]}
+              onOpenLabIndicator={(labId) => handleOpenFinder('lab', labId)}
+              alveolusParams={alveolusParams}
+              alveolusOut={alveolusOut}
+              onChangeAlveolus={handleManualAlveolus}
+              nephronParams={nephronParams}
+              nephronOut={nephronOut}
+              onChangeNephron={handleManualNephron}
+              stomachParams={stomachParams}
+              stomachOut={stomachOut}
+              onChangeStomach={handleManualStomach}
+              heartParams={heartParams}
+              heartOut={heartOut}
+              onChangeHeart={handleManualHeart}
+              skinParams={skinParams}
+              skinOut={skinOut}
+              onChangeSkin={handleManualSkin}
+              earParams={earParams}
+              earOut={earOut}
+              onChangeEar={handleManualEar}
+              eyeParams={eyeParams}
+              eyeOut={eyeOut}
+              onChangeEye={handleManualEye}
+              liverParams={liverParams}
+              liverOut={liverOut}
+              onChangeLiver={handleManualLiver}
+              brainParams={brainParams}
+              brainOut={brainOut}
+              immuneParams={immuneParams}
+              immuneOut={immuneOut}
+              onChangeImmune={handleManualImmune}
+              airwayParams={airwayParams}
+              airwayOut={airwayOut}
+              onChangeBrain={handleManualBrain}
+              onChangeAirway={handleManualAirway}
+              veinParams={veinParams}
+              veinOut={veinOut}
+              onChangeVein={handleManualVein}
+              spineParams={spineParams}
+              spineOut={spineOut}
+              onChangeSpine={handleManualSpine}
+              thyroidParams={thyroidParams}
+              thyroidOut={thyroidOut}
+              toothParams={toothParams}
+              toothOut={toothOut}
+              gallbladderParams={gallbladderParams}
+              gallbladderOut={gallbladderOut}
+              onChangeThyroid={handleManualThyroid}
+              onChangeTooth={handleManualTooth}
+              onChangeGallbladder={handleManualGallbladder}
+              tumorParams={tumorParams}
+              tumorOut={tumorOut}
+              onChangeTumor={handleManualTumor}
+              pancreasParams={pancreasParams}
+              pancreasOut={pancreasOut}
+              onChangePancreas={handleManualPancreas}
+              pelvisMaleParams={pelvisMaleParams}
+              pelvisMaleOut={pelvisMaleOut}
+              onChangePelvisMale={handleManualPelvisMale}
+              pelvisFemaleParams={pelvisFemaleParams}
+              pelvisFemaleOut={pelvisFemaleOut}
+              onChangePelvisFemale={handleManualPelvisFemale}
+              kneeParams={kneeParams}
+              kneeOut={kneeOut}
+              onChangeKnee={handleManualKnee}
+              colonParams={colonParams}
+              colonOut={colonOut}
+              onChangeColon={handleManualColon}
+              sinusParams={sinusParams}
+              sinusOut={sinusOut}
+              onChangeSinus={handleManualSinus}
+              bladderParams={bladderParams}
+              bladderOut={bladderOut}
+              onChangeBladder={handleManualBladder}
+              boneParams={boneParams}
+              boneOut={boneOut}
+              onChangeBone={handleManualBone}
+              muscleParams={muscleParams}
+              muscleOut={muscleOut}
+              onChangeMuscle={handleManualMuscle}
+              online={assistant.online}
+              notes={notes}
+              onSaveNote={handleSaveNote}
+              onDeleteNote={handleDeleteNote}
+              onApplyNoteParams={handleApplyNoteParams}
+            />
+          </Suspense>
         </main>
       )}
 
-      <SelectionExplainer
-        t={t}
-        lang={lang}
-        organ={activeOrgan}
-        stepTitle={activeStepTitle}
-        online={assistant.online}
-        externalOpenNonce={aiOpenNonce}
-        onOpenSettings={() => setAiSettingsOpen(true)}
-      />
+      <Suspense fallback={null}>
+        <SelectionExplainer
+          t={t}
+          lang={lang}
+          organ={activeOrgan}
+          stepTitle={activeStepTitle}
+          online={assistant.online}
+          externalOpenNonce={aiOpenNonce}
+          onOpenSettings={() => setAiSettingsOpen(true)}
+        />
+      </Suspense>
 
-      <AiSettingsModal
-        open={aiSettingsOpen}
-        lang={lang}
-        online={assistant.online}
-        onClose={() => setAiSettingsOpen(false)}
-      />
+      {aiSettingsOpen && (
+        <Suspense fallback={null}>
+          <AiSettingsModal
+            open={aiSettingsOpen}
+            lang={lang}
+            online={assistant.online}
+            onClose={() => setAiSettingsOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <PracticalFinderModal
-        open={finderOpen}
-        initialTab={finderTab}
-        initialLabId={finderLabId}
-        lang={lang}
-        t={t}
-        onClose={() => setFinderOpen(false)}
-        onJumpToOrganPreset={handleJumpToOrganPreset}
-      />
+      {finderOpen && (
+        <Suspense fallback={null}>
+          <PracticalFinderModal
+            open={finderOpen}
+            initialTab={finderTab}
+            initialLabId={finderLabId}
+            lang={lang}
+            t={t}
+            onClose={() => setFinderOpen(false)}
+            onJumpToOrganPreset={handleJumpToOrganPreset}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

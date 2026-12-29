@@ -292,98 +292,169 @@ def eval_luteum_radius(u: float) -> tuple[float, float]:
 
 def eval_peritoneum_surface(u: float, v: float) -> Vector:
     """
-    Organic, softly draped translucent pelvic peritoneum membrane cradling the lower uterus
-    posterior-inferiorly and sweeping gently behind/beneath the ovary into the Pouch of Douglas.
-    (u in [-1, 1] left-to-right, v in [0, 1] posterior-upper reflection -> inferior-anterior floor)
+    Sculpted anatomical pelvic floor & Pouch of Douglas cul-de-sac concavity
+    wrapping naturally behind the uterine cervix and beneath the ovary (zero flat disk!).
     """
-    # Elliptical organic footprint (no sharp square board corners!)
     dx, dz_n = square_to_unit_disc(u, lerp(-1.0, 1.0, v))
-    x = -0.10 + dx * 1.66
-    z = -0.28 + dz_n * 0.68
+    x = -0.10 + dx * 1.62
+    z = -0.26 + dz_n * 0.66
 
-    # Natural undulating anatomical elevation:
-    # - Rises posteriorly behind the uterine cervix & broad ligament (dz_n < 0)
-    # - Dips gracefully into the Pouch of Douglas concavity right below & behind the uterus/ovary (x≈-0.05, z≈-0.18)
-    # - Gently supports the lower cervix around x≈-1.18
-    back_rise = 0.72 * (max(0.0, -dz_n) ** 1.65)
-    lat_cradle = 0.24 * (dx * dx)
-    douglas_dip = -0.22 * math.exp(-(((x - 0.02) / 0.85) ** 2 + ((z + 0.16) / 0.45) ** 2))
-    cervix_seat = 0.06 * math.exp(-(((x + 1.18) / 0.45) ** 2 + ((z + 0.16) / 0.38) ** 2))
-    soft_wave = 0.025 * math.sin(x * 2.4 + 0.5) * math.cos(z * 3.1)
+    # Deep posterior peritoneal reflection (broad ligament & rectouterine fold) curving smoothly upward
+    back_rise = 0.88 * (max(0.0, -dz_n) ** 1.45)
+    lat_cradle = 0.34 * (dx * dx)
+    douglas_dip = -0.26 * math.exp(-(((x - 0.04) / 0.82) ** 2 + ((z + 0.14) / 0.44) ** 2))
+    cervix_seat = 0.08 * math.exp(-(((x + 1.18) / 0.46) ** 2 + ((z + 0.14) / 0.38) ** 2))
+    soft_fold = 0.022 * math.sin(x * 3.1 + 0.4) * math.cos(z * 3.6)
 
-    y = -1.10 + back_rise + lat_cradle + douglas_dip + cervix_seat + soft_wave
+    y = -1.12 + back_rise + lat_cradle + douglas_dip + cervix_seat + soft_fold
     return Vector((x, y, z))
 
 
-def build_uterus_pelvic_wall(mat_uterus, mat_ligament, mat_peritoneum):
+def build_uterus_pelvic_wall(mat_uterus, mat_ligament, mat_peritoneum, mat_endometrium, mat_artery):
     bm = bmesh.new()
 
-    # --- A. Sculpted Organic Pear-Shaped Uterus (smoothly seated into pelvic peritoneum!) ---
+    # --- A. Sculpted Coronal-Cutaway Pear Uterus (Thick Myometrium + Recessed Endometrial Cavity!) ---
     ux_center = -1.18
     uz_center = -0.14
+    z_cut_u = 0.04
     u_prof = [
-        (0.00, -0.90, 0.00),  # rounded lower cervical pole resting cleanly ON the translucent peritoneum!
+        (0.00, -0.92, 0.00),
         (0.24, -0.84, 0.22),
         (0.29, -0.58, 0.26),  # cervical isthmus
-        (0.42, -0.20, 0.34),  # lower uterine segment
-        (0.64,  0.24, 0.42),  # uterine corpus
-        (0.74,  0.66, 0.44),  # cornual flare
-        (0.56,  0.94, 0.35),  # rounded fundus dome
-        (0.26,  1.06, 0.18),
-        (0.00,  1.10, 0.00),
+        (0.43, -0.20, 0.34),  # lower uterine segment
+        (0.65,  0.24, 0.43),  # uterine corpus
+        (0.75,  0.66, 0.45),  # cornual flare
+        (0.57,  0.95, 0.36),  # rounded fundus dome
+        (0.26,  1.07, 0.19),
+        (0.00,  1.11, 0.00),
     ]
-    v_steps = 32
-    t_steps = 40
-    rings = []
+    v_steps = 40
+    t_steps = 34  # posterior half-shell (-pi/2 .. +pi/2) with rounded beveled coronal cutaway front!
+    rim_steps = 4
+
+    def eval_uterus_outer(v: float):
+        p = catmull_rom_sample(u_prof, v)
+        return max(0.02, p.x), p.y, max(0.02, p.z), 0.04 * math.sin(v * math.pi)
+
+    def eval_cavity_half_width(y: float) -> float:
+        # Triangular endometrial cavity (wide at upper corpus/fundus, slender in cervical canal)
+        if y < -0.78 or y > 0.84:
+            return 0.0
+        if y < -0.18:
+            # Slender cervical canal
+            return lerp(0.045, 0.068, smoothstep(-0.78, -0.18, y))
+        # Triangular uterine corpus cavity widening toward cornua then rounding off at fundus
+        w_up = lerp(0.068, 0.34, smoothstep(-0.18, 0.56, y))
+        top_close = 1.0 - smoothstep(0.54, 0.84, y) ** 1.3
+        return max(0.0, w_up * top_close)
+
+    # 1. Posterior sculpted uterine shell (myometrium exterior, mat 0)
+    post_rings = []
     for iv in range(1, v_steps):
         v = iv / v_steps
-        p = catmull_rom_sample(u_prof, v)
-        rx, y, rz = max(0.02, p.x), p.y, max(0.02, p.z)
-        # Subtle organic tilt (slight physiological anteversion/gentle curve)
-        x_shift = 0.04 * math.sin(v * math.pi)
+        rx, y, rz, x_shift = eval_uterus_outer(v)
         ring = []
-        for it in range(t_steps):
-            ang = (it / t_steps) * math.tau
-            # Gentle cornual fullness on right (+X) where tube & ligament emerge
-            cornu = 1.0 + 0.055 * max(0.0, math.cos(ang)) * math.exp(-((y - 0.62) / 0.32) ** 2)
-            x = ux_center + x_shift + rx * cornu * math.cos(ang)
-            z = uz_center + rz * math.sin(ang)
+        for it in range(t_steps + 1):
+            ang = lerp(-0.5 * math.pi, 0.5 * math.pi, it / t_steps)
+            cornu = 1.0 + 0.06 * max(0.0, math.sin(ang)) * math.exp(-((y - 0.62) / 0.32) ** 2)
+            # Subtle organic smooth-muscle contour undulation
+            ripple = 0.008 * math.sin(y * 9.5 + ang * 4.0)
+            x = ux_center + x_shift + (rx * cornu + ripple) * math.sin(ang)
+            z = uz_center + z_cut_u - (rz + ripple * 0.6) * math.cos(ang)
             ring.append(bm.verts.new(Vector((x, y, z))))
-        rings.append(ring)
+        post_rings.append(ring)
 
-    bot_v = bm.verts.new(Vector((ux_center, -0.90, uz_center)))
-    top_v = bm.verts.new(Vector((ux_center,  1.10, uz_center)))
+    bot_v = bm.verts.new(Vector((ux_center, -0.92, uz_center + z_cut_u - 0.06)))
+    top_v = bm.verts.new(Vector((ux_center,  1.11, uz_center + z_cut_u - 0.06)))
 
-    for iv in range(len(rings) - 1):
-        rA, rB = rings[iv], rings[iv + 1]
+    for iv in range(len(post_rings) - 1):
+        rA, rB = post_rings[iv], post_rings[iv + 1]
         for it in range(t_steps):
-            itn = (it + 1) % t_steps
-            bm.faces.new((rA[it], rA[itn], rB[itn], rB[it])).material_index = 0
+            bm.faces.new((rA[it], rA[it + 1], rB[it + 1], rB[it])).material_index = 0
     for it in range(t_steps):
-        itn = (it + 1) % t_steps
-        bm.faces.new((rings[0][itn], rings[0][it], bot_v)).material_index = 0
-        bm.faces.new((rings[-1][it], rings[-1][itn], top_v)).material_index = 0
+        bm.faces.new((post_rings[0][it + 1], post_rings[0][it], bot_v)).material_index = 0
+        bm.faces.new((post_rings[-1][it], post_rings[-1][it + 1], top_v)).material_index = 0
 
-    # --- B. Graceful Flared Flat Ovarian Proper Ligament (NO stiff straight stick!) ---
-    # Sweeps smoothly from posterior-lateral uterine wall to medial ovarian pole,
-    # flaring softly wider in Y at both insertion attachments and gently flattened in Z!
+    # 2. Anterior Coronal Cutaway Wall (boundary-fitted smooth myometrium + smooth endometrial cavity, ZERO stair-stepping!)
+    # Columns: 0..6 left myometrium | 6..16 smooth endometrial cavity | 16..22 right myometrium
+    n_wall = 6
+    n_cav = 10
+    cut_cols = n_wall * 2 + n_cav  # 22 columns whose seam aligns EXACTLY with ±cav_w(y)!
+    front_grid = []
+    for iv, r_post in enumerate(post_rings):
+        v = (iv + 1) / v_steps
+        rx, y, rz, x_shift = eval_uterus_outer(v)
+        v_left = r_post[0]
+        v_right = r_post[-1]
+        cx_u = ux_center + x_shift
+        cav_w = eval_cavity_half_width(y)
+        # Keep cavity smoothly pinched near 0 outside cavity Y range so grid stays topologically regular
+        half_c = max(0.008, min(cav_w, (v_right.co.x - v_left.co.x) * 0.36))
+        x_cav_l = cx_u - half_c
+        x_cav_r = cx_u + half_c
+
+        row = [v_left]
+        # Left myometrium wall columns (1..n_wall)
+        for iw in range(1, n_wall + 1):
+            t = iw / n_wall
+            x = lerp(v_left.co.x, x_cav_l, t)
+            # Rounded organic bevel rising from outer edge & gently rolling into cavity lip
+            bevel = 0.042 * math.sin(lerp(0.0, 0.85, t) * math.pi) ** 0.55
+            z = uz_center + z_cut_u + bevel
+            row.append(bm.verts.new(Vector((x, y, z))))
+        # Inner endometrial cavity columns (1..n_cav-1)
+        for ic in range(1, n_cav):
+            fc = ic / n_cav
+            x = lerp(x_cav_l, x_cav_r, fc)
+            if cav_w > 0.018:
+                u_c = 2.0 * fc - 1.0  # -1..+1
+                depth_env = smoothstep(0.018, 0.060, cav_w)
+                ruga = 0.007 * math.sin(y * 26.0) * math.cos(u_c * 3.14)
+                recess = -0.145 * depth_env * ((1.0 - u_c * u_c) ** 0.68) + ruga * depth_env
+                lip = 0.020 * (u_c * u_c)
+                z = uz_center + z_cut_u + lip + recess
+            else:
+                z = uz_center + z_cut_u + 0.036
+            row.append(bm.verts.new(Vector((x, y, z))))
+        # Right cavity lip + right myometrium wall columns (0..n_wall-1)
+        for iw in range(n_wall):
+            t = iw / n_wall
+            x = lerp(x_cav_r, v_right.co.x, t)
+            bevel = 0.042 * math.sin(lerp(0.15, 1.0, t) * math.pi) ** 0.55
+            z = uz_center + z_cut_u + bevel
+            row.append(bm.verts.new(Vector((x, y, z))))
+        row.append(v_right)
+        front_grid.append(row)
+
+    for iv in range(len(front_grid) - 1):
+        v_mid = (iv + 1.5) / v_steps
+        _, y_mid, _, _ = eval_uterus_outer(v_mid)
+        has_cav = eval_cavity_half_width(y_mid) > 0.022
+        rA, rB = front_grid[iv], front_grid[iv + 1]
+        for ic in range(cut_cols):
+            is_endo = has_cav and (n_wall <= ic < n_wall + n_cav)
+            bm.faces.new((rA[ic], rB[ic], rB[ic + 1], rA[ic + 1])).material_index = 3 if is_endo else 0
+    for ic in range(cut_cols):
+        bm.faces.new((front_grid[0][ic], front_grid[0][ic + 1], bot_v)).material_index = 0
+        bm.faces.new((front_grid[-1][ic + 1], front_grid[-1][ic], top_v)).material_index = 0
+
+    # --- B. Graceful Flared Flat Ovarian Proper Ligament + Mesovarium Curtain ---
     lig_ctrl = [
-        (-0.62,  0.42, -0.14),  # embedded cleanly into right uterine wall below cornu
-        (-0.46,  0.29, -0.11),
-        (-0.31,  0.20, -0.07),
-        (-0.18,  0.16, -0.04),  # flares smoothly onto medial pole of ovary
+        (-0.56,  0.42, -0.12),
+        (-0.42,  0.29, -0.10),
+        (-0.29,  0.20, -0.07),
+        (-0.16,  0.16, -0.04),
     ]
-    n_lig = 24
+    n_lig = 28
     lig_pts = sample_curve(lig_ctrl, n_lig)
     tangents, normals, binormals = compute_parallel_transport_frames(lig_pts, init_up=Vector((0.0, 0.0, 1.0)))
     lig_rings = []
-    sec_steps = 16
+    sec_steps = 18
     for i, c in enumerate(lig_pts):
         u = i / (n_lig - 1)
-        # Flared attachment ends (wider vertically, smoothly waisted in center, flattened ribbon in Z)
-        end_flare = 1.0 + 0.72 * ((2.0 * u - 1.0) ** 2)
-        ry_band = 0.064 * end_flare   # vertical ribbon width (along binormal)
-        rz_band = 0.030 * (0.9 + 0.35 * ((2.0 * u - 1.0) ** 2))  # slim front-to-back thickness
+        end_flare = 1.0 + 0.78 * ((2.0 * u - 1.0) ** 2)
+        ry_band = 0.068 * end_flare
+        rz_band = 0.032 * (0.9 + 0.35 * ((2.0 * u - 1.0) ** 2))
         ni = normals[i]
         bi = binormals[i]
         ring = []
@@ -401,9 +472,32 @@ def build_uterus_pelvic_wall(mat_uterus, mat_ligament, mat_peritoneum):
     bm.faces.new(tuple(reversed(lig_rings[0]))).material_index = 1
     bm.faces.new(tuple(lig_rings[-1])).material_index = 1
 
-    # --- C. Soft Undulating Translucent Pelvic Peritoneum Membrane (NO floating white board!) ---
-    # Smooth quad grid mapped to an organic elliptical membrane with feathered rounded edge
-    N_p = 28
+    # --- C. Uterine-Ovarian Arterial Arcade hugging right uterine lateral wall & mesovarium snugly ---
+    ut_art_ctrl = [
+        (-0.88, -0.80, -0.18),
+        (-0.84, -0.44, -0.16),
+        (-0.72, -0.06, -0.16),
+        (-0.56,  0.30, -0.13),
+        (-0.24,  0.40, -0.13),
+        ( 0.14,  0.44, -0.14),
+        ( 0.54,  0.48, -0.14),
+        ( 0.92,  0.42, -0.12),
+    ]
+    art_pts = sample_curve(ut_art_ctrl, 56)
+    art_pts_w = []
+    for i, pt in enumerate(art_pts):
+        u = i / 55.0
+        tort = 0.018 * math.sin(u * math.tau * 5.0)
+        art_pts_w.append(pt + Vector((tort * 0.5, tort * 0.7, 0.010 * math.cos(u * math.tau * 4.0))))
+    art_rads = [lerp(0.030, 0.019, i / 55.0) for i in range(56)]
+    add_tube_to_bmesh(bm, art_pts_w, art_rads, ring_steps=12, mat_idx=4)
+
+    for bx, by in ((0.18, 0.42), (0.46, 0.46), (0.74, 0.44)):
+        twig = sample_curve([(bx, by, -0.14), (bx + 0.03, by - 0.12, -0.12), (bx + 0.05, by - 0.24, -0.10)], 14)
+        add_tube_to_bmesh(bm, twig, [lerp(0.017, 0.009, k / 13.0) for k in range(14)], ring_steps=10, mat_idx=4)
+
+    # --- D. Sculpted Thick Organic Pelvic Peritoneum / Pouch of Douglas Cradle (zero paper-thin disk!) ---
+    N_p = 32
     top_grid = []
     bot_grid = []
     for iv in range(N_p + 1):
@@ -413,11 +507,11 @@ def build_uterus_pelvic_wall(mat_uterus, mat_ligament, mat_peritoneum):
         for iu in range(N_p + 1):
             uf = lerp(-1.0, 1.0, iu / N_p)
             p = eval_peritoneum_surface(uf, vf)
-            # Soft thin serous membrane (0.028 center tapering smoothly to 0.008 at rim)
             r_edge = math.hypot(uf, lerp(-1.0, 1.0, vf))
-            thick = lerp(0.028, 0.008, clamp(r_edge / 1.25, 0.0, 1.0))
+            # Substantive rounded biological cushion thickness tapering cleanly to rounded edge
+            thick = lerp(0.088, 0.024, clamp(r_edge / 1.25, 0.0, 1.0))
             t_row.append(bm.verts.new(p))
-            b_row.append(bm.verts.new(p + Vector((0.0, -thick, -thick * 0.3))))
+            b_row.append(bm.verts.new(p + Vector((0.0, -thick, -thick * 0.35))))
         top_grid.append(t_row)
         bot_grid.append(b_row)
 
@@ -426,7 +520,6 @@ def build_uterus_pelvic_wall(mat_uterus, mat_ligament, mat_peritoneum):
             bm.faces.new((top_grid[iv][iu], top_grid[iv + 1][iu], top_grid[iv + 1][iu + 1], top_grid[iv][iu + 1])).material_index = 2
             bm.faces.new((bot_grid[iv][iu], bot_grid[iv][iu + 1], bot_grid[iv + 1][iu + 1], bot_grid[iv + 1][iu])).material_index = 2
 
-    # Smoothly stitch outer perimeter of the serous membrane
     for iu in range(N_p):
         bm.faces.new((top_grid[0][iu], top_grid[0][iu + 1], bot_grid[0][iu + 1], bot_grid[0][iu])).material_index = 2
         bm.faces.new((top_grid[N_p][iu + 1], top_grid[N_p][iu], bot_grid[N_p][iu], bot_grid[N_p][iu + 1])).material_index = 2
@@ -439,11 +532,30 @@ def build_uterus_pelvic_wall(mat_uterus, mat_ligament, mat_peritoneum):
     bm.to_mesh(mesh)
     bm.free()
 
+    def uterus_vcol(co, nrm, mi):
+        if mi == 3:
+            # Rich rosy secretory endometrial lining shading deeper in cavity recess
+            depth = clamp((co.z + 0.28) / 0.24, 0.0, 1.0)
+            return (lerp(0.84, 0.99, depth), lerp(0.56, 0.74, depth), lerp(0.54, 0.70, depth))
+        if mi == 4:
+            return (0.95, 0.92, 0.90)
+        if mi == 2:
+            # Soft warm ivory peritoneal fold gradient
+            v = clamp(0.88 + 0.09 * smoothstep(-1.3, -0.5, co.y), 0.80, 1.0)
+            return (v, v * 0.96, v * 0.91)
+        grain = 0.032 * math.sin(co.y * 22.0 + co.x * 15.0)
+        v = clamp(0.95 + grain, 0.86, 1.0)
+        return (v, v * 0.93, v * 0.89)
+
+    apply_vertex_color_fn(mesh, uterus_vcol)
+
     obj = bpy.data.objects.new("Uterus_Pelvic_Wall", mesh)
     bpy.context.collection.objects.link(obj)
     obj.data.materials.append(mat_uterus)
     obj.data.materials.append(mat_ligament)
     obj.data.materials.append(mat_peritoneum)
+    obj.data.materials.append(mat_endometrium)
+    obj.data.materials.append(mat_artery)
     smooth_mesh(obj)
     return obj
 
@@ -588,8 +700,8 @@ def build_ovary_cortex_cutaway(mat_tunica, mat_cortex, mat_follicle):
     z_cut = 0.14
     wall_frac = 0.885
 
-    # --- A. Clean Quad-Grid Anterior Stroma Face (mat 1) ---
-    N = 24
+    # --- A. High-Res Quad-Grid Anterior Stroma Face (mat 1, 36x36 quads) ---
+    N = 36
     grid = []
     for iy in range(N + 1):
         v = lerp(-1.0, 1.0, iy / N)
@@ -600,10 +712,11 @@ def build_ovary_cortex_cutaway(mat_tunica, mat_cortex, mat_follicle):
             bulge = 1.0 + 0.06 * max(0.0, dx)
             x = dx * rx * wall_frac
             y = dy * ry * wall_frac * bulge
-            # Gentle recessed anatomical bed cradling the Corpus Luteum (local x=+0.10, y=+0.02)
             d_lut = math.hypot(x - 0.10, y - 0.02)
-            niche = -0.026 * math.exp(-((d_lut) / 0.36) ** 2)
-            z = z_cut + 0.020 + niche
+            niche = -0.028 * math.exp(-((d_lut) / 0.36) ** 2)
+            # Subtle organic ovarian stromal collagen swirl micro-relief
+            stroma_relief = 0.008 * math.sin(x * 16.0 + y * 12.0) * math.cos(y * 14.0 - x * 9.0) * (1.0 - min(1.0, dx * dx + dy * dy))
+            z = z_cut + 0.020 + niche + stroma_relief
             row.append(bm.verts.new(Vector((x, y, z))))
         grid.append(row)
 
@@ -652,20 +765,28 @@ def build_ovary_cortex_cutaway(mat_tunica, mat_cortex, mat_follicle):
         iun = (iu + 1) % u_steps
         bm.faces.new((dome_rings[-1][iu], pole_v, dome_rings[-1][iun])).material_index = 0
 
-    # --- D. 4 Resting Translucent Follicles on Medial-Left Stroma (clean clearance from Corpus Luteum!) ---
+    # --- D. Multi-Stage Developing Follicles + Pearlescent Corpus Albicans on Medial Stroma ---
     follicles = [
-        (-0.50,  0.10, z_cut + 0.024, 0.078),
-        (-0.38, -0.18, z_cut + 0.022, 0.062),
-        (-0.58, -0.10, z_cut + 0.020, 0.046),
-        (-0.36,  0.24, z_cut + 0.022, 0.052),
+        (-0.48,  0.10, z_cut + 0.024, 0.105, 2),  # Secondary antral follicle
+        (-0.36, -0.20, z_cut + 0.022, 0.072, 2),  # Growing follicle
+        (-0.58, -0.10, z_cut + 0.020, 0.052, 2),  # Primary follicle
+        (-0.38,  0.27, z_cut + 0.022, 0.058, 2),  # Cortical follicle
+        (-0.62,  0.14, z_cut + 0.020, 0.036, 2),  # Primordial follicle
+        (-0.22, -0.32, z_cut + 0.024, 0.064, 0),  # Fibrous white Corpus Albicans scar
     ]
-    for fx, fy, fz, fr in follicles:
-        ret = bmesh.ops.create_uvsphere(bm, u_segments=18, v_segments=12, radius=fr)
+    for fx, fy, fz, fr, fmat in follicles:
+        ret = bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=14, radius=fr)
         for v in ret["verts"]:
-            v.co.z *= 0.42
+            if fmat == 0:
+                # Scalloped irregular white corpus albicans fold
+                ang = math.atan2(v.co.y, v.co.x)
+                sc = 1.0 + 0.16 * math.sin(ang * 5.0)
+                v.co.x *= sc
+                v.co.y *= sc
+            v.co.z *= 0.44
             v.co += Vector((fx, fy, fz))
             for f in v.link_faces:
-                f.material_index = 2
+                f.material_index = fmat
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Ovary_Cortex_Cutaway")
@@ -967,10 +1088,11 @@ def build_douglas_pouch_blood(mat_blood_pool):
 def build_pelvis_female(output_path: str, preview_path: str | None = None):
     clear_scene()
 
-    mat_uterus = make_material("Uterus_Wall_Mat", hex_rgb("#CFA094"), roughness=0.44, coat=0.16)
-    mat_ligament = make_material("Ovarian_Ligament_Mat", hex_rgb("#DCB5A8"), roughness=0.42, coat=0.14)
-    # Soft translucent pelvic peritoneum membrane (replaces the old opaque hard white board!)
-    mat_peritoneum = make_material("Pelvic_Peritoneum_Mat", hex_rgb("#E8DFD2"), roughness=0.34, alpha=0.44, coat=0.22)
+    mat_uterus = make_material("Uterus_Wall_Mat", hex_rgb("#CFA094"), roughness=0.44, coat=0.16, use_vertex_color=True)
+    mat_ligament = make_material("Ovarian_Ligament_Mat", hex_rgb("#DCB5A8"), roughness=0.42, coat=0.14, use_vertex_color=True)
+    mat_peritoneum = make_material("Pelvic_Peritoneum_Mat", hex_rgb("#E8DFD2"), roughness=0.36, alpha=0.58, coat=0.20, use_vertex_color=True)
+    mat_endometrium = make_material("Endometrium_Mat", hex_rgb("#C96D68"), roughness=0.34, coat=0.28, use_vertex_color=True)
+    mat_uterine_artery = make_material("Uterine_Artery_Mat", hex_rgb("#B84A39"), roughness=0.30, coat=0.28, use_vertex_color=True)
     mat_tube = make_material("Fallopian_Tube_Mat", hex_rgb("#DC9F8F"), roughness=0.42, coat=0.18)
     mat_fimbria = make_material("Fallopian_Fimbria_Mat", hex_rgb("#E3A496"), roughness=0.38, coat=0.22)
     mat_tunica = make_material("Ovary_Tunica_Mat", hex_rgb("#F2ECE2"), roughness=0.34, coat=0.26, use_vertex_color=True)
@@ -982,7 +1104,7 @@ def build_pelvis_female(output_path: str, preview_path: str | None = None):
     mat_clot = make_material("Rupture_Clot_Mat", hex_rgb("#A8261E"), roughness=0.24, coat=0.45)
     mat_blood_pool = make_material("Douglas_Blood_Mat", hex_rgb("#9E251D"), roughness=0.18, alpha=0.76, coat=0.55)
 
-    build_uterus_pelvic_wall(mat_uterus, mat_ligament, mat_peritoneum)
+    build_uterus_pelvic_wall(mat_uterus, mat_ligament, mat_peritoneum, mat_endometrium, mat_uterine_artery)
     build_fallopian_tube(mat_tube, mat_fimbria)
     build_ovary_cortex_cutaway(mat_tunica, mat_cortex, mat_follicle)
     build_corpus_luteum(mat_luteum, mat_cavity)

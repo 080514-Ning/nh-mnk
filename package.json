@@ -11,7 +11,8 @@
     "models": "python blender/build_all.py",
     "server": "python server/main.py",
     "verify": "python scripts/verify_mnk.py",
-    "verify:fast": "python scripts/verify_mnk.py --skip-build"
+    "verify:fast": "python scripts/verify_mnk.py --skip-build",
+    "verify:engines": "node scripts/verify_engines.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

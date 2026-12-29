@@ -14,7 +14,7 @@ npm.cmd run verify
 
 > 开发中途仅做秒级静态自检可运行 `npm.cmd run verify:fast`（跳过 `tsc`/`vite` 构建），但**最终交付前必须完整通过 `npm.cmd run verify`（退出码 `0`）**。
 
-`scripts/verify_mnk.py` 自动核验以下 3 项硬指标：
+`scripts/verify_mnk.py` 自动核验以下 4 项硬指标：
 
 1. **跨注册表一致性与资产齐备**：
    - `server/main.py` 中的 `OrganLiteral` 与 `src/components/Header.tsx` 中的 `FLAT_ORGAN_ORDER`、`ORGAN_GROUPS` 集合完全一致、无重复、无遗漏。
@@ -24,7 +24,10 @@ npm.cmd run verify
      - `src/engines/<id>.ts`（含下划线 ID 对应驼峰命名，如 `pelvis_male` → `pelvisMale.ts`）
 2. **脱敏与隐私基线**：
    - 扫描 `src/` 与 `render.yaml`，确保零硬编码 API Key / 私钥、零本机个人目录或桌面绝对路径泄漏。
-3. **前端零错误编译**：
+3. **26 个生理引擎自动化数值回归（`npm.cmd run verify:engines` / `scripts/verify_engines.mjs`）**：
+   - 零额外第三方依赖，遍历全部 26 个 `src/engines/*.ts`；
+   - 校验默认稳态与全部预设输出严格有限（零 `NaN`/`Infinity`）、每器官至少 2 个《Guyton & Hall》生理因果方向扰动断言、以及图表曲线采样函数返回非空合法坐标。
+4. **前端零错误编译**：
    - 执行 `npm.cmd run build`（`tsc -b && vite build`）返回退出码 `0`，且 `dist/index.html` 与全部 `dist/models/<id>.glb` 产物完整生成。
 
 ---

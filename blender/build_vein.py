@@ -282,15 +282,15 @@ def vein_center_x(y: float) -> float:
 
 def vein_inner_radius(y: float) -> float:
     """
-    Base lumen radius ~0.46 with two distinct ampullary valve sinuses (venous pockets)
+    Base lumen radius ~0.455 with two pronounced ampullary valve sinuses (venous pockets)
     just downstream (+Y) of each valve attachment line!
     """
     base = 0.455 + 0.022 * smoothstep(-1.8, 1.8, y)
-    sinus_lower = 0.135 * math.exp(-((y - (LOWER_VALVE_Y + 0.24)) / 0.24) ** 2)
-    sinus_upper = 0.125 * math.exp(-((y - (UPPER_VALVE_Y + 0.24)) / 0.24) ** 2)
+    sinus_lower = 0.155 * math.exp(-((y - (LOWER_VALVE_Y + 0.24)) / 0.23) ** 2)
+    sinus_upper = 0.145 * math.exp(-((y - (UPPER_VALVE_Y + 0.24)) / 0.23) ** 2)
     # Subtle constriction right at valve ring attachment
-    ring_lower = -0.020 * math.exp(-((y - LOWER_VALVE_Y) / 0.09) ** 2)
-    ring_upper = -0.020 * math.exp(-((y - UPPER_VALVE_Y) / 0.09) ** 2)
+    ring_lower = -0.024 * math.exp(-((y - LOWER_VALVE_Y) / 0.085) ** 2)
+    ring_upper = -0.024 * math.exp(-((y - UPPER_VALVE_Y) / 0.085) ** 2)
     return base + sinus_lower + sinus_upper + ring_lower + ring_upper
 
 
@@ -331,8 +331,8 @@ def eval_vein_point(y: float, theta: float, outer: bool = True) -> Vector:
 # =============================================================================
 
 def build_deep_vein_wall(mat_adventitia, mat_media_cut, mat_intima):
-    y_steps = 74
-    t_steps = 44
+    y_steps = 92
+    t_steps = 54
     rim_steps = 5  # seg0=outer adventitia, seg1..3=tunica media cut, seg4=intima lip
 
     bm = bmesh.new()
@@ -377,9 +377,9 @@ def build_deep_vein_wall(mat_adventitia, mat_media_cut, mat_intima):
         # 2. Right (+X) 3-layer rounded beveled cutaway edge
         p_out_r = eval_vein_point(y, 0.5 * math.pi, outer=True)
         p_in_r = eval_vein_point(y, 0.5 * math.pi, outer=False)
-        bevel_r = 0.022
+        bevel_r = 0.028
         for ir, u in enumerate(rim_u_vals):
-            z_off = bevel_r * (1.0 if ir in (1, 2) else 0.72)
+            z_off = bevel_r * (1.05 if ir in (1, 2) else 0.72)
             ring.append(bm.verts.new(p_out_r.lerp(p_in_r, u) + Vector((0.0, 0.0, z_off))))
 
         # 3. Inner endothelial lumen wall (+pi/2 -> -pi/2)
@@ -390,9 +390,9 @@ def build_deep_vein_wall(mat_adventitia, mat_media_cut, mat_intima):
         # 4. Left (-X) 3-layer rounded beveled cutaway edge
         p_in_l = eval_vein_point(y, -0.5 * math.pi, outer=False)
         p_out_l = eval_vein_point(y, -0.5 * math.pi, outer=True)
-        bevel_l = 0.022
+        bevel_l = 0.028
         for ir, u in enumerate(rim_u_vals):
-            z_off = bevel_l * (1.0 if ir in (1, 2) else 0.72)
+            z_off = bevel_l * (1.05 if ir in (1, 2) else 0.72)
             ring.append(bm.verts.new(p_in_l.lerp(p_out_l, u) + Vector((0.0, 0.0, z_off))))
 
         rings.append(ring)
@@ -518,32 +518,32 @@ def build_calf_muscle(side: int, mat_muscle, mat_fascia, mat_artery):
     origin = Vector((side * 1.22, 0.0, 0.0))
 
     bm = bmesh.new()
-    y_steps = 44
-    u_steps = 36
+    y_steps = 64
+    u_steps = 52
 
     # Fusiform anatomical soleus/gastrocnemius muscle belly cross-section around local origin
-    # Inner face (toward vein) is gently concave to cradle the vein sinus with clean clearance!
+    # Sculpted with dual-head gastrocnemius-soleus cleft + deep oblique pennate fascicle relief!
     rings = []
     for iy in range(y_steps + 1):
         fy = iy / y_steps
         y = lerp(-1.72, 1.72, fy)
         # Spindle envelope: plump mid-calf belly tapering into Achilles/proximal aponeurosis
-        env = math.sin(fy * math.pi) ** 0.56
-        env = max(0.16, env)
-        # Slight gastrocnemius upper fullness
-        upper_full = 1.0 + 0.14 * math.exp(-((fy - 0.62) / 0.22) ** 2)
+        env = math.sin(fy * math.pi) ** 0.54
+        env = max(0.15, env)
+        # Distinct gastrocnemius upper fullness + deeper soleus mid-lower bulge
+        upper_full = 1.0 + 0.16 * math.exp(-((fy - 0.65) / 0.20) ** 2) + 0.07 * math.exp(-((fy - 0.34) / 0.18) ** 2)
 
         # Vein outer x on this side at height y -> compute safe medial wall x in local space
         vein_outer_x = vein_center_x(y) + side * (vein_inner_radius(y) + vein_wall_thickness(y)) * 1.03
         # Keep safe visual clearance (0.095 units) between vein adventitia and muscle fascia!
-        safe_medial_world_x = vein_outer_x + side * (0.095 + 0.06 * (1.0 - env))
+        safe_medial_world_x = vein_outer_x + side * (0.098 + 0.06 * (1.0 - env))
         medial_local_x = safe_medial_world_x - origin.x
 
         # Outer lateral boundary of muscle belly in local space
-        lateral_local_x = side * (0.58 * env * upper_full + 0.06)
+        lateral_local_x = side * (0.60 * env * upper_full + 0.06)
         cx_local = 0.5 * (medial_local_x + lateral_local_x)
         rx_local = max(0.10, abs(lateral_local_x - medial_local_x) * 0.5)
-        rz_local = (0.48 * env * upper_full + 0.05)
+        rz_local = (0.50 * env * upper_full + 0.05)
 
         ring = []
         for iu in range(u_steps):
@@ -551,20 +551,28 @@ def build_calf_muscle(side: int, mat_muscle, mat_fascia, mat_artery):
             ca = math.cos(ang)
             sa = math.sin(ang)
 
-            # Flatten anterior cut face subtly at z_front so it reads as an anatomical cutaway slab
-            z_raw = sa * rz_local - 0.12
-            z_front_cap = 0.16 * env + 0.04
+            # Sculpted anterior anatomical contour with subtle rounded edge (no flat soap-bar slap)
+            z_raw = sa * rz_local - 0.11
+            z_front_cap = 0.19 * env + 0.045
             if z_raw > z_front_cap:
-                z_raw = z_front_cap + (z_raw - z_front_cap) * 0.25
+                z_raw = z_front_cap + (z_raw - z_front_cap) * 0.32
 
-            # Organic longitudinal muscle fascicle ridges along outer/front belly
-            fascicle = 0.016 * math.sin(ang * 10.0 + y * 2.8 * side) * env
+            # Multi-scale pennate muscle fascicle ridges & intermuscular gastrocnemius-soleus furrow
+            belly_w = smoothstep(0.12, 0.28, fy) * (1.0 - smoothstep(0.74, 0.90, fy))
+            pennate_phase = ang * 11.0 + y * 5.2 * side
+            fascicle = (
+                0.028 * math.sin(pennate_phase)
+                + 0.011 * math.sin(pennate_phase * 2.0 + 0.8)
+            ) * env * (0.35 + 0.65 * belly_w)
+            # Anatomical longitudinal cleft separating superficial gastrocnemius & deep soleus bellies
+            cleft = -0.042 * math.exp(-((sa - 0.15) / 0.24) ** 2) * max(0.0, ca * side) * env * belly_w
+
             # Concave cradle facing the vein (where ca * side < 0)
             toward_vein = max(0.0, -ca * side)
-            cradle_indent = 0.045 * (toward_vein ** 1.6) * env
+            cradle_indent = 0.048 * (toward_vein ** 1.6) * env
 
-            lx = cx_local + ca * (rx_local + fascicle) + side * cradle_indent
-            lz = z_raw + fascicle * 0.6
+            lx = cx_local + ca * (rx_local + fascicle + cleft) + side * cradle_indent
+            lz = z_raw + fascicle * 0.65
             ring.append(bm.verts.new(Vector((lx, y, lz))))
         rings.append(ring)
 
@@ -587,21 +595,37 @@ def build_calf_muscle(side: int, mat_muscle, mat_fascia, mat_artery):
             verts = (r_cap[iun], r_cap[iu], tip) if rev else (r_cap[iu], r_cap[iun], tip)
             bm.faces.new(verts).material_index = 0
 
+    # Sculpted silvery-ivory Achilles/crural aponeurosis tendon cord along lateral fascia border
+    apo_pts = []
+    apo_rs = []
+    for k in range(24):
+        fk = k / 23.0
+        yy = lerp(-1.66, 1.66, fk)
+        env_k = max(0.18, math.sin(fk * math.pi) ** 0.54)
+        upper_k = 1.0 + 0.16 * math.exp(-((fk - 0.65) / 0.20) ** 2)
+        xx = side * (0.58 * env_k * upper_k + 0.055)
+        zz = 0.08 * env_k - 0.02
+        apo_pts.append(Vector((xx, yy, zz)))
+        # Thickens toward distal Achilles & proximal tendon origin
+        tendon_r = 0.036 + 0.026 * (1.0 - math.sin(fk * math.pi))
+        apo_rs.append(tendon_r)
+    add_tube_to_bmesh(bm, apo_pts, apo_rs, ring_steps=12, mat_idx=1, cap_start=True, cap_end=True)
+
     # Add a slender organic companion Posterior Tibial Artery gently hugging the outer-posterior fascia
     if side > 0:
         art_pts = []
         art_radii = []
-        for k in range(22):
-            fk = k / 21.0
+        for k in range(24):
+            fk = k / 23.0
             yy = lerp(-1.52, 1.52, fk)
-            env_k = max(0.22, math.sin(fk * math.pi) ** 0.56)
-            upper_k = 1.0 + 0.14 * math.exp(-((fk - 0.62) / 0.22) ** 2)
-            # Track muscle outer contour cleanly with 0.055 clearance
-            xx = 0.58 * env_k * upper_k + 0.13 + 0.025 * math.sin(yy * 2.8)
+            env_k = max(0.22, math.sin(fk * math.pi) ** 0.54)
+            upper_k = 1.0 + 0.16 * math.exp(-((fk - 0.65) / 0.20) ** 2)
+            # Track muscle outer contour cleanly with 0.065 clearance
+            xx = 0.60 * env_k * upper_k + 0.145 + 0.025 * math.sin(yy * 2.8)
             zz = -0.10 - 0.08 * math.sin(fk * math.pi)
             art_pts.append(Vector((xx, yy, zz)))
             art_radii.append(lerp(0.044, 0.052, fk))
-        add_tube_to_bmesh(bm, art_pts, art_radii, ring_steps=12, mat_idx=2, cap_start=True, cap_end=True)
+        add_tube_to_bmesh(bm, art_pts, art_radii, ring_steps=14, mat_idx=2, cap_start=True, cap_end=True)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(name)
@@ -665,11 +689,11 @@ def build_valve_leaflet(name: str, side: int, y_hinge: float, mat_valve):
     hinge_world = Vector((cx + side * r_wall, y_hinge, -0.02))
 
     bm = bmesh.new()
-    u_steps = 20  # along cusp arc from hinge (u=0) to free upper lip (u=1)
-    v_steps = 18  # depth arc from posterior wall (v=0) toward front cutaway (v=1)
+    u_steps = 28  # along cusp arc from hinge (u=0) to free upper lip (u=1)
+    v_steps = 24  # depth arc from posterior wall (v=0) toward front cutaway (v=1)
 
     inward = -side
-    cusp_height = 0.54
+    cusp_height = 0.55
     cusp_reach = r_wall * 0.74  # leaves a graceful physiological funnel aperture in neutral pose
 
     front_grid = []
@@ -682,23 +706,26 @@ def build_valve_leaflet(name: str, side: int, y_hinge: float, mat_valve):
         for iv in range(v_steps + 1):
             v = iv / v_steps  # 0 = deep posterior commissure, 1 = anterior cutaway margin
             arc_v = math.sin(v * math.pi)
-            # Authentic cupped swallow-nest semilunar valve profile:
-            # Curves smoothly inward with a graceful concave bowl facing +Y (proximal blood column)
-            reach_curve = (math.sin(u * 0.5 * math.pi) ** 1.15) * (0.80 + 0.20 * arc_v)
-            pocket_cup = -0.055 * math.sin(u * math.pi) * (0.5 + 0.5 * arc_v)
+            # Authentic deeply-cupped swallow-nest semilunar valve profile:
+            reach_curve = (math.sin(u * 0.5 * math.pi) ** 1.12) * (0.80 + 0.20 * arc_v)
+            pocket_cup = -0.070 * math.sin(u * math.pi) * (0.45 + 0.55 * arc_v)
+            # Delicate radial collagenous fiber fluting along the translucent cusp
+            flute = 0.0045 * math.sin(v * 5.0 * math.pi) * math.sin(u * math.pi)
 
             # Follow the inner cylindrical vein lumen safely INSIDE the inner wall (zero exterior poke-through!)
             theta_span = lerp(0.18 * math.pi, 0.47 * math.pi, v)
             cyl_inset = (1.0 - math.sin(theta_span)) * r_wall * (1.0 - u * 0.78)
-            lx = inward * (cusp_reach * reach_curve + pocket_cup + cyl_inset * 0.52)
+            lx = inward * (cusp_reach * reach_curve + pocket_cup + cyl_inset * 0.52 + flute)
 
             # Semilunar scalloped upper lip
-            ly = cusp_height * (u ** 0.92) - 0.035 * (1.0 - u) * (1.0 - v) + 0.045 * u * arc_v
+            ly = cusp_height * (u ** 0.92) - 0.035 * (1.0 - u) * (1.0 - v) + 0.052 * u * arc_v
             # Keep strictly inside posterior inner wall curvature!
             z_back = -r_wall * 0.80 * math.cos(theta_span)
             z_span = lerp(z_back, 0.048, v)
 
-            half_thick = lerp(0.018, 0.011, u)
+            # Slightly beaded free marginal lip (nodulus) for crisp anatomical silhouette
+            free_bead = 0.006 * smoothstep(0.86, 1.0, u)
+            half_thick = lerp(0.020, 0.012, u) + free_bead
             n_off = Vector((inward * 0.86, -0.40, 0.16)).normalized() * half_thick
 
             p_mid = Vector((lx, ly, z_span))
@@ -765,38 +792,46 @@ def build_dvt_thrombus_core(mat_thrombus, mat_fibrin):
     origin = Vector((-0.26, -0.54, -0.04))
     bm = bmesh.new()
 
-    # Main propagating clot body (tail curving upward from left lower valve pocket into central lumen,
-    # kept safely clear of right valve leaflet so ZERO clipping ever occurs!)
+    # Main propagating clot body: organic multi-nodular erythrocyte-platelet aggregate
+    # (kept safely clear of right valve leaflet so ZERO clipping ever occurs!)
     lobe_specs = [
         # (local_center, rx, ry, rz, seed)
-        (Vector((-0.02, -0.02, -0.06)), 0.19, 0.22, 0.17, 1.1),  # Deep sinus pocket anchor head
-        (Vector(( 0.07,  0.19, -0.04)), 0.22, 0.25, 0.19, 2.3),  # Mid bulging red clot body
-        (Vector(( 0.16,  0.44, -0.03)), 0.20, 0.24, 0.17, 3.7),  # Propagating luminal tail
-        (Vector(( 0.21,  0.67, -0.01)), 0.14, 0.18, 0.13, 5.1),  # Friable proximal tip
-        (Vector(( 0.20,  0.12, -0.07)), 0.12, 0.15, 0.12, 6.4),  # Secondary central lobule (clear of right cusp!)
+        (Vector((-0.02, -0.02, -0.06)), 0.18, 0.21, 0.16, 1.1),  # Deep sinus pocket anchor head
+        (Vector(( 0.07,  0.19, -0.04)), 0.21, 0.24, 0.18, 2.3),  # Mid bulging red clot body
+        (Vector(( 0.16,  0.44, -0.03)), 0.19, 0.23, 0.16, 3.7),  # Propagating luminal tail
+        (Vector(( 0.21,  0.67, -0.01)), 0.13, 0.17, 0.12, 5.1),  # Friable proximal tip
+        (Vector(( 0.19,  0.12, -0.07)), 0.12, 0.14, 0.11, 6.4),  # Secondary central lobule
+        (Vector((-0.08,  0.14,  0.03)), 0.10, 0.12, 0.09, 7.8),  # Anterior-left RBC grape cluster
+        (Vector(( 0.12,  0.32,  0.06)), 0.10, 0.11, 0.08, 9.2),  # Anterior-mid adherent platelet-RBC nodule
+        (Vector(( 0.03,  0.40, -0.09)), 0.11, 0.13, 0.10, 10.6), # Deep posterior lobule
+        (Vector(( 0.22,  0.54,  0.04)), 0.09, 0.11, 0.08, 12.0), # Distal friable bud
     ]
 
     for center, rx, ry, rz, seed in lobe_specs:
         ret = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
         for v in ret["verts"]:
             d = v.co.normalized()
-            n1 = 0.09 * math.sin(d.x * 5.2 + seed) * math.cos(d.y * 4.8 - seed)
-            n2 = 0.05 * math.sin(d.z * 7.4 + d.x * 6.0 + seed * 1.7)
-            s = 1.0 + n1 + n2
+            n1 = 0.13 * math.sin(d.x * 5.6 + seed) * math.cos(d.y * 5.2 - seed)
+            n2 = 0.07 * math.sin(d.z * 9.2 + d.x * 7.4 + seed * 1.7)
+            n3 = 0.035 * math.cos(d.y * 14.0 - d.z * 12.0 + seed)
+            s = 1.0 + n1 + n2 + n3
             v.co = Vector((
                 center.x + d.x * rx * s,
                 center.y + d.y * ry * s,
                 center.z + d.z * rz * s,
             ))
 
-    # Fine organic curved fibrin threads gently hugging the clot contours (never stiff sticks!)
+    # Rich interlacing pale-pink fibrin mesh web wrapping the sculpted clot contours!
     strand_paths = [
-        [Vector((-0.10, -0.08, 0.08)), Vector((-0.02, 0.06, 0.13)), Vector((0.08, 0.24, 0.15)), Vector((0.16, 0.44, 0.13)), Vector((0.20, 0.62, 0.10))],
-        [Vector((-0.04, -0.14, 0.06)), Vector((0.08, 0.02, 0.14)), Vector((0.18, 0.20, 0.15)), Vector((0.24, 0.38, 0.13))],
-        [Vector(( 0.02,  0.22, 0.15)), Vector((0.12, 0.30, 0.16)), Vector((0.22, 0.26, 0.13))],
+        [Vector((-0.11, -0.08, 0.07)), Vector((-0.03, 0.06, 0.13)), Vector((0.08, 0.24, 0.15)), Vector((0.16, 0.44, 0.13)), Vector((0.20, 0.62, 0.10))],
+        [Vector((-0.04, -0.14, 0.06)), Vector((0.08, 0.02, 0.14)), Vector((0.18, 0.20, 0.15)), Vector((0.24, 0.38, 0.13)), Vector((0.25, 0.56, 0.09))],
+        [Vector((-0.12,  0.08, 0.09)), Vector((0.02, 0.18, 0.15)), Vector((0.15, 0.22, 0.14)), Vector((0.24, 0.16, 0.08))],
+        [Vector((-0.06,  0.22, 0.12)), Vector((0.08, 0.32, 0.16)), Vector((0.21, 0.30, 0.13))],
+        [Vector(( 0.03,  0.36, 0.13)), Vector((0.14, 0.46, 0.15)), Vector((0.25, 0.45, 0.11))],
+        [Vector(( 0.10,  0.52, 0.11)), Vector((0.18, 0.60, 0.12)), Vector((0.26, 0.64, 0.08))],
     ]
     for path in strand_paths:
-        add_tube_to_bmesh(bm, path, [0.0085] * len(path), ring_steps=8, mat_idx=1, cap_start=True, cap_end=True)
+        add_tube_to_bmesh(bm, path, [0.008] * len(path), ring_steps=8, mat_idx=1, cap_start=True, cap_end=True)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("DVT_Thrombus_Core")
@@ -836,27 +871,32 @@ def build_embolus_detached_clot(mat_thrombus, mat_fibrin):
     bm = bmesh.new()
 
     lobe_specs = [
-        (Vector(( 0.00,  0.00,  0.00)), 0.15, 0.22, 0.14, 2.2),
-        (Vector((-0.04, -0.13,  0.01)), 0.11, 0.13, 0.10, 4.5),
-        (Vector(( 0.03,  0.15, -0.01)), 0.10, 0.12, 0.09, 6.1),
+        (Vector(( 0.00,  0.00,  0.00)), 0.14, 0.21, 0.13, 2.2),
+        (Vector((-0.05, -0.13,  0.02)), 0.10, 0.12, 0.09, 4.5),
+        (Vector(( 0.04,  0.14, -0.01)), 0.10, 0.12, 0.09, 6.1),
+        (Vector(( 0.07, -0.04,  0.04)), 0.08, 0.10, 0.07, 8.3),
+        (Vector((-0.06,  0.08,  0.03)), 0.08, 0.09, 0.07, 10.1),
     ]
     for center, rx, ry, rz, seed in lobe_specs:
         ret = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
         for v in ret["verts"]:
             d = v.co.normalized()
-            s = 1.0 + 0.10 * math.sin(d.x * 5.8 + seed) * math.cos(d.y * 5.1 - seed)
+            s = (
+                1.0
+                + 0.13 * math.sin(d.x * 6.0 + seed) * math.cos(d.y * 5.4 - seed)
+                + 0.06 * math.cos(d.z * 9.5 + seed)
+            )
             v.co = Vector((
                 center.x + d.x * rx * s,
                 center.y + d.y * ry * s,
                 center.z + d.z * rz * s,
             ))
 
-    strand = [
-        Vector((-0.08, -0.14, 0.08)),
-        Vector(( 0.01,  0.00, 0.13)),
-        Vector(( 0.06,  0.14, 0.08)),
-    ]
-    add_tube_to_bmesh(bm, strand, [0.008, 0.009, 0.007], ring_steps=8, mat_idx=1, cap_start=True, cap_end=True)
+    for strand in [
+        [Vector((-0.09, -0.14, 0.08)), Vector((0.01, 0.00, 0.13)), Vector((0.06, 0.14, 0.08))],
+        [Vector(( 0.07, -0.10, 0.09)), Vector((0.00, 0.04, 0.13)), Vector((-0.07, 0.10, 0.08))],
+    ]:
+        add_tube_to_bmesh(bm, strand, [0.0075, 0.0085, 0.007], ring_steps=8, mat_idx=1, cap_start=True, cap_end=True)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("Embolus_Detached_Clot")

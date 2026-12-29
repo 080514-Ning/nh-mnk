@@ -292,6 +292,36 @@ def check_secrets_and_privacy() -> CheckResult:
     return CheckResult("Secret & Privacy", True, f"Clean across {len(targets)} tracked src/ & render.yaml files", [])
 
 
+def check_engine_regression() -> CheckResult:
+    script = REPO_ROOT / "scripts" / "verify_engines.mjs"
+    if not script.is_file():
+        return CheckResult("Engine Regression", False, "Missing scripts/verify_engines.mjs", [])
+    try:
+        proc = subprocess.run(
+            ["node", str(script)],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError as exc:
+        return CheckResult("Engine Regression", False, f"Failed to launch node: {exc}", [])
+
+    combined = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+    lines = [ln.strip() for ln in combined.splitlines() if ln.strip()]
+    if proc.returncode != 0:
+        return CheckResult(
+            "Engine Regression",
+            False,
+            f"verify_engines.mjs exited with code {proc.returncode}",
+            lines[-20:],
+        )
+    summary = lines[-1] if lines else "26 physiology engines passed"
+    return CheckResult("Engine Regression", True, summary, [])
+
+
 def check_frontend_build(organs: list[str]) -> CheckResult:
     npm_cmd = "npm.cmd" if os.name == "nt" else "npm"
     try:
@@ -466,6 +496,8 @@ def main() -> int:
     results.append(reg_result)
 
     results.append(check_secrets_and_privacy())
+
+    results.append(check_engine_regression())
 
     if not args.skip_build:
         results.append(check_frontend_build(organs))

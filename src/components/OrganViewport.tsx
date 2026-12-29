@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { Compass, Pause, Play, RotateCcw, Tag, X } from 'lucide-react';
+import { Check, Compass, Link2, Pause, Play, RotateCcw, Tag, X } from 'lucide-react';
 import type { AirwayOutput, AirwayParams } from '../engines/airway';
 import type { AlveolusOutput, AlveolusParams } from '../engines/alveolus';
 import type { BrainOutput, BrainParams } from '../engines/brain';
@@ -116,6 +116,32 @@ interface ProjectedCallout {
 interface CurvedFlowArrow {
   group: THREE.Group;
   material: THREE.MeshStandardMaterial;
+}
+
+function disposeMaterial(mat: THREE.Material) {
+  const matRecord = mat as unknown as Record<string, unknown>;
+  for (const key of Object.keys(matRecord)) {
+    const val = matRecord[key];
+    if (val && typeof val === 'object' && (val as THREE.Texture).isTexture) {
+      (val as THREE.Texture).dispose();
+    }
+  }
+  mat.dispose();
+}
+
+function disposeObject3D(root: THREE.Object3D) {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.geometry && typeof mesh.geometry.dispose === 'function') {
+      mesh.geometry.dispose();
+    }
+    const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+    if (Array.isArray(mat)) {
+      mat.forEach(disposeMaterial);
+    } else if (mat) {
+      disposeMaterial(mat);
+    }
+  });
 }
 
 const ALVEOLUS_ANCHORS: Record<string, [number, number, number]> = {
@@ -876,6 +902,51 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
   const [paused, setPaused] = useState(false);
   const [callouts, setCallouts] = useState<ProjectedCallout[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isLoadingModel, setIsLoadingModel] = useState<boolean>(true);
+  const [loadProgressPct, setLoadProgressPct] = useState<number | null>(null);
+  const [linkCopied, setLinkCopied] = useState<boolean>(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopySceneLink = async () => {
+    const shareUrl = window.location.href;
+    let ok = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(shareUrl);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
+      setLinkCopied(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setLinkCopied(false), 2000);
+    }
+  };
 
   // Immediately clear previous organ callout pills on organ switch to prevent stale label flash
   useEffect(() => {
@@ -1016,6 +1087,8 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
     if (!container) return;
 
     setLoadError(null);
+    setIsLoadingModel(true);
+    setLoadProgressPct(null);
 
     const scene = new THREE.Scene();
     const width = container.clientWidth || 640;
@@ -1153,7 +1226,10 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
     loader.load(
       modelUrl,
       (gltf) => {
-        if (disposed) return;
+        if (disposed) {
+          disposeObject3D(gltf.scene);
+          return;
+        }
         const model = gltf.scene;
         model.traverse((child) => {
           if (child.name) {
@@ -1178,10 +1254,18 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
           }
         });
         organPivot.add(model);
+        setLoadProgressPct(100);
+        setIsLoadingModel(false);
       },
-      undefined,
+      (xhr) => {
+        if (disposed) return;
+        if (xhr.lengthComputable && xhr.total > 0) {
+          setLoadProgressPct(Math.min(99, Math.round((xhr.loaded / xhr.total) * 100)));
+        }
+      },
       (err) => {
         if (!disposed) {
+          setIsLoadingModel(false);
           setLoadError(`3D Model load error (${modelUrl})`);
           console.error(err);
         }
@@ -7186,12 +7270,17 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
       resizeObserver.disconnect();
       controls.removeEventListener('start', onUserOrbitStart);
       controls.dispose();
+      // Recursively free GLB scene meshes, textures, and procedural geometries/materials
+      disposeObject3D(scene);
       disposableGeos.forEach((g) => g.dispose());
-      disposableMats.forEach((m) => m.dispose());
+      disposableMats.forEach((m) => disposeMaterial(m));
       envRenderTarget.dispose();
       roomEnv.dispose();
       pmremGenerator.dispose();
       renderer.dispose();
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
     };
   }, [organ, modelVersion]);
 
@@ -7381,6 +7470,27 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
           <button
             type="button"
             className="icon-btn"
+            onClick={handleCopySceneLink}
+            title={lang === 'zh' ? '复制当前场景链接' : 'Copy scene link'}
+            aria-label={lang === 'zh' ? '复制当前场景链接' : 'Copy scene link'}
+            style={
+              linkCopied
+                ? {
+                    background: 'var(--accent-pine-soft)',
+                    borderColor: 'var(--accent-pine)',
+                    color: 'var(--accent-pine)',
+                  }
+                : undefined
+            }
+          >
+            {linkCopied ? <Check size={13} /> : <Link2 size={13} />}
+            {linkCopied && (
+              <span style={{ fontSize: 11.5 }}>{lang === 'zh' ? '链接已复制' : 'Copied'}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
             onClick={() => resetViewRef.current?.()}
             title="Reset camera"
             aria-label="Reset camera"
@@ -7390,6 +7500,32 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
         </div>
 
         <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
+        {isLoadingModel && !loadError && (
+          <div className="viewport-loading-overlay" role="status" aria-live="polite">
+            <div className="viewport-loading-card">
+              <div className="viewport-loading-label">
+                <span>
+                  {lang === 'zh'
+                    ? `正在载入 ${organCopy.shortName} 3D 剖面`
+                    : `Loading ${organCopy.shortName} 3D Section`}
+                </span>
+                {loadProgressPct !== null && (
+                  <span className="viewport-loading-pct">{loadProgressPct}%</span>
+                )}
+              </div>
+              <div className="viewport-loading-track">
+                <div
+                  className={`viewport-loading-fill ${
+                    loadProgressPct === null ? 'indeterminate' : ''
+                  }`}
+                  style={
+                    loadProgressPct !== null ? { width: `${Math.max(8, loadProgressPct)}%` } : undefined
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        )}
         {loadError && (
           <div
             style={{
