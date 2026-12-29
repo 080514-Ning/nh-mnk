@@ -7,6 +7,7 @@ import {
   ChevronUp,
   ClipboardCheck,
   Compass,
+  FlaskConical,
   Pause,
   Play,
   RotateCcw,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { ORGAN_CHALLENGES } from '../data/challenges';
+import { getLabIndicatorsForOrgan } from '../data/labIndicators';
 import {
   AIRWAY_PRESETS,
   DEFAULT_AIRWAY_PARAMS,
@@ -139,6 +141,42 @@ import {
   type PelvisFemaleOutput,
   type PelvisFemaleParams,
 } from '../engines/pelvisFemale';
+import {
+  DEFAULT_KNEE_PARAMS,
+  KNEE_PRESETS,
+  type KneeOutput,
+  type KneeParams,
+} from '../engines/knee';
+import {
+  DEFAULT_COLON_PARAMS,
+  COLON_PRESETS,
+  type ColonOutput,
+  type ColonParams,
+} from '../engines/colon';
+import {
+  DEFAULT_SINUS_PARAMS,
+  SINUS_PRESETS,
+  type SinusOutput,
+  type SinusParams,
+} from '../engines/sinus';
+import {
+  DEFAULT_BLADDER_PARAMS,
+  BLADDER_PRESETS,
+  type BladderOutput,
+  type BladderParams,
+} from '../engines/bladder';
+import {
+  DEFAULT_BONE_PARAMS,
+  BONE_PRESETS,
+  type BoneOutput,
+  type BoneParams,
+} from '../engines/bone';
+import {
+  DEFAULT_MUSCLE_PARAMS,
+  MUSCLE_PRESETS,
+  type MuscleOutput,
+  type MuscleParams,
+} from '../engines/muscle';
 import type { Lang, OrganId, TranslationBundle } from '../i18n/translations';
 import type { StudyNote } from '../services/localAssistant';
 import { LocalNotesCard } from './LocalNotesCard';
@@ -159,6 +197,9 @@ interface ControlPanelProps {
     verifyParams: Record<string, number | string | boolean>,
     stepIndex: number
   ) => void;
+  onChallengeCorrect?: (organ: OrganId, challengeId: string) => void;
+  masteredChallengeIds?: string[];
+  onOpenLabIndicator?: (labId: string) => void;
   alveolusParams: AlveolusParams;
   alveolusOut: AlveolusOutput;
   onChangeAlveolus: (next: AlveolusParams) => void;
@@ -219,6 +260,24 @@ interface ControlPanelProps {
   pelvisFemaleParams: PelvisFemaleParams;
   pelvisFemaleOut: PelvisFemaleOutput;
   onChangePelvisFemale: (next: PelvisFemaleParams) => void;
+  kneeParams: KneeParams;
+  kneeOut: KneeOutput;
+  onChangeKnee: (next: KneeParams) => void;
+  colonParams: ColonParams;
+  colonOut: ColonOutput;
+  onChangeColon: (next: ColonParams) => void;
+  sinusParams: SinusParams;
+  sinusOut: SinusOutput;
+  onChangeSinus: (next: SinusParams) => void;
+  bladderParams: BladderParams;
+  bladderOut: BladderOutput;
+  onChangeBladder: (next: BladderParams) => void;
+  boneParams: BoneParams;
+  boneOut: BoneOutput;
+  onChangeBone: (next: BoneParams) => void;
+  muscleParams: MuscleParams;
+  muscleOut: MuscleOutput;
+  onChangeMuscle: (next: MuscleParams) => void;
   online: boolean;
   notes: StudyNote[];
   onSaveNote: (text: string) => Promise<void>;
@@ -257,6 +316,12 @@ const ORGAN_STEP_FOCUS_KEY: Record<OrganId, readonly string[]> = {
   pancreas: ['islet', 'islet', 'vater', 'vater'],
   pelvis_male: ['cord', 'vein', 'artery', 'testis'],
   pelvis_female: ['corpusLuteum', 'ruptureSite', 'douglasPouch', 'tube'],
+  knee: ['cartilage', 'meniscus', 'urateTophi', 'synovium'],
+  colon: ['haustra', 'crypt', 'bolus', 'polyp'],
+  sinus: ['turbinates', 'ciliaInset', 'omc', 'eustachian'],
+  bladder: ['detrusorRugae', 'oxalateCrystals', 'trigonePlate', 'bladderNeckCalculus'],
+  bone: ['femoralHeadArc', 'marrowSinusoids', 'osteoclastSite', 'trabecularCore'],
+  muscle: ['fascicleBelly', 'zLineMicrotear', 'motorNerveNmj', 'edemaZone'],
 };
 
 function rangeFillStyle(value: number, min: number, max: number): React.CSSProperties {
@@ -275,6 +340,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onChangeGuidedStep,
   onChangeAlveolusFocusParam,
   onApplyChallenge,
+  onChallengeCorrect,
+  masteredChallengeIds,
+  onOpenLabIndicator,
   alveolusParams,
   alveolusOut,
   onChangeAlveolus,
@@ -335,6 +403,24 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   pelvisFemaleParams,
   pelvisFemaleOut,
   onChangePelvisFemale,
+  kneeParams,
+  kneeOut,
+  onChangeKnee,
+  colonParams,
+  colonOut,
+  onChangeColon,
+  sinusParams,
+  sinusOut,
+  onChangeSinus,
+  bladderParams,
+  bladderOut,
+  onChangeBladder,
+  boneParams,
+  boneOut,
+  onChangeBone,
+  muscleParams,
+  muscleOut,
+  onChangeMuscle,
   online,
   notes,
   onSaveNote,
@@ -354,6 +440,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   }, [organ]);
 
   const challenges = ORGAN_CHALLENGES[organ] || [];
+  const relatedLabIndicators = getLabIndicatorsForOrgan(organ);
   const activeChallenge = challenges[challengeIdx % Math.max(1, challenges.length)];
   const activeChallengeCopy = activeChallenge ? activeChallenge[lang] : null;
 
@@ -395,6 +482,18 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                               ? t.tumorStates[tumorOut.stateId]
                             : organ === 'pancreas'
                               ? t.pancreasStates[pancreasOut.stateId]
+                            : organ === 'knee'
+                              ? t.kneeStates[kneeOut.stateId]
+                            : organ === 'colon'
+                              ? t.colonStates[colonOut.stateId]
+                            : organ === 'sinus'
+                              ? t.sinusStates[sinusOut.stateId]
+                            : organ === 'bladder'
+                              ? t.bladderStates[bladderOut.stateId]
+                            : organ === 'bone'
+                              ? t.boneStates[boneOut.stateId]
+                            : organ === 'muscle'
+                              ? t.muscleStates[muscleOut.stateId]
                             : organ === 'pelvis_male'
                               ? t.pelvisMaleStates[pelvisMaleOut.stateId]
                               : t.pelvisFemaleStates[pelvisFemaleOut.stateId];
@@ -435,6 +534,18 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                               ? tumorOut.severity
                             : organ === 'pancreas'
                               ? pancreasOut.severity
+                            : organ === 'knee'
+                              ? kneeOut.severity
+                            : organ === 'colon'
+                              ? colonOut.severity
+                            : organ === 'sinus'
+                              ? sinusOut.severity
+                            : organ === 'bladder'
+                              ? bladderOut.severity
+                            : organ === 'bone'
+                              ? boneOut.severity
+                            : organ === 'muscle'
+                              ? muscleOut.severity
                             : organ === 'pelvis_male'
                               ? pelvisMaleOut.severity
                               : pelvisFemaleOut.severity;
@@ -533,6 +644,30 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                                   pancreasParams.bingeFatAlcoholPct,
                                   DEFAULT_PANCREAS_PARAMS.bingeFatAlcoholPct
                                 )
+                            : organ === 'knee'
+                              ? isApprox(kneeParams.jointLoadIndex, DEFAULT_KNEE_PARAMS.jointLoadIndex) &&
+                                isApprox(kneeParams.serumUricAcidUmolL, DEFAULT_KNEE_PARAMS.serumUricAcidUmolL) &&
+                                isApprox(kneeParams.rehabSupportPct, DEFAULT_KNEE_PARAMS.rehabSupportPct)
+                            : organ === 'colon'
+                              ? isApprox(colonParams.dietaryFiberGrams, DEFAULT_COLON_PARAMS.dietaryFiberGrams) &&
+                                isApprox(colonParams.transitSpeedPct, DEFAULT_COLON_PARAMS.transitSpeedPct) &&
+                                isApprox(colonParams.mucosaRiskLoadPct, DEFAULT_COLON_PARAMS.mucosaRiskLoadPct)
+                            : organ === 'sinus'
+                              ? isApprox(sinusParams.allergenIrritantLoad, DEFAULT_SINUS_PARAMS.allergenIrritantLoad) &&
+                                isApprox(sinusParams.mucosalDrynessColdPct, DEFAULT_SINUS_PARAMS.mucosalDrynessColdPct) &&
+                                isApprox(sinusParams.salineIrrigationPct, DEFAULT_SINUS_PARAMS.salineIrrigationPct)
+                            : organ === 'bladder'
+                              ? isApprox(bladderParams.dailyWaterL, DEFAULT_BLADDER_PARAMS.dailyWaterL) &&
+                                isApprox(bladderParams.holdingHours, DEFAULT_BLADDER_PARAMS.holdingHours) &&
+                                isApprox(bladderParams.stoneUtiLoadPct, DEFAULT_BLADDER_PARAMS.stoneUtiLoadPct)
+                            : organ === 'bone'
+                              ? isApprox(boneParams.mechanicalLoadPct, DEFAULT_BONE_PARAMS.mechanicalLoadPct) &&
+                                isApprox(boneParams.calciumVitDSupplyPct, DEFAULT_BONE_PARAMS.calciumVitDSupplyPct) &&
+                                isApprox(boneParams.remodelingImbalancePct, DEFAULT_BONE_PARAMS.remodelingImbalancePct)
+                            : organ === 'muscle'
+                              ? isApprox(muscleParams.eccentricLoadPct, DEFAULT_MUSCLE_PARAMS.eccentricLoadPct) &&
+                                isApprox(muscleParams.hydrationElectrolytePct, DEFAULT_MUSCLE_PARAMS.hydrationElectrolytePct) &&
+                                isApprox(muscleParams.acuteCareMistakePct, DEFAULT_MUSCLE_PARAMS.acuteCareMistakePct)
                             : organ === 'pelvis_male'
                               ? isApprox(pelvisMaleParams.torsionAngleDeg, DEFAULT_PELVIS_MALE_PARAMS.torsionAngleDeg) &&
                                 isApprox(pelvisMaleParams.elapsedHours, DEFAULT_PELVIS_MALE_PARAMS.elapsedHours) &&
@@ -587,6 +722,18 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       onChangeTumor(DEFAULT_TUMOR_PARAMS);
     } else if (organ === 'pancreas') {
       onChangePancreas(DEFAULT_PANCREAS_PARAMS);
+    } else if (organ === 'knee') {
+      onChangeKnee(DEFAULT_KNEE_PARAMS);
+    } else if (organ === 'colon') {
+      onChangeColon(DEFAULT_COLON_PARAMS);
+    } else if (organ === 'sinus') {
+      onChangeSinus(DEFAULT_SINUS_PARAMS);
+    } else if (organ === 'bladder') {
+      onChangeBladder(DEFAULT_BLADDER_PARAMS);
+    } else if (organ === 'bone') {
+      onChangeBone(DEFAULT_BONE_PARAMS);
+    } else if (organ === 'muscle') {
+      onChangeMuscle(DEFAULT_MUSCLE_PARAMS);
     } else if (organ === 'pelvis_male') {
       onChangePelvisMale(DEFAULT_PELVIS_MALE_PARAMS);
     } else {
@@ -631,6 +778,18 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                               ? t.tumorFlow.stepShortLabels
                             : organ === 'pancreas'
                               ? t.pancreasFlow.stepShortLabels
+                            : organ === 'knee'
+                              ? t.kneeFlow.stepShortLabels
+                            : organ === 'colon'
+                              ? t.colonFlow.stepShortLabels
+                            : organ === 'sinus'
+                              ? t.sinusFlow.stepShortLabels
+                            : organ === 'bladder'
+                              ? t.bladderFlow.stepShortLabels
+                            : organ === 'bone'
+                              ? t.boneFlow.stepShortLabels
+                            : organ === 'muscle'
+                              ? t.muscleFlow.stepShortLabels
                             : organ === 'pelvis_male'
                               ? t.pelvisMaleFlow.stepShortLabels
                               : t.pelvisFemaleFlow.stepShortLabels;
@@ -672,6 +831,18 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                               ? t.tumorFlow.outcomeSubtitle
                             : organ === 'pancreas'
                               ? t.pancreasFlow.outcomeSubtitle
+                            : organ === 'knee'
+                              ? t.kneeFlow.outcomeSubtitle
+                            : organ === 'colon'
+                              ? t.colonFlow.outcomeSubtitle
+                            : organ === 'sinus'
+                              ? t.sinusFlow.outcomeSubtitle
+                            : organ === 'bladder'
+                              ? t.bladderFlow.outcomeSubtitle
+                            : organ === 'bone'
+                              ? t.boneFlow.outcomeSubtitle
+                            : organ === 'muscle'
+                              ? t.muscleFlow.outcomeSubtitle
                             : organ === 'pelvis_male'
                               ? t.pelvisMaleFlow.outcomeSubtitle
                               : t.pelvisFemaleFlow.outcomeSubtitle;
@@ -713,6 +884,18 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                               ? t.chartTitleTumor
                             : organ === 'pancreas'
                               ? t.chartTitlePancreas
+                            : organ === 'knee'
+                              ? t.chartTitleKnee
+                            : organ === 'colon'
+                              ? t.chartTitleColon
+                            : organ === 'sinus'
+                              ? t.chartTitleSinus
+                            : organ === 'bladder'
+                              ? t.chartTitleBladder
+                            : organ === 'bone'
+                              ? t.chartTitleBone
+                            : organ === 'muscle'
+                              ? t.chartTitleMuscle
                             : organ === 'pelvis_male'
                               ? t.chartTitlePelvisMale
                               : t.chartTitlePelvisFemale;
@@ -786,6 +969,35 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   const resistPancreasPreset = PANCREAS_PRESETS.find((p) => p.id === 'insulin_resistance')!.params;
   const acutePancreasPreset = PANCREAS_PRESETS.find((p) => p.id === 'acute_pancreatitis')!.params;
 
+  const dailyKneePreset = KNEE_PRESETS.find((p) => p.id === 'daily_protection')!.params;
+  const squatKneePreset = KNEE_PRESETS.find((p) => p.id === 'squat_overload')!.params;
+  const goutKneePreset = KNEE_PRESETS.find((p) => p.id === 'acute_gout_flare')!.params;
+
+  const highFiberColonPreset = COLON_PRESETS.find((p) => p.id === 'high_fiber_balance')!.params;
+  const constipColonPreset = COLON_PRESETS.find((p) => p.id === 'sedentary_constipation')!.params;
+  const diarrheaColonPreset = COLON_PRESETS.find((p) => p.id === 'acute_diarrhea')!.params;
+  const adenomaColonPreset = COLON_PRESETS.find((p) => p.id === 'adenoma_screening')!.params;
+
+  const clearSinusPreset = SINUS_PRESETS.find((p) => p.id === 'clear_airway')!.params;
+  const pollenSinusPreset = SINUS_PRESETS.find((p) => p.id === 'pollen_allergy')!.params;
+  const drySinusPreset = SINUS_PRESETS.find((p) => p.id === 'dry_congestion')!.params;
+  const blockSinusPreset = SINUS_PRESETS.find((p) => p.id === 'sinus_ostium_block')!.params;
+
+  const normalBladderPreset = BLADDER_PRESETS.find((p) => p.id === 'normal')!.params;
+  const lowWaterBladderPreset = BLADDER_PRESETS.find((p) => p.id === 'low_water_crystals')!.params;
+  const holdingUtiBladderPreset = BLADDER_PRESETS.find((p) => p.id === 'holding_uti')!.params;
+  const stoneObstructionBladderPreset = BLADDER_PRESETS.find((p) => p.id === 'stone_obstruction')!.params;
+
+  const normalBonePreset = BONE_PRESETS.find((p) => p.id === 'normal')!.params;
+  const sedentaryBonePreset = BONE_PRESETS.find((p) => p.id === 'sedentary_low_vitd')!.params;
+  const osteoBonePreset = BONE_PRESETS.find((p) => p.id === 'postmenopausal_osteoporosis')!.params;
+  const severeBonePreset = BONE_PRESETS.find((p) => p.id === 'severe_fragility')!.params;
+
+  const normalMusclePreset = MUSCLE_PRESETS.find((p) => p.id === 'normal')!.params;
+  const domsMusclePreset = MUSCLE_PRESETS.find((p) => p.id === 'heavy_doms')!.params;
+  const crampMusclePreset = MUSCLE_PRESETS.find((p) => p.id === 'night_exercise_cramp')!.params;
+  const sprainMusclePreset = MUSCLE_PRESETS.find((p) => p.id === 'sprain_wrong_massage')!.params;
+
   const chartProps = {
     organ,
     lang,
@@ -830,11 +1042,26 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     pelvisMaleOut,
     pelvisFemaleParams,
     pelvisFemaleOut,
+    kneeParams,
+    kneeOut,
+    colonParams,
+    colonOut,
+    sinusParams,
+    sinusOut,
+    bladderParams,
+    bladderOut,
+    boneParams,
+    boneOut,
+    muscleParams,
+    muscleOut,
   };
 
   const handleChooseOption = (idx: number) => {
     if (!activeChallenge) return;
     setSelectedOption(idx);
+    if (idx === activeChallenge.correctIndex) {
+      onChallengeCorrect?.(organ, activeChallenge.id);
+    }
     onApplyChallenge(activeChallenge.verifyParams, activeChallenge.stepIndex);
   };
 
@@ -907,6 +1134,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             >
               {challengeOpen ? <X size={12} /> : <ClipboardCheck size={12} />}
               <span>{challengeOpen ? t.challengeUi.closeLabel : t.challengeUi.buttonLabel}</span>
+              {!challengeOpen && (masteredChallengeIds?.length ?? 0) > 0 && (
+                <span className="mastered-dot filled" aria-hidden="true" />
+              )}
             </button>
           </div>
 
@@ -7351,6 +7581,2037 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 </>
               )}
 
+              {/* ===================== KNEE: STEPS 01–04 ===================== */}
+              {organ === 'knee' && clampedStep === 0 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${kneeParams.rehabSupportPct >= 70 ? 'active' : ''}`}
+                          onClick={() => onChangeKnee({ ...dailyKneePreset })}
+                        >
+                          {t.kneeFlow.strongRehabBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${kneeParams.rehabSupportPct <= 25 ? 'active' : ''}`}
+                          onClick={() => onChangeKnee({ ...kneeParams, rehabSupportPct: 18 })}
+                        >
+                          {t.kneeFlow.weakColdBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.kneeControls.rehabSupportPct.label}</label>
+                          <span className="control-val">
+                            {kneeParams.rehabSupportPct.toFixed(0)} {t.kneeControls.rehabSupportPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(kneeParams.rehabSupportPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={2}
+                          value={kneeParams.rehabSupportPct}
+                          onChange={(e) => onChangeKnee({ ...kneeParams, rehabSupportPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.kneeControls.rehabSupportPct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${kneeOut.contactStressMPa >= 3.6 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.contactStressLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.contactStressMPa}</span>
+                          <span className="telemetry-unit">MPa</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${kneeOut.cartilageThicknessMm <= 2.75 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.cartilageLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.cartilageThicknessMm}</span>
+                          <span className="telemetry-unit">mm</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${kneeOut.synovialEffusionMl >= 20 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.effusionLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.synovialEffusionMl}</span>
+                          <span className="telemetry-unit">mL</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'knee' && clampedStep === 1 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${kneeParams.jointLoadIndex <= 40 ? 'active' : ''}`}
+                          onClick={() => onChangeKnee({ ...dailyKneePreset })}
+                        >
+                          {t.kneeFlow.dailyWalkBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${kneeParams.jointLoadIndex >= 75 ? 'active' : ''}`}
+                          onClick={() => onChangeKnee({ ...squatKneePreset })}
+                        >
+                          {t.kneeFlow.deepSquatBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.kneeControls.jointLoadIndex.label}</label>
+                          <span className="control-val">{kneeParams.jointLoadIndex.toFixed(0)}</span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(kneeParams.jointLoadIndex, 15, 100)}
+                          type="range"
+                          min={15}
+                          max={100}
+                          step={1}
+                          value={kneeParams.jointLoadIndex}
+                          onChange={(e) => onChangeKnee({ ...kneeParams, jointLoadIndex: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.kneeControls.jointLoadIndex.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.kneeControls.rehabSupportPct.label}</label>
+                          <span className="control-val">
+                            {kneeParams.rehabSupportPct.toFixed(0)} {t.kneeControls.rehabSupportPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(kneeParams.rehabSupportPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={2}
+                          value={kneeParams.rehabSupportPct}
+                          onChange={(e) => onChangeKnee({ ...kneeParams, rehabSupportPct: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${kneeOut.contactStressMPa >= 3.6 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.contactStressLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.contactStressMPa}</span>
+                          <span className="telemetry-unit">MPa</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${kneeOut.cartilageThicknessMm <= 2.75 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.cartilageLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.cartilageThicknessMm}</span>
+                          <span className="telemetry-unit">mm</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${kneeOut.synovialEffusionMl >= 20 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.effusionLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.synovialEffusionMl}</span>
+                          <span className="telemetry-unit">mL</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'knee' && clampedStep === 2 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${kneeParams.serumUricAcidUmolL <= 400 ? 'active' : ''}`}
+                          onClick={() => onChangeKnee({ ...dailyKneePreset })}
+                        >
+                          {t.kneeFlow.normalUaBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${kneeParams.serumUricAcidUmolL >= 500 ? 'active' : ''}`}
+                          onClick={() => onChangeKnee({ ...goutKneePreset })}
+                        >
+                          {t.kneeFlow.highUaBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.kneeControls.serumUricAcidUmolL.label}</label>
+                          <span className="control-val">
+                            {kneeParams.serumUricAcidUmolL.toFixed(0)} {t.kneeControls.serumUricAcidUmolL.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(kneeParams.serumUricAcidUmolL, 220, 680)}
+                          type="range"
+                          min={220}
+                          max={680}
+                          step={10}
+                          value={kneeParams.serumUricAcidUmolL}
+                          onChange={(e) => onChangeKnee({ ...kneeParams, serumUricAcidUmolL: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.kneeControls.serumUricAcidUmolL.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${kneeOut.urateSaturationPct >= 100 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.urateSatLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.urateSaturationPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${kneeOut.synovialEffusionMl >= 20 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.effusionLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.synovialEffusionMl}</span>
+                          <span className="telemetry-unit">mL</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${kneeOut.contactStressMPa >= 3.6 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.contactStressLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.contactStressMPa}</span>
+                          <span className="telemetry-unit">MPa</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {organ === 'knee' && clampedStep === 3 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${kneeOut.stateId === 'healthy_cushion' ? 'active' : ''}`}
+                          onClick={() => onChangeKnee({ ...dailyKneePreset })}
+                        >
+                          {t.kneeFlow.strongRehabBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${kneeOut.stateId === 'acute_gout' || kneeOut.stateId === 'severe_synovitis' ? 'active' : ''}`}
+                          onClick={() => onChangeKnee({ ...goutKneePreset })}
+                        >
+                          {t.kneeFlow.highUaBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.kneeControls.serumUricAcidUmolL.label}</label>
+                          <span className="control-val">
+                            {kneeParams.serumUricAcidUmolL.toFixed(0)} {t.kneeControls.serumUricAcidUmolL.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(kneeParams.serumUricAcidUmolL, 220, 680)}
+                          type="range"
+                          min={220}
+                          max={680}
+                          step={10}
+                          value={kneeParams.serumUricAcidUmolL}
+                          onChange={(e) => onChangeKnee({ ...kneeParams, serumUricAcidUmolL: Number(e.target.value) })}
+                        />
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.kneeControls.rehabSupportPct.label}</label>
+                          <span className="control-val">
+                            {kneeParams.rehabSupportPct.toFixed(0)} {t.kneeControls.rehabSupportPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(kneeParams.rehabSupportPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={2}
+                          value={kneeParams.rehabSupportPct}
+                          onChange={(e) => onChangeKnee({ ...kneeParams, rehabSupportPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.kneeControls.rehabSupportPct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${kneeOut.synovialEffusionMl >= 20 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.effusionLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.synovialEffusionMl}</span>
+                          <span className="telemetry-unit">mL</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${kneeOut.urateSaturationPct >= 100 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.urateSatLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.urateSaturationPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${kneeOut.cartilageThicknessMm <= 2.75 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.kneeFlow.cartilageLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{kneeOut.cartilageThicknessMm}</span>
+                          <span className="telemetry-unit">mm</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {/* ===================== COLON: STEPS 01–04 ===================== */}
+              {organ === 'colon' && clampedStep === 0 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${colonParams.transitSpeedPct >= 42 && colonParams.transitSpeedPct <= 62 ? 'active' : ''}`}
+                          onClick={() => onChangeColon({ ...highFiberColonPreset })}
+                        >
+                          {t.colonFlow.optimalTransitBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${colonParams.transitSpeedPct < 30 ? 'active' : ''}`}
+                          onClick={() => onChangeColon({ ...constipColonPreset })}
+                        >
+                          {t.colonFlow.slowConstipBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.colonControls.transitSpeedPct.label}</label>
+                          <span className="control-val">
+                            {colonParams.transitSpeedPct.toFixed(0)} {t.colonControls.transitSpeedPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(colonParams.transitSpeedPct, 15, 100)}
+                          type="range"
+                          min={15}
+                          max={100}
+                          step={1}
+                          value={colonParams.transitSpeedPct}
+                          onChange={(e) => onChangeColon({ ...colonParams, transitSpeedPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.colonControls.transitSpeedPct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${colonOut.waterReabsorbedMl > 1455 || colonOut.waterReabsorbedMl < 980 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.waterReabsorbedLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.waterReabsorbedMl}</span>
+                          <span className="telemetry-unit">mL/d</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${colonOut.bristolScale <= 2.3 || colonOut.bristolScale >= 5.8 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.bristolLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.bristolScale}</span>
+                          <span className="telemetry-unit">{lang === 'zh' ? '型' : 'Type'}</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${colonOut.transitHours >= 56 || colonOut.transitHours <= 13 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.transitHoursLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.transitHours}</span>
+                          <span className="telemetry-unit">h</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'colon' && clampedStep === 1 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${colonParams.dietaryFiberGrams >= 25 ? 'active' : ''}`}
+                          onClick={() => onChangeColon({ ...highFiberColonPreset })}
+                        >
+                          {t.colonFlow.highFiberBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${colonParams.dietaryFiberGrams <= 14 ? 'active' : ''}`}
+                          onClick={() => onChangeColon({ ...constipColonPreset })}
+                        >
+                          {t.colonFlow.lowFiberBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.colonControls.dietaryFiberGrams.label}</label>
+                          <span className="control-val">
+                            {colonParams.dietaryFiberGrams.toFixed(0)} {t.colonControls.dietaryFiberGrams.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(colonParams.dietaryFiberGrams, 5, 45)}
+                          type="range"
+                          min={5}
+                          max={45}
+                          step={1}
+                          value={colonParams.dietaryFiberGrams}
+                          onChange={(e) => onChangeColon({ ...colonParams, dietaryFiberGrams: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.colonControls.dietaryFiberGrams.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${colonOut.butyrateScfaMm < 10.5 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.butyrateLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.butyrateScfaMm}</span>
+                          <span className="telemetry-unit">mM</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${colonOut.barrierIntegrity < 0.6 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.barrierLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{Math.round(colonOut.barrierIntegrity * 100)}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${colonOut.bristolScale <= 2.3 || colonOut.bristolScale >= 5.8 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.bristolLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.bristolScale}</span>
+                          <span className="telemetry-unit">{lang === 'zh' ? '型' : 'Type'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'colon' && clampedStep === 2 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${colonOut.stateId === 'balanced_flora' ? 'active' : ''}`}
+                          onClick={() => onChangeColon({ ...highFiberColonPreset })}
+                        >
+                          {t.colonFlow.optimalTransitBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${colonOut.stateId === 'slow_constipation' ? 'active' : ''}`}
+                          onClick={() => onChangeColon({ ...constipColonPreset })}
+                        >
+                          {t.colonFlow.slowConstipBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${colonOut.stateId === 'osmotic_diarrhea' ? 'active' : ''}`}
+                          onClick={() => onChangeColon({ ...diarrheaColonPreset })}
+                        >
+                          {t.colonFlow.fastDiarrheaBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.colonControls.transitSpeedPct.label}</label>
+                          <span className="control-val">
+                            {colonParams.transitSpeedPct.toFixed(0)} {t.colonControls.transitSpeedPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(colonParams.transitSpeedPct, 15, 100)}
+                          type="range"
+                          min={15}
+                          max={100}
+                          step={1}
+                          value={colonParams.transitSpeedPct}
+                          onChange={(e) => onChangeColon({ ...colonParams, transitSpeedPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.colonControls.transitSpeedPct.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.colonControls.dietaryFiberGrams.label}</label>
+                          <span className="control-val">
+                            {colonParams.dietaryFiberGrams.toFixed(0)} {t.colonControls.dietaryFiberGrams.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(colonParams.dietaryFiberGrams, 5, 45)}
+                          type="range"
+                          min={5}
+                          max={45}
+                          step={1}
+                          value={colonParams.dietaryFiberGrams}
+                          onChange={(e) => onChangeColon({ ...colonParams, dietaryFiberGrams: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${colonOut.transitHours >= 56 || colonOut.transitHours <= 13 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.transitHoursLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.transitHours}</span>
+                          <span className="telemetry-unit">h</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${colonOut.waterReabsorbedMl > 1455 || colonOut.waterReabsorbedMl < 980 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.waterReabsorbedLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.waterReabsorbedMl}</span>
+                          <span className="telemetry-unit">mL/d</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${colonOut.bristolScale <= 2.3 || colonOut.bristolScale >= 5.8 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.bristolLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.bristolScale}</span>
+                          <span className="telemetry-unit">{lang === 'zh' ? '型' : 'Type'}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {organ === 'colon' && clampedStep === 3 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${colonParams.mucosaRiskLoadPct <= 25 ? 'active' : ''}`}
+                          onClick={() => onChangeColon({ ...highFiberColonPreset })}
+                        >
+                          {t.colonFlow.lowPolypRiskBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${colonParams.mucosaRiskLoadPct >= 65 ? 'active' : ''}`}
+                          onClick={() => onChangeColon({ ...adenomaColonPreset })}
+                        >
+                          {t.colonFlow.highPolypRiskBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.colonControls.mucosaRiskLoadPct.label}</label>
+                          <span className="control-val">
+                            {colonParams.mucosaRiskLoadPct.toFixed(0)} {t.colonControls.mucosaRiskLoadPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(colonParams.mucosaRiskLoadPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={colonParams.mucosaRiskLoadPct}
+                          onChange={(e) => onChangeColon({ ...colonParams, mucosaRiskLoadPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.colonControls.mucosaRiskLoadPct.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.colonControls.dietaryFiberGrams.label}</label>
+                          <span className="control-val">
+                            {colonParams.dietaryFiberGrams.toFixed(0)} {t.colonControls.dietaryFiberGrams.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(colonParams.dietaryFiberGrams, 5, 45)}
+                          type="range"
+                          min={5}
+                          max={45}
+                          step={1}
+                          value={colonParams.dietaryFiberGrams}
+                          onChange={(e) => onChangeColon({ ...colonParams, dietaryFiberGrams: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${colonOut.polypRiskScore >= 55 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.polypRiskLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.polypRiskScore}</span>
+                          <span className="telemetry-unit">/100</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${colonOut.barrierIntegrity < 0.6 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.barrierLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{Math.round(colonOut.barrierIntegrity * 100)}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${colonOut.butyrateScfaMm < 10.5 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.colonFlow.butyrateLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{colonOut.butyrateScfaMm}</span>
+                          <span className="telemetry-unit">mM</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* ===================== SINUS: STEPS 01–04 ===================== */}
+              {organ === 'sinus' && clampedStep === 0 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${sinusParams.allergenIrritantLoad <= 25 ? 'active' : ''}`}
+                          onClick={() => onChangeSinus({ ...clearSinusPreset })}
+                        >
+                          {t.sinusFlow.calmAirBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${sinusParams.allergenIrritantLoad >= 65 ? 'active' : ''}`}
+                          onClick={() => onChangeSinus({ ...pollenSinusPreset })}
+                        >
+                          {t.sinusFlow.pollenBurstBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.sinusControls.allergenIrritantLoad.label}</label>
+                          <span className="control-val">{sinusParams.allergenIrritantLoad.toFixed(0)}</span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(sinusParams.allergenIrritantLoad, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={sinusParams.allergenIrritantLoad}
+                          onChange={(e) => onChangeSinus({ ...sinusParams, allergenIrritantLoad: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.sinusControls.allergenIrritantLoad.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.sinusControls.mucosalDrynessColdPct.label}</label>
+                          <span className="control-val">
+                            {sinusParams.mucosalDrynessColdPct.toFixed(0)} {t.sinusControls.mucosalDrynessColdPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(sinusParams.mucosalDrynessColdPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={sinusParams.mucosalDrynessColdPct}
+                          onChange={(e) => onChangeSinus({ ...sinusParams, mucosalDrynessColdPct: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${sinusOut.nasalResistanceKpa >= 0.7 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.nasalResistanceLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.nasalResistanceKpa}</span>
+                          <span className="telemetry-unit">kPa</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${sinusOut.ostiumPatencyPct < 30 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.ostiumPatencyLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.ostiumPatencyPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${sinusOut.ciliaryBeatHz < 6.2 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.ciliaryBeatLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.ciliaryBeatHz}</span>
+                          <span className="telemetry-unit">Hz</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'sinus' && clampedStep === 1 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${sinusParams.mucosalDrynessColdPct <= 30 && sinusParams.salineIrrigationPct >= 65 ? 'active' : ''}`}
+                          onClick={() => onChangeSinus({ ...sinusParams, mucosalDrynessColdPct: 20, salineIrrigationPct: 85 })}
+                        >
+                          {t.sinusFlow.warmSalineBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${sinusParams.mucosalDrynessColdPct >= 75 ? 'active' : ''}`}
+                          onClick={() => onChangeSinus({ ...drySinusPreset })}
+                        >
+                          {t.sinusFlow.dryColdAirBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.sinusControls.mucosalDrynessColdPct.label}</label>
+                          <span className="control-val">
+                            {sinusParams.mucosalDrynessColdPct.toFixed(0)} {t.sinusControls.mucosalDrynessColdPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(sinusParams.mucosalDrynessColdPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={sinusParams.mucosalDrynessColdPct}
+                          onChange={(e) => onChangeSinus({ ...sinusParams, mucosalDrynessColdPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.sinusControls.mucosalDrynessColdPct.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.sinusControls.salineIrrigationPct.label}</label>
+                          <span className="control-val">
+                            {sinusParams.salineIrrigationPct.toFixed(0)} {t.sinusControls.salineIrrigationPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(sinusParams.salineIrrigationPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={sinusParams.salineIrrigationPct}
+                          onChange={(e) => onChangeSinus({ ...sinusParams, salineIrrigationPct: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${sinusOut.ciliaryBeatHz < 6.2 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.ciliaryBeatLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.ciliaryBeatHz}</span>
+                          <span className="telemetry-unit">Hz</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${sinusOut.ostiumPatencyPct < 30 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.ostiumPatencyLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.ostiumPatencyPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${sinusOut.sinusPressureMmHg >= 6 || sinusOut.sinusPressureMmHg <= -6 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.sinusPressureLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">
+                            {sinusOut.sinusPressureMmHg > 0 ? `+${sinusOut.sinusPressureMmHg}` : sinusOut.sinusPressureMmHg}
+                          </span>
+                          <span className="telemetry-unit">mmHg</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {organ === 'sinus' && clampedStep === 2 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${sinusOut.stateId === 'clear_drainage' ? 'active' : ''}`}
+                          onClick={() => onChangeSinus({ ...clearSinusPreset })}
+                        >
+                          {t.sinusFlow.calmAirBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${sinusOut.stateId === 'acute_sinusitis' ? 'active' : ''}`}
+                          onClick={() => onChangeSinus({ ...blockSinusPreset })}
+                        >
+                          {t.sinusFlow.blockageBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.sinusControls.allergenIrritantLoad.label}</label>
+                          <span className="control-val">{sinusParams.allergenIrritantLoad.toFixed(0)}</span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(sinusParams.allergenIrritantLoad, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={sinusParams.allergenIrritantLoad}
+                          onChange={(e) => onChangeSinus({ ...sinusParams, allergenIrritantLoad: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.sinusControls.allergenIrritantLoad.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.sinusControls.mucosalDrynessColdPct.label}</label>
+                          <span className="control-val">
+                            {sinusParams.mucosalDrynessColdPct.toFixed(0)} {t.sinusControls.mucosalDrynessColdPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(sinusParams.mucosalDrynessColdPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={sinusParams.mucosalDrynessColdPct}
+                          onChange={(e) => onChangeSinus({ ...sinusParams, mucosalDrynessColdPct: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${sinusOut.ostiumPatencyPct < 30 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.ostiumPatencyLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.ostiumPatencyPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${sinusOut.sinusPressureMmHg >= 6 || sinusOut.sinusPressureMmHg <= -6 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.sinusPressureLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">
+                            {sinusOut.sinusPressureMmHg > 0 ? `+${sinusOut.sinusPressureMmHg}` : sinusOut.sinusPressureMmHg}
+                          </span>
+                          <span className="telemetry-unit">mmHg</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${sinusOut.nasalResistanceKpa >= 0.7 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.nasalResistanceLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.nasalResistanceKpa}</span>
+                          <span className="telemetry-unit">kPa</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {organ === 'sinus' && clampedStep === 3 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${sinusParams.salineIrrigationPct >= 75 ? 'active' : ''}`}
+                          onClick={() => onChangeSinus({ ...sinusParams, salineIrrigationPct: 85 })}
+                        >
+                          {t.sinusFlow.warmSalineBtn}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${sinusParams.salineIrrigationPct <= 20 ? 'active' : ''}`}
+                          onClick={() => onChangeSinus({ ...sinusParams, salineIrrigationPct: 10 })}
+                        >
+                          {t.sinusFlow.noRinseBtn}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.sinusControls.salineIrrigationPct.label}</label>
+                          <span className="control-val">
+                            {sinusParams.salineIrrigationPct.toFixed(0)} {t.sinusControls.salineIrrigationPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(sinusParams.salineIrrigationPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={sinusParams.salineIrrigationPct}
+                          onChange={(e) => onChangeSinus({ ...sinusParams, salineIrrigationPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.sinusControls.salineIrrigationPct.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.sinusControls.allergenIrritantLoad.label}</label>
+                          <span className="control-val">{sinusParams.allergenIrritantLoad.toFixed(0)}</span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(sinusParams.allergenIrritantLoad, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={sinusParams.allergenIrritantLoad}
+                          onChange={(e) => onChangeSinus({ ...sinusParams, allergenIrritantLoad: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${sinusOut.ostiumPatencyPct < 30 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.ostiumPatencyLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.ostiumPatencyPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${sinusOut.ciliaryBeatHz < 6.2 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.ciliaryBeatLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.ciliaryBeatHz}</span>
+                          <span className="telemetry-unit">Hz</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${sinusOut.nasalResistanceKpa >= 0.7 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.sinusFlow.nasalResistanceLabel}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{sinusOut.nasalResistanceKpa}</span>
+                          <span className="telemetry-unit">kPa</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* ===================== BLADDER: STEPS 01–04 ===================== */}
+              {organ === 'bladder' && clampedStep === 0 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${bladderOut.stateId === 'normal_voiding' ? 'active' : ''}`}
+                          onClick={() => onChangeBladder({ ...normalBladderPreset })}
+                        >
+                          {t.bladderFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${bladderParams.holdingHours >= 6.0 ? 'active' : ''}`}
+                          onClick={() => onChangeBladder({ ...holdingUtiBladderPreset })}
+                        >
+                          {t.bladderFlow.quickButtons.holding_uti}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.bladderControls.holdingHours.label}</label>
+                          <span className="control-val">
+                            {bladderParams.holdingHours.toFixed(1)} {t.bladderControls.holdingHours.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(bladderParams.holdingHours, 1.0, 8.5)}
+                          type="range"
+                          min={1.0}
+                          max={8.5}
+                          step={0.1}
+                          value={bladderParams.holdingHours}
+                          onChange={(e) => onChangeBladder({ ...bladderParams, holdingHours: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.bladderControls.holdingHours.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.bladderControls.dailyWaterL.label}</label>
+                          <span className="control-val">
+                            {bladderParams.dailyWaterL.toFixed(2)} {t.bladderControls.dailyWaterL.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(bladderParams.dailyWaterL, 0.5, 3.5)}
+                          type="range"
+                          min={0.5}
+                          max={3.5}
+                          step={0.05}
+                          value={bladderParams.dailyWaterL}
+                          onChange={(e) => onChangeBladder({ ...bladderParams, dailyWaterL: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${bladderOut.bladderVolumeMl >= 450 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{lang === 'zh' ? '充盈容积' : 'Volume'}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.bladderVolumeMl}</span>
+                          <span className="telemetry-unit">mL</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${bladderOut.intravesicalPressureCmH2O >= 28 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.bladderControls.metrics.intravesicalPressureCmH2O}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.intravesicalPressureCmH2O}</span>
+                          <span className="telemetry-unit">cmH₂O</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${bladderOut.residualUrineMl >= 45 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{lang === 'zh' ? '残余尿' : 'Residual'}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.residualUrineMl}</span>
+                          <span className="telemetry-unit">mL</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {organ === 'bladder' && clampedStep === 1 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${bladderParams.dailyWaterL >= 1.8 ? 'active' : ''}`}
+                          onClick={() => onChangeBladder({ ...normalBladderPreset })}
+                        >
+                          {t.bladderFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${bladderParams.dailyWaterL <= 1.0 ? 'active' : ''}`}
+                          onClick={() => onChangeBladder({ ...lowWaterBladderPreset })}
+                        >
+                          {t.bladderFlow.quickButtons.low_water_crystals}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.bladderControls.dailyWaterL.label}</label>
+                          <span className="control-val">
+                            {bladderParams.dailyWaterL.toFixed(2)} {t.bladderControls.dailyWaterL.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(bladderParams.dailyWaterL, 0.5, 3.5)}
+                          type="range"
+                          min={0.5}
+                          max={3.5}
+                          step={0.05}
+                          value={bladderParams.dailyWaterL}
+                          onChange={(e) => onChangeBladder({ ...bladderParams, dailyWaterL: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.bladderControls.dailyWaterL.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.bladderControls.stoneUtiLoadPct.label}</label>
+                          <span className="control-val">
+                            {bladderParams.stoneUtiLoadPct.toFixed(0)} {t.bladderControls.stoneUtiLoadPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(bladderParams.stoneUtiLoadPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={bladderParams.stoneUtiLoadPct}
+                          onChange={(e) => onChangeBladder({ ...bladderParams, stoneUtiLoadPct: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${bladderOut.urineOsmolalityMosm >= 800 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.bladderControls.metrics.urineOsmolalityMosm}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.urineOsmolalityMosm}</span>
+                          <span className="telemetry-unit">mOsm</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${bladderOut.oxalateSupersatIndex >= 1.05 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.bladderControls.metrics.oxalateSupersatIndex}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.oxalateSupersatIndex}</span>
+                          <span className="telemetry-unit">RS</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${bladderOut.utiRiskPct >= 56 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.bladderControls.metrics.utiRiskPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.utiRiskPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'bladder' && clampedStep === 2 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${bladderOut.stateId === 'normal_voiding' ? 'active' : ''}`}
+                          onClick={() => onChangeBladder({ ...normalBladderPreset })}
+                        >
+                          {t.bladderFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${bladderOut.stateId === 'acute_cystitis_spasm' ? 'active' : ''}`}
+                          onClick={() => onChangeBladder({ ...holdingUtiBladderPreset })}
+                        >
+                          {t.bladderFlow.quickButtons.holding_uti}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.bladderControls.holdingHours.label}</label>
+                          <span className="control-val">
+                            {bladderParams.holdingHours.toFixed(1)} {t.bladderControls.holdingHours.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(bladderParams.holdingHours, 1.0, 8.5)}
+                          type="range"
+                          min={1.0}
+                          max={8.5}
+                          step={0.1}
+                          value={bladderParams.holdingHours}
+                          onChange={(e) => onChangeBladder({ ...bladderParams, holdingHours: Number(e.target.value) })}
+                        />
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.bladderControls.stoneUtiLoadPct.label}</label>
+                          <span className="control-val">
+                            {bladderParams.stoneUtiLoadPct.toFixed(0)} {t.bladderControls.stoneUtiLoadPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(bladderParams.stoneUtiLoadPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={bladderParams.stoneUtiLoadPct}
+                          onChange={(e) => onChangeBladder({ ...bladderParams, stoneUtiLoadPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.bladderControls.stoneUtiLoadPct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${bladderOut.utiRiskPct >= 56 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.bladderControls.metrics.utiRiskPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.utiRiskPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${bladderOut.residualUrineMl >= 45 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{lang === 'zh' ? '残余尿' : 'Residual'}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.residualUrineMl}</span>
+                          <span className="telemetry-unit">mL</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${bladderOut.intravesicalPressureCmH2O >= 28 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.bladderControls.metrics.intravesicalPressureCmH2O}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.intravesicalPressureCmH2O}</span>
+                          <span className="telemetry-unit">cmH₂O</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {organ === 'bladder' && clampedStep === 3 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${bladderOut.stateId === 'normal_voiding' ? 'active' : ''}`}
+                          onClick={() => onChangeBladder({ ...normalBladderPreset })}
+                        >
+                          {t.bladderFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${bladderOut.stateId === 'stone_obstruction_pyelo' ? 'active' : ''}`}
+                          onClick={() => onChangeBladder({ ...stoneObstructionBladderPreset })}
+                        >
+                          {t.bladderFlow.quickButtons.stone_obstruction}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.bladderControls.stoneUtiLoadPct.label}</label>
+                          <span className="control-val">
+                            {bladderParams.stoneUtiLoadPct.toFixed(0)} {t.bladderControls.stoneUtiLoadPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(bladderParams.stoneUtiLoadPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={bladderParams.stoneUtiLoadPct}
+                          onChange={(e) => onChangeBladder({ ...bladderParams, stoneUtiLoadPct: Number(e.target.value) })}
+                        />
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.bladderControls.dailyWaterL.label}</label>
+                          <span className="control-val">
+                            {bladderParams.dailyWaterL.toFixed(2)} {t.bladderControls.dailyWaterL.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(bladderParams.dailyWaterL, 0.5, 3.5)}
+                          type="range"
+                          min={0.5}
+                          max={3.5}
+                          step={0.05}
+                          value={bladderParams.dailyWaterL}
+                          onChange={(e) => onChangeBladder({ ...bladderParams, dailyWaterL: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${bladderOut.intravesicalPressureCmH2O >= 28 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.bladderControls.metrics.intravesicalPressureCmH2O}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.intravesicalPressureCmH2O}</span>
+                          <span className="telemetry-unit">cmH₂O</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${bladderOut.oxalateSupersatIndex >= 1.65 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.bladderControls.metrics.oxalateSupersatIndex}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.oxalateSupersatIndex}</span>
+                          <span className="telemetry-unit">RS</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${bladderOut.residualUrineMl >= 60 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{lang === 'zh' ? '残余尿' : 'Residual'}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{bladderOut.residualUrineMl}</span>
+                          <span className="telemetry-unit">mL</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {/* ===================== BONE: STEPS 01–04 ===================== */}
+              {organ === 'bone' && clampedStep === 0 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${boneOut.stateId === 'robust_remodeling' ? 'active' : ''}`}
+                          onClick={() => onChangeBone({ ...normalBonePreset })}
+                        >
+                          {t.boneFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${boneParams.mechanicalLoadPct <= 35 ? 'active' : ''}`}
+                          onClick={() => onChangeBone({ ...sedentaryBonePreset })}
+                        >
+                          {t.boneFlow.quickButtons.sedentary_low_vitd}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.boneControls.mechanicalLoadPct.label}</label>
+                          <span className="control-val">
+                            {boneParams.mechanicalLoadPct.toFixed(0)} {t.boneControls.mechanicalLoadPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(boneParams.mechanicalLoadPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={boneParams.mechanicalLoadPct}
+                          onChange={(e) => onChangeBone({ ...boneParams, mechanicalLoadPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.boneControls.mechanicalLoadPct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${boneOut.osteoblastRate < 75 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{lang === 'zh' ? '成骨速率' : 'Osteoblast'}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{boneOut.osteoblastRate}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${boneOut.bmdTScore < -1.0 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.boneControls.metrics.bmdTScore}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">
+                            {boneOut.bmdTScore > 0 ? `+${boneOut.bmdTScore}` : boneOut.bmdTScore}
+                          </span>
+                          <span className="telemetry-unit">SD</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${boneOut.compressiveStrengthPct < 65 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.boneControls.metrics.compressiveStrengthPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{boneOut.compressiveStrengthPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'bone' && clampedStep === 1 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${boneParams.calciumVitDSupplyPct >= 75 ? 'active' : ''}`}
+                          onClick={() => onChangeBone({ ...normalBonePreset })}
+                        >
+                          {t.boneFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${boneParams.calciumVitDSupplyPct <= 55 ? 'active' : ''}`}
+                          onClick={() => onChangeBone({ ...sedentaryBonePreset })}
+                        >
+                          {t.boneFlow.quickButtons.sedentary_low_vitd}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.boneControls.calciumVitDSupplyPct.label}</label>
+                          <span className="control-val">
+                            {boneParams.calciumVitDSupplyPct.toFixed(0)} {t.boneControls.calciumVitDSupplyPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(boneParams.calciumVitDSupplyPct, 15, 100)}
+                          type="range"
+                          min={15}
+                          max={100}
+                          step={1}
+                          value={boneParams.calciumVitDSupplyPct}
+                          onChange={(e) => onChangeBone({ ...boneParams, calciumVitDSupplyPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.boneControls.calciumVitDSupplyPct.hint}</p>
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.boneControls.mechanicalLoadPct.label}</label>
+                          <span className="control-val">
+                            {boneParams.mechanicalLoadPct.toFixed(0)} {t.boneControls.mechanicalLoadPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(boneParams.mechanicalLoadPct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={boneParams.mechanicalLoadPct}
+                          onChange={(e) => onChangeBone({ ...boneParams, mechanicalLoadPct: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${boneOut.osteoclastRate >= 115 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{lang === 'zh' ? '破骨速率' : 'Osteoclast'}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{boneOut.osteoclastRate}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${boneOut.netRemodelingBalance < -20 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{lang === 'zh' ? '净重塑平衡' : 'Net Balance'}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">
+                            {boneOut.netRemodelingBalance > 0 ? `+${boneOut.netRemodelingBalance}` : boneOut.netRemodelingBalance}
+                          </span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${boneOut.bmdTScore < -1.0 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.boneControls.metrics.bmdTScore}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">
+                            {boneOut.bmdTScore > 0 ? `+${boneOut.bmdTScore}` : boneOut.bmdTScore}
+                          </span>
+                          <span className="telemetry-unit">SD</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'bone' && clampedStep === 2 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${boneOut.stateId === 'robust_remodeling' ? 'active' : ''}`}
+                          onClick={() => onChangeBone({ ...normalBonePreset })}
+                        >
+                          {t.boneFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${boneOut.stateId === 'osteoporosis_thinning' ? 'active' : ''}`}
+                          onClick={() => onChangeBone({ ...osteoBonePreset })}
+                        >
+                          {t.boneFlow.quickButtons.postmenopausal_osteoporosis}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.boneControls.remodelingImbalancePct.label}</label>
+                          <span className="control-val">
+                            {boneParams.remodelingImbalancePct.toFixed(0)} {t.boneControls.remodelingImbalancePct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(boneParams.remodelingImbalancePct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={boneParams.remodelingImbalancePct}
+                          onChange={(e) => onChangeBone({ ...boneParams, remodelingImbalancePct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.boneControls.remodelingImbalancePct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${boneOut.trabecularPorosityPct >= 75 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.boneControls.metrics.trabecularPorosityPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{boneOut.trabecularPorosityPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${boneOut.bmdTScore <= -2.5 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.boneControls.metrics.bmdTScore}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">
+                            {boneOut.bmdTScore > 0 ? `+${boneOut.bmdTScore}` : boneOut.bmdTScore}
+                          </span>
+                          <span className="telemetry-unit">SD</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${boneOut.compressiveStrengthPct <= 50 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.boneControls.metrics.compressiveStrengthPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{boneOut.compressiveStrengthPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {organ === 'bone' && clampedStep === 3 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${boneOut.stateId === 'osteoporosis_thinning' ? 'active' : ''}`}
+                          onClick={() => onChangeBone({ ...osteoBonePreset })}
+                        >
+                          {t.boneFlow.quickButtons.postmenopausal_osteoporosis}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${boneOut.stateId === 'fragility_fracture_risk' ? 'active' : ''}`}
+                          onClick={() => onChangeBone({ ...severeBonePreset })}
+                        >
+                          {t.boneFlow.quickButtons.severe_fragility}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.boneControls.remodelingImbalancePct.label}</label>
+                          <span className="control-val">
+                            {boneParams.remodelingImbalancePct.toFixed(0)} {t.boneControls.remodelingImbalancePct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(boneParams.remodelingImbalancePct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={boneParams.remodelingImbalancePct}
+                          onChange={(e) => onChangeBone({ ...boneParams, remodelingImbalancePct: Number(e.target.value) })}
+                        />
+                      </div>
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.boneControls.calciumVitDSupplyPct.label}</label>
+                          <span className="control-val">
+                            {boneParams.calciumVitDSupplyPct.toFixed(0)} {t.boneControls.calciumVitDSupplyPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(boneParams.calciumVitDSupplyPct, 15, 100)}
+                          type="range"
+                          min={15}
+                          max={100}
+                          step={1}
+                          value={boneParams.calciumVitDSupplyPct}
+                          onChange={(e) => onChangeBone({ ...boneParams, calciumVitDSupplyPct: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${boneOut.compressiveStrengthPct <= 50 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.boneControls.metrics.compressiveStrengthPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{boneOut.compressiveStrengthPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${boneOut.trabecularPorosityPct >= 78 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.boneControls.metrics.trabecularPorosityPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{boneOut.trabecularPorosityPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${boneOut.fractureRiskPct >= 20 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.boneControls.metrics.fractureRiskPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{boneOut.fractureRiskPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {/* ===================== MUSCLE: STEPS 01–04 ===================== */}
+              {organ === 'muscle' && clampedStep === 0 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${muscleOut.stateId === 'adaptive_remodeling' ? 'active' : ''}`}
+                          onClick={() => onChangeMuscle({ ...normalMusclePreset })}
+                        >
+                          {t.muscleFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${muscleOut.stateId === 'doms_microtear' ? 'active' : ''}`}
+                          onClick={() => onChangeMuscle({ ...domsMusclePreset })}
+                        >
+                          {t.muscleFlow.quickButtons.heavy_doms}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.muscleControls.eccentricLoadPct.label}</label>
+                          <span className="control-val">
+                            {muscleParams.eccentricLoadPct.toFixed(0)} {t.muscleControls.eccentricLoadPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(muscleParams.eccentricLoadPct, 10, 100)}
+                          type="range"
+                          min={10}
+                          max={100}
+                          step={1}
+                          value={muscleParams.eccentricLoadPct}
+                          onChange={(e) => onChangeMuscle({ ...muscleParams, eccentricLoadPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.muscleControls.eccentricLoadPct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${muscleOut.zLineMicrotearPct >= 45 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.zLineMicrotearPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.zLineMicrotearPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${muscleOut.supercompScore < 50 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.supercompScore}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.supercompScore}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${muscleOut.recoveryDays >= 5.5 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.recoveryDays}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.recoveryDays}</span>
+                          <span className="telemetry-unit">{lang === 'zh' ? '天' : 'd'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'muscle' && clampedStep === 1 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${muscleParams.eccentricLoadPct <= 55 ? 'active' : ''}`}
+                          onClick={() => onChangeMuscle({ ...normalMusclePreset })}
+                        >
+                          {t.muscleFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${muscleParams.eccentricLoadPct >= 75 ? 'active' : ''}`}
+                          onClick={() => onChangeMuscle({ ...domsMusclePreset })}
+                        >
+                          {t.muscleFlow.quickButtons.heavy_doms}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.muscleControls.eccentricLoadPct.label}</label>
+                          <span className="control-val">
+                            {muscleParams.eccentricLoadPct.toFixed(0)} {t.muscleControls.eccentricLoadPct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(muscleParams.eccentricLoadPct, 10, 100)}
+                          type="range"
+                          min={10}
+                          max={100}
+                          step={1}
+                          value={muscleParams.eccentricLoadPct}
+                          onChange={(e) => onChangeMuscle({ ...muscleParams, eccentricLoadPct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.muscleControls.eccentricLoadPct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${muscleOut.zLineMicrotearPct >= 45 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.zLineMicrotearPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.zLineMicrotearPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${muscleOut.edemaIndexPct >= 50 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.edemaIndexPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.edemaIndexPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${muscleOut.recoveryDays >= 5.5 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.recoveryDays}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.recoveryDays}</span>
+                          <span className="telemetry-unit">{lang === 'zh' ? '天' : 'd'}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
+              {organ === 'muscle' && clampedStep === 2 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${muscleParams.hydrationElectrolytePct >= 75 ? 'active' : ''}`}
+                          onClick={() => onChangeMuscle({ ...normalMusclePreset })}
+                        >
+                          {t.muscleFlow.quickButtons.normal}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${muscleOut.stateId === 'neurogenic_cramp' ? 'active' : ''}`}
+                          onClick={() => onChangeMuscle({ ...crampMusclePreset })}
+                        >
+                          {t.muscleFlow.quickButtons.night_exercise_cramp}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.muscleControls.hydrationElectrolytePct.label}</label>
+                          <span className="control-val">
+                            {muscleParams.hydrationElectrolytePct.toFixed(0)} {t.muscleControls.hydrationElectrolytePct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(muscleParams.hydrationElectrolytePct, 20, 100)}
+                          type="range"
+                          min={20}
+                          max={100}
+                          step={1}
+                          value={muscleParams.hydrationElectrolytePct}
+                          onChange={(e) => onChangeMuscle({ ...muscleParams, hydrationElectrolytePct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.muscleControls.hydrationElectrolytePct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${muscleOut.crampRiskPct >= 62 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.crampRiskPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.crampRiskPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${muscleOut.zLineMicrotearPct >= 45 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.zLineMicrotearPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.zLineMicrotearPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${muscleOut.supercompScore < 50 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.supercompScore}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.supercompScore}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {organ === 'muscle' && clampedStep === 3 && (
+                <>
+                  <div className="step-cause-box">
+                    <div className="step-sub-head">
+                      <span className="step-sub-tag">{t.alveolusFlow.causeTag}</span>
+                      <div className="step-mini-compare">
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${muscleParams.acuteCareMistakePct <= 20 ? 'active' : ''}`}
+                          onClick={() => onChangeMuscle({ ...muscleParams, acuteCareMistakePct: 0 })}
+                        >
+                          {lang === 'zh' ? 'PEACE & LOVE 0%' : 'PEACE & LOVE 0%'}
+                        </button>
+                        <button
+                          type="button"
+                          className={`guided-compare-btn ${muscleOut.stateId === 'acute_sprain_hematoma' ? 'active' : ''}`}
+                          onClick={() => onChangeMuscle({ ...sprainMusclePreset })}
+                        >
+                          {t.muscleFlow.quickButtons.sprain_wrong_massage}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-list">
+                      <div className="control-item">
+                        <div className="control-top">
+                          <label className="control-label">{t.muscleControls.acuteCareMistakePct.label}</label>
+                          <span className="control-val">
+                            {muscleParams.acuteCareMistakePct.toFixed(0)} {t.muscleControls.acuteCareMistakePct.unit}
+                          </span>
+                        </div>
+                        <input
+                          className="atlas-range"
+                          style={rangeFillStyle(muscleParams.acuteCareMistakePct, 0, 100)}
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={muscleParams.acuteCareMistakePct}
+                          onChange={(e) => onChangeMuscle({ ...muscleParams, acuteCareMistakePct: Number(e.target.value) })}
+                        />
+                        <p className="control-hint">{t.muscleControls.acuteCareMistakePct.hint}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="step-evidence-box">
+                    <span className="step-sub-tag">{t.alveolusFlow.evidenceTag}</span>
+                    <div className="mini-telemetry-grid">
+                      <div className={`telemetry-cell ${muscleOut.edemaIndexPct >= 66 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.edemaIndexPct}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.edemaIndexPct}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${muscleOut.recoveryDays >= 6.5 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.recoveryDays}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.recoveryDays}</span>
+                          <span className="telemetry-unit">{lang === 'zh' ? '天' : 'd'}</span>
+                        </div>
+                      </div>
+                      <div className={`telemetry-cell ${muscleOut.supercompScore < 45 ? 'alert' : ''}`}>
+                        <span className="telemetry-label">{t.muscleControls.metrics.supercompScore}</span>
+                        <div className="telemetry-val-row">
+                          <span className="telemetry-num">{muscleOut.supercompScore}</span>
+                          <span className="telemetry-unit">%</span>
+                        </div>
+                      </div>
+                    </div>
+                    <PhysiologyChart {...chartProps} />
+                  </div>
+                </>
+              )}
+
               {/* ===================== PELVIS MALE: STEPS 01–04 ===================== */}
               {organ === 'pelvis_male' && clampedStep === 0 && (
                 <>
@@ -7990,6 +10251,71 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 </>
               )}
 
+              {/* Live Imbalance Symptom & Lab-Signal Card whenever parameters leave homeostasis */}
+              {severity !== 'normal' && (
+                <div className={`imbalance-symptom-card severity-${severity}`} role="status">
+                  <div className="imbalance-symptom-head">
+                    <span className={`imbalance-severity-pill ${severity}`}>
+                      ● {clinicalCopy.badge}
+                    </span>
+                    <button
+                      type="button"
+                      className="mini-link-btn"
+                      onClick={() => selectStep(4)}
+                      style={{ fontSize: 11 }}
+                    >
+                      {lang === 'zh' ? '完整果与策与红旗 →' : 'Full Outcome & Red Flags →'}
+                    </button>
+                  </div>
+
+                  <div className="imbalance-symptom-title">{clinicalCopy.title}</div>
+
+                  {clinicalCopy.symptoms.length > 0 && (
+                    <div className="imbalance-symptom-body">
+                      <div className="imbalance-sub-label">
+                        <Stethoscope size={11.5} />
+                        <span>
+                          {lang === 'zh'
+                            ? '当前失衡 / 指标异常时的典型病症表现'
+                            : 'Typical Manifestations in This Imbalance State'}
+                        </span>
+                      </div>
+                      <ul className="imbalance-symptom-list">
+                        {clinicalCopy.symptoms.slice(0, 3).map((sym, idx) => (
+                          <li key={idx}>{sym}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {relatedLabIndicators.length > 0 && (
+                    <div className="imbalance-lab-row">
+                      <span className="imbalance-lab-label">
+                        <FlaskConical size={11} />
+                        <span>{lang === 'zh' ? '牵动体检指标：' : 'Linked Lab Markers:'}</span>
+                      </span>
+                      <div className="imbalance-lab-chips">
+                        {relatedLabIndicators.map((lab) => (
+                          <button
+                            key={lab.id}
+                            type="button"
+                            className="organ-lab-chip"
+                            onClick={() => onOpenLabIndicator?.(lab.id)}
+                            title={
+                              lang === 'zh'
+                                ? `查看 ${lab.nameZh} 偏高/偏低机制与参考区间`
+                                : `Inspect ${lab.nameEn} high/low mechanics`
+                            }
+                          >
+                            {lab.shortCode}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Everyday Causal Action Takeaway */}
               {currentStep.takeaway && (
                 <div className="guided-takeaway">
@@ -8404,6 +10730,132 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                         onClick={() => onChangePancreas({ ...p.params })}
                       >
                         {t.pancreasControls.presets[p.id]}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {organ === 'knee' && (
+                <div className="preset-row">
+                  {KNEE_PRESETS.map((p) => {
+                    const active =
+                      isApprox(p.params.jointLoadIndex, kneeParams.jointLoadIndex) &&
+                      isApprox(p.params.serumUricAcidUmolL, kneeParams.serumUricAcidUmolL) &&
+                      isApprox(p.params.rehabSupportPct, kneeParams.rehabSupportPct);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`preset-btn ${active ? 'active' : ''}`}
+                        onClick={() => onChangeKnee({ ...p.params })}
+                      >
+                        {t.kneeControls.presets[p.id]}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {organ === 'colon' && (
+                <div className="preset-row">
+                  {COLON_PRESETS.map((p) => {
+                    const active =
+                      isApprox(p.params.dietaryFiberGrams, colonParams.dietaryFiberGrams) &&
+                      isApprox(p.params.transitSpeedPct, colonParams.transitSpeedPct) &&
+                      isApprox(p.params.mucosaRiskLoadPct, colonParams.mucosaRiskLoadPct);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`preset-btn ${active ? 'active' : ''}`}
+                        onClick={() => onChangeColon({ ...p.params })}
+                      >
+                        {t.colonControls.presets[p.id]}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {organ === 'sinus' && (
+                <div className="preset-row">
+                  {SINUS_PRESETS.map((p) => {
+                    const active =
+                      isApprox(p.params.allergenIrritantLoad, sinusParams.allergenIrritantLoad) &&
+                      isApprox(p.params.mucosalDrynessColdPct, sinusParams.mucosalDrynessColdPct) &&
+                      isApprox(p.params.salineIrrigationPct, sinusParams.salineIrrigationPct);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`preset-btn ${active ? 'active' : ''}`}
+                        onClick={() => onChangeSinus({ ...p.params })}
+                      >
+                        {t.sinusControls.presets[p.id]}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {organ === 'bladder' && (
+                <div className="preset-row">
+                  {BLADDER_PRESETS.map((p) => {
+                    const active =
+                      isApprox(p.params.dailyWaterL, bladderParams.dailyWaterL) &&
+                      isApprox(p.params.holdingHours, bladderParams.holdingHours) &&
+                      isApprox(p.params.stoneUtiLoadPct, bladderParams.stoneUtiLoadPct);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`preset-btn ${active ? 'active' : ''}`}
+                        onClick={() => onChangeBladder({ ...p.params })}
+                      >
+                        {t.bladderControls.presets[p.id]}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {organ === 'bone' && (
+                <div className="preset-row">
+                  {BONE_PRESETS.map((p) => {
+                    const active =
+                      isApprox(p.params.mechanicalLoadPct, boneParams.mechanicalLoadPct) &&
+                      isApprox(p.params.calciumVitDSupplyPct, boneParams.calciumVitDSupplyPct) &&
+                      isApprox(p.params.remodelingImbalancePct, boneParams.remodelingImbalancePct);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`preset-btn ${active ? 'active' : ''}`}
+                        onClick={() => onChangeBone({ ...p.params })}
+                      >
+                        {t.boneControls.presets[p.id]}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {organ === 'muscle' && (
+                <div className="preset-row">
+                  {MUSCLE_PRESETS.map((p) => {
+                    const active =
+                      isApprox(p.params.eccentricLoadPct, muscleParams.eccentricLoadPct) &&
+                      isApprox(p.params.hydrationElectrolytePct, muscleParams.hydrationElectrolytePct) &&
+                      isApprox(p.params.acuteCareMistakePct, muscleParams.acuteCareMistakePct);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`preset-btn ${active ? 'active' : ''}`}
+                        onClick={() => onChangeMuscle({ ...p.params })}
+                      >
+                        {t.muscleControls.presets[p.id]}
                       </button>
                     );
                   })}
@@ -9137,6 +11589,208 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 </div>
               )}
 
+              {organ === 'knee' && (
+                <div className="telemetry-strip">
+                  <div className={`telemetry-cell ${kneeOut.contactStressMPa >= 3.6 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.kneeControls.metrics.contactStress}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{kneeOut.contactStressMPa}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>MPa</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${kneeOut.cartilageThicknessMm <= 2.75 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.kneeControls.metrics.cartilage}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{kneeOut.cartilageThicknessMm}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>mm</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${kneeOut.urateSaturationPct >= 100 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.kneeControls.metrics.urateSat}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{kneeOut.urateSaturationPct}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>%</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${kneeOut.synovialEffusionMl >= 20 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.kneeControls.metrics.effusion}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{kneeOut.synovialEffusionMl}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>mL</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {organ === 'colon' && (
+                <div className="telemetry-strip">
+                  <div className={`telemetry-cell ${colonOut.waterReabsorbedMl > 1455 || colonOut.waterReabsorbedMl < 980 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.colonControls.metrics.waterReabsorbed}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{colonOut.waterReabsorbedMl}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>mL/d</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${colonOut.bristolScale <= 2.3 || colonOut.bristolScale >= 5.8 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.colonControls.metrics.bristolScale}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{colonOut.bristolScale}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>{lang === 'zh' ? '型' : 'Type'}</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${colonOut.butyrateScfaMm < 10.5 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.colonControls.metrics.butyrateScfa}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{colonOut.butyrateScfaMm}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>mM</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${colonOut.polypRiskScore >= 55 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.colonControls.metrics.polypRisk}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{colonOut.polypRiskScore}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>/100</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {organ === 'sinus' && (
+                <div className="telemetry-strip">
+                  <div className={`telemetry-cell ${sinusOut.ostiumPatencyPct < 30 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.sinusControls.metrics.ostiumPatency}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{sinusOut.ostiumPatencyPct}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>%</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${sinusOut.nasalResistanceKpa >= 0.7 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.sinusControls.metrics.nasalResistance}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{sinusOut.nasalResistanceKpa}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>kPa/L/s</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${sinusOut.ciliaryBeatHz < 6.2 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.sinusControls.metrics.ciliaryBeat}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{sinusOut.ciliaryBeatHz}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>Hz</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${sinusOut.sinusPressureMmHg >= 6 || sinusOut.sinusPressureMmHg <= -6 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.sinusControls.metrics.sinusPressure}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">
+                        {sinusOut.sinusPressureMmHg > 0 ? `+${sinusOut.sinusPressureMmHg}` : sinusOut.sinusPressureMmHg}
+                      </span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>mmHg</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {organ === 'bladder' && (
+                <div className="telemetry-strip">
+                  <div className={`telemetry-cell ${bladderOut.urineOsmolalityMosm >= 800 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.bladderControls.metrics.urineOsmolalityMosm}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{bladderOut.urineOsmolalityMosm}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>mOsm</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${bladderOut.intravesicalPressureCmH2O >= 28 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.bladderControls.metrics.intravesicalPressureCmH2O}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{bladderOut.intravesicalPressureCmH2O}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>cmH₂O</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${bladderOut.oxalateSupersatIndex >= 1.05 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.bladderControls.metrics.oxalateSupersatIndex}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{bladderOut.oxalateSupersatIndex}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>RS</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${bladderOut.utiRiskPct >= 56 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.bladderControls.metrics.utiRiskPct}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{bladderOut.utiRiskPct}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>%</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {organ === 'bone' && (
+                <div className="telemetry-strip">
+                  <div className={`telemetry-cell ${boneOut.bmdTScore < -1.0 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.boneControls.metrics.bmdTScore}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">
+                        {boneOut.bmdTScore > 0 ? `+${boneOut.bmdTScore}` : boneOut.bmdTScore}
+                      </span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>SD</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${boneOut.compressiveStrengthPct <= 55 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.boneControls.metrics.compressiveStrengthPct}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{boneOut.compressiveStrengthPct}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>%</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${boneOut.trabecularPorosityPct >= 76 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.boneControls.metrics.trabecularPorosityPct}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{boneOut.trabecularPorosityPct}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>%</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${boneOut.fractureRiskPct >= 20 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.boneControls.metrics.fractureRiskPct}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{boneOut.fractureRiskPct}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>%</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {organ === 'muscle' && (
+                <div className="telemetry-strip">
+                  <div className={`telemetry-cell ${muscleOut.zLineMicrotearPct >= 45 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.muscleControls.metrics.zLineMicrotearPct}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{muscleOut.zLineMicrotearPct}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>%</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${muscleOut.edemaIndexPct >= 66 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.muscleControls.metrics.edemaIndexPct}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{muscleOut.edemaIndexPct}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>%</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${muscleOut.crampRiskPct >= 62 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.muscleControls.metrics.crampRiskPct}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{muscleOut.crampRiskPct}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>%</span>
+                    </div>
+                  </div>
+                  <div className={`telemetry-cell ${muscleOut.recoveryDays >= 6.0 ? 'alert' : ''}`}>
+                    <span className="telemetry-label">{t.muscleControls.metrics.recoveryDays}</span>
+                    <div className="telemetry-val-row">
+                      <span className="telemetry-num">{muscleOut.recoveryDays}</span>
+                      <span className="telemetry-unit" style={{ fontSize: '0.62rem' }}>{lang === 'zh' ? '天' : 'd'}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {organ === 'pelvis_male' && (
                 <div className="telemetry-strip">
                   <div className={`telemetry-cell ${pelvisMaleOut.arterialFlowPct <= 50 ? 'alert' : ''}`}>
@@ -9236,6 +11890,30 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     <li key={i}>{item}</li>
                   ))}
                 </ul>
+                {relatedLabIndicators.length > 0 && (
+                  <div className="imbalance-lab-row" style={{ marginTop: 8, paddingTop: 8 }}>
+                    <span className="imbalance-lab-label">
+                      <FlaskConical size={11} />
+                      <span>
+                        {lang === 'zh'
+                          ? '本器官关联体检指标（点击查偏高/偏低）：'
+                          : 'Linked Lab Markers (click to inspect High/Low):'}
+                      </span>
+                    </span>
+                    <div className="imbalance-lab-chips">
+                      {relatedLabIndicators.map((lab) => (
+                        <button
+                          key={lab.id}
+                          type="button"
+                          className="organ-lab-chip"
+                          onClick={() => onOpenLabIndicator?.(lab.id)}
+                        >
+                          {lab.shortCode} · {lang === 'zh' ? lab.nameZh : lab.nameEn}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {organ === 'tumor' && (

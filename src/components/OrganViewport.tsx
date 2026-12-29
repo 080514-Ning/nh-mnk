@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { Pause, Play, RotateCcw, Tag } from 'lucide-react';
+import { Compass, Pause, Play, RotateCcw, Tag, X } from 'lucide-react';
 import type { AirwayOutput, AirwayParams } from '../engines/airway';
 import type { AlveolusOutput, AlveolusParams } from '../engines/alveolus';
 import type { BrainOutput, BrainParams } from '../engines/brain';
@@ -24,7 +24,14 @@ import type { PancreasOutput, PancreasParams } from '../engines/pancreas';
 import type { TumorOutput, TumorParams } from '../engines/tumor';
 import type { PelvisMaleOutput, PelvisMaleParams } from '../engines/pelvisMale';
 import type { PelvisFemaleOutput, PelvisFemaleParams } from '../engines/pelvisFemale';
-import type { OrganId, TranslationBundle } from '../i18n/translations';
+import type { KneeOutput, KneeParams } from '../engines/knee';
+import type { ColonOutput, ColonParams } from '../engines/colon';
+import type { SinusOutput, SinusParams } from '../engines/sinus';
+import type { BladderOutput, BladderParams } from '../engines/bladder';
+import type { BoneOutput, BoneParams } from '../engines/bone';
+import type { MuscleOutput, MuscleParams } from '../engines/muscle';
+import type { Lang, OrganId, TranslationBundle } from '../i18n/translations';
+import type { PresetJumpOrigin } from './PracticalFinderModal';
 
 export type AlveolusFocusParam =
   | 'ventilation'
@@ -34,10 +41,14 @@ export type AlveolusFocusParam =
 
 interface OrganViewportProps {
   t: TranslationBundle;
+  lang: Lang;
   organ: OrganId;
   theme: 'light' | 'dark';
   modelVersion: number;
   guidedStep: number;
+  presetOriginBanner?: PresetJumpOrigin | null;
+  onDismissPresetBanner?: () => void;
+  onResetFromBanner?: () => void;
   alveolusParams: AlveolusParams;
   alveolusOut: AlveolusOutput;
   alveolusFocusParam?: AlveolusFocusParam | null;
@@ -80,6 +91,18 @@ interface OrganViewportProps {
   pelvisMaleOut: PelvisMaleOutput;
   pelvisFemaleParams: PelvisFemaleParams;
   pelvisFemaleOut: PelvisFemaleOutput;
+  kneeParams: KneeParams;
+  kneeOut: KneeOutput;
+  colonParams: ColonParams;
+  colonOut: ColonOutput;
+  sinusParams: SinusParams;
+  sinusOut: SinusOutput;
+  bladderParams: BladderParams;
+  bladderOut: BladderOutput;
+  boneParams: BoneParams;
+  boneOut: BoneOutput;
+  muscleParams: MuscleParams;
+  muscleOut: MuscleOutput;
 }
 
 interface ProjectedCallout {
@@ -254,6 +277,73 @@ const PANCREAS_ANCHORS: Record<string, [number, number, number]> = {
   vater: [-0.84, -0.26, 0.38],
   bile: [-0.68, 0.94, -0.22],
   duodenum: [-1.26, -0.52, 0.24],
+};
+
+// Knee Joint anchors (aligned to blender/build_knee.py exact mesh coordinates, spaced for zero callout overlap)
+const KNEE_ANCHORS: Record<string, [number, number, number]> = {
+  cartilage: [0.06, 0.56, 0.30],
+  meniscus: [0.22, -0.34, 0.30],
+  cruciate: [-0.36, 0.06, 0.24],
+  synovium: [0.92, 0.28, 0.18],
+  urateTophi: [0.82, -0.02, 0.30],
+  patellaRef: [-1.08, 0.54, 0.24],
+};
+
+// Colon anchors (aligned to blender/build_colon.py exact mesh coordinates, spaced for zero callout overlap)
+const COLON_ANCHORS: Record<string, [number, number, number]> = {
+  haustra: [-1.04, -0.82, 0.04],
+  mucosa: [0.16, 0.34, 0.20],
+  vessels: [-0.08, -0.18, -0.20],
+  mucus: [-0.86, 0.68, 0.22],
+  bolus: [0.02, -1.04, 0.02],
+  polyp: [1.08, -0.06, 0.05],
+  crypt: [0.98, 1.06, 0.36],
+};
+
+// Sinus & Nasal Cavity anchors (aligned to blender/build_sinus.py exact mesh coordinates, spaced for zero callout overlap)
+const SINUS_ANCHORS: Record<string, [number, number, number]> = {
+  frontal: [0.28, 0.90, 0.14],
+  ethmoid: [-0.45, 0.44, 0.14],
+  maxillary: [-1.18, -0.42, 0.18],
+  omc: [-0.72, 0.06, 0.16],
+  turbinates: [0.68, -0.02, 0.22],
+  kiesselbach: [-0.36, -0.68, 0.18],
+  eustachian: [0.76, -0.68, -0.20],
+  ciliaInset: [1.62, 0.90, 0.28],
+};
+
+// Urinary Bladder anchors (aligned to blender/build_bladder.py exact mesh coordinates)
+const BLADDER_ANCHORS: Record<string, [number, number, number]> = {
+  detrusorRugae: [0.0, 0.54, -0.5],
+  ureteralOrificeRight: [-0.36, -0.02, -0.56],
+  ureteralOrificeLeft: [0.36, -0.02, -0.56],
+  trigonePlate: [0.0, -0.26, -0.54],
+  urineMeniscus: [0.0, -0.22, -0.06],
+  oxalateCrystals: [-0.22, -0.48, -0.14],
+  bladderNeckCalculus: [0.0, -0.55, -0.04],
+  internalSphincter: [0.0, -0.84, 0.02],
+  externalSphincter: [0.0, -1.1, 0.02],
+};
+
+// Bone Remodeling & Proximal Femur anchors (aligned to blender/build_bone.py exact mesh coordinates)
+const BONE_ANCHORS: Record<string, [number, number, number]> = {
+  femoralHeadArc: [0.68, 0.88, 0.02],
+  trabecularCore: [0.14, 0.48, 0.02],
+  corticalCalcar: [0.04, 0.06, 0.04],
+  osteoclastSite: [0.16, 0.38, 0.0],
+  osteoblastRim: [0.34, 0.62, 0.0],
+  marrowSinusoids: [-0.24, -0.74, 0.0],
+};
+
+// Skeletal Muscle Microtear, NMJ Cramp & Acute Edema anchors (aligned to blender/build_muscle.py)
+const MUSCLE_ANCHORS: Record<string, [number, number, number]> = {
+  tendonAttachment: [-1.14, 0.0, 0.14],
+  fascicleBelly: [-0.24, 0.06, 0.34],
+  myofibrilCore: [0.84, 0.08, 0.26],
+  zLineMicrotear: [1.10, -0.11, 0.29],
+  edemaZone: [0.48, -0.26, 0.26],
+  motorNerveNmj: [0.72, 0.28, 0.24],
+  capillaryArcade: [-0.08, -0.32, 0.34],
 };
 
 // Tumor Microenvironment anchors (aligned to blender/build_tumor.py exact mesh coordinates)
@@ -552,6 +642,48 @@ const ORGAN_GUIDED_SHOTS: Record<
     // Step 05: Holistic overview
     { pos: [0.12, 0.05, 7.65], target: [0.06, -0.08, 0.0] },
   ],
+  knee: [
+    { pos: [0.14, 0.12, 5.45], target: [-0.06, 0.04, 0.08] },
+    { pos: [0.92, 0.06, 3.65], target: [0.26, -0.04, 0.14] },
+    { pos: [1.08, 0.28, 3.45], target: [0.46, 0.12, 0.20] },
+    { pos: [-0.52, 0.26, 4.35], target: [-0.04, 0.08, 0.12] },
+    { pos: [0.04, 0.08, 6.25], target: [-0.08, 0.02, 0.06] },
+  ],
+  colon: [
+    { pos: [-0.42, 0.10, 4.95], target: [-0.18, 0.04, 0.08] },
+    { pos: [0.84, 0.88, 2.75], target: [0.72, 0.82, 0.30] },
+    { pos: [-0.10, -0.22, 5.10], target: [0.00, -0.16, 0.08] },
+    { pos: [1.24, -0.02, 2.65], target: [0.98, -0.06, 0.08] },
+    { pos: [0.04, 0.06, 5.85], target: [0.04, 0.04, 0.08] },
+  ],
+  sinus: [
+    { pos: [0.18, -0.06, 4.45], target: [0.04, -0.14, 0.06] },
+    { pos: [1.84, 0.94, 2.45], target: [1.56, 0.88, 0.24] },
+    { pos: [-0.70, 0.04, 3.30], target: [-0.56, -0.06, 0.08] },
+    { pos: [0.34, -0.22, 3.80], target: [0.02, -0.26, -0.06] },
+    { pos: [0.18, 0.14, 6.15], target: [0.16, 0.10, 0.02] },
+  ],
+  bladder: [
+    { pos: [0.0, 0.14, 4.45], target: [0.0, 0.04, -0.12] },
+    { pos: [-0.42, -0.18, 3.75], target: [-0.08, -0.32, -0.14] },
+    { pos: [0.66, -0.16, 3.5], target: [0.04, -0.24, -0.34] },
+    { pos: [0.36, -0.68, 3.1], target: [0.0, -0.74, -0.02] },
+    { pos: [0.14, -0.06, 5.15], target: [0.0, -0.06, -0.08] },
+  ],
+  bone: [
+    { pos: [0.32, 0.42, 4.15], target: [0.18, 0.34, -0.02] },
+    { pos: [-0.36, -0.22, 3.85], target: [-0.1, -0.26, -0.04] },
+    { pos: [0.3, 0.48, 2.75], target: [0.18, 0.48, -0.02] },
+    { pos: [0.54, 0.62, 2.9], target: [0.22, 0.5, -0.02] },
+    { pos: [0.14, 0.06, 4.95], target: [0.06, 0.02, -0.02] },
+  ],
+  muscle: [
+    { pos: [0.04, 0.06, 4.7], target: [0.0, 0.0, 0.08] },
+    { pos: [0.96, 0.06, 2.55], target: [0.96, -0.02, 0.14] },
+    { pos: [0.54, 0.46, 2.65], target: [0.54, 0.22, 0.18] },
+    { pos: [0.48, -0.22, 2.95], target: [0.52, -0.1, 0.16] },
+    { pos: [0.06, 0.1, 4.95], target: [0.0, 0.02, 0.08] },
+  ],
 };
 
 // Focused callout keys per step (Steps 0..3) for subtle visual emphasis
@@ -630,14 +762,60 @@ const STEP_FOCUSED_CALLOUTS: Record<OrganId, string[][]> = {
     ['douglasPouch', 'tube', 'uterus'],
     [],
   ],
+  knee: [
+    ['cartilage', 'meniscus', 'cruciate'],
+    ['meniscus', 'cartilage'],
+    ['urateTophi', 'synovium'],
+    ['synovium', 'patellaRef', 'urateTophi'],
+    [],
+  ],
+  colon: [
+    ['haustra', 'mucosa', 'vessels'],
+    ['crypt', 'mucus'],
+    ['bolus', 'haustra', 'vessels'],
+    ['polyp', 'mucosa'],
+    [],
+  ],
+  sinus: [
+    ['turbinates', 'kiesselbach', 'frontal'],
+    ['ciliaInset', 'ethmoid'],
+    ['omc', 'maxillary', 'frontal'],
+    ['eustachian', 'turbinates', 'omc'],
+    [],
+  ],
+  bladder: [
+    ['detrusorRugae', 'urineMeniscus'],
+    ['oxalateCrystals', 'urineMeniscus'],
+    ['trigonePlate', 'ureteralOrificeRight', 'ureteralOrificeLeft'],
+    ['bladderNeckCalculus', 'internalSphincter', 'externalSphincter'],
+    [],
+  ],
+  bone: [
+    ['femoralHeadArc', 'corticalCalcar'],
+    ['marrowSinusoids', 'trabecularCore'],
+    ['osteoclastSite', 'osteoblastRim'],
+    ['trabecularCore', 'femoralHeadArc'],
+    [],
+  ],
+  muscle: [
+    ['fascicleBelly', 'tendonAttachment', 'myofibrilCore'],
+    ['zLineMicrotear', 'myofibrilCore'],
+    ['motorNerveNmj', 'fascicleBelly'],
+    ['edemaZone', 'capillaryArcade'],
+    [],
+  ],
 };
 
 export const OrganViewport: React.FC<OrganViewportProps> = ({
   t,
+  lang,
   organ,
   theme,
   modelVersion,
   guidedStep,
+  presetOriginBanner,
+  onDismissPresetBanner,
+  onResetFromBanner,
   alveolusParams,
   alveolusOut,
   alveolusFocusParam = null,
@@ -680,12 +858,29 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
   pelvisMaleOut,
   pelvisFemaleParams,
   pelvisFemaleOut,
+  kneeParams,
+  kneeOut,
+  colonParams,
+  colonOut,
+  sinusParams,
+  sinusOut,
+  bladderParams,
+  bladderOut,
+  boneParams,
+  boneOut,
+  muscleParams,
+  muscleOut,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [showLabels, setShowLabels] = useState(true);
   const [paused, setPaused] = useState(false);
   const [callouts, setCallouts] = useState<ProjectedCallout[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Immediately clear previous organ callout pills on organ switch to prevent stale label flash
+  useEffect(() => {
+    setCallouts([]);
+  }, [organ]);
 
   // Keep latest simulation state in a ref so the 60fps animation loop reads it without recreating WebGL
   const stateRef = useRef({
@@ -736,6 +931,18 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
     pelvisMaleOut,
     pelvisFemaleParams,
     pelvisFemaleOut,
+    kneeParams,
+    kneeOut,
+    colonParams,
+    colonOut,
+    sinusParams,
+    sinusOut,
+    bladderParams,
+    bladderOut,
+    boneParams,
+    boneOut,
+    muscleParams,
+    muscleOut,
     calloutLabels: t.organs[organ].calloutLabels,
   });
 
@@ -787,6 +994,18 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
     pelvisMaleOut,
     pelvisFemaleParams,
     pelvisFemaleOut,
+    kneeParams,
+    kneeOut,
+    colonParams,
+    colonOut,
+    sinusParams,
+    sinusOut,
+    bladderParams,
+    bladderOut,
+    boneParams,
+    boneOut,
+    muscleParams,
+    muscleOut,
     calloutLabels: t.organs[organ].calloutLabels,
   };
 
@@ -1498,6 +1717,178 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
     }[] = [];
     let pancreasDuctArrow: CurvedFlowArrow | null = null;
     let pancreasInsulinArrow: CurvedFlowArrow | null = null;
+
+    // --- Knee Joint Synovial Lubrication, Medial Load & Urate Precipitation Paths ---
+    const kneeSynovialCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.56, 0.24, 0.22),
+      new THREE.Vector3(-0.36, -0.02, 0.28),
+      new THREE.Vector3(0.0, -0.06, 0.24),
+      new THREE.Vector3(0.38, -0.02, 0.28),
+      new THREE.Vector3(0.58, 0.24, 0.22),
+      new THREE.Vector3(0.28, 0.56, 0.24),
+      new THREE.Vector3(-0.28, 0.56, 0.24),
+    ], true);
+    const kneeLoadCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.38, 0.86, 0.14),
+      new THREE.Vector3(0.40, 0.38, 0.14),
+      new THREE.Vector3(0.42, -0.05, 0.14),
+      new THREE.Vector3(0.36, -0.44, 0.12),
+      new THREE.Vector3(0.24, -0.96, 0.08),
+    ]);
+    const kneeUrateCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.72, 0.48, 0.16),
+      new THREE.Vector3(0.66, 0.28, 0.24),
+      new THREE.Vector3(0.60, 0.10, 0.28),
+      new THREE.Vector3(0.48, -0.06, 0.32),
+    ]);
+    const kneeSynovialParticles: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; t: number; speed: number; idx: number }[] = [];
+    const kneeLoadParticles: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; t: number; speed: number; idx: number }[] = [];
+    const kneeUrateParticles: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; t: number; speed: number; idx: number }[] = [];
+
+    // --- Colon Luminal Transit, Water Reabsorption & SCFA Butyrate Paths ---
+    const colonTransitCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.08, -0.58, 0.08),
+      new THREE.Vector3(-1.10, 0.02, 0.10),
+      new THREE.Vector3(-0.82, 0.42, 0.14),
+      new THREE.Vector3(-0.22, 0.46, 0.18),
+      new THREE.Vector3(0.38, 0.48, 0.16),
+      new THREE.Vector3(0.94, 0.34, 0.10),
+      new THREE.Vector3(1.08, -0.26, 0.08),
+      new THREE.Vector3(0.82, -0.82, 0.06),
+      new THREE.Vector3(0.16, -0.94, 0.04),
+    ]);
+    const colonWaterCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.96, 0.10, 0.02),
+      new THREE.Vector3(-0.64, 0.04, -0.10),
+      new THREE.Vector3(-0.28, -0.06, -0.18),
+      new THREE.Vector3(0.00, -0.22, -0.22),
+    ]);
+    const colonScfaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.24, 0.46, 0.22),
+      new THREE.Vector3(0.56, 0.64, 0.28),
+      new THREE.Vector3(0.82, 0.86, 0.36),
+      new THREE.Vector3(0.98, 1.06, 0.42),
+    ]);
+    const colonTransitParticles: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; t: number; speed: number; idx: number }[] = [];
+    const colonWaterParticles: { mesh: THREE.Mesh; t: number; speed: number; idx: number }[] = [];
+    const colonScfaParticles: { mesh: THREE.Mesh; t: number; speed: number; idx: number }[] = [];
+
+    // --- Sinus Inspired Airway, Maxillary OMC Clearance & Saline Rinse Paths ---
+    const sinusAirCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.16, -0.52, 0.20),
+      new THREE.Vector3(0.17, -0.18, 0.10),
+      new THREE.Vector3(0.17, 0.16, -0.02),
+      new THREE.Vector3(0.16, -0.08, -0.30),
+      new THREE.Vector3(0.15, -0.48, -0.44),
+    ]);
+    const sinusOmcCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.82, -0.40, -0.02),
+      new THREE.Vector3(-0.74, -0.16, 0.04),
+      new THREE.Vector3(-0.58, 0.04, 0.08),
+      new THREE.Vector3(-0.40, 0.05, 0.08),
+      new THREE.Vector3(-0.18, -0.18, -0.14),
+      new THREE.Vector3(-0.16, -0.46, -0.38),
+    ]);
+    const sinusSalineCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.16, -0.50, 0.20),
+      new THREE.Vector3(0.16, -0.04, 0.08),
+      new THREE.Vector3(0.00, 0.22, -0.22),
+      new THREE.Vector3(-0.16, -0.04, 0.08),
+      new THREE.Vector3(-0.16, -0.50, 0.20),
+    ]);
+    const sinusAirParticles: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; t: number; speed: number; idx: number }[] = [];
+    const sinusOmcParticles: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; t: number; speed: number; idx: number }[] = [];
+    const sinusSalineParticles: { mesh: THREE.Mesh; t: number; speed: number; idx: number }[] = [];
+
+    // --- Bladder Ureteral Inflow, Voiding Washout & Ascending UTI Paths ---
+    const bladderUreterRightCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.62, 1.16, -0.48),
+      new THREE.Vector3(-0.64, 0.72, -0.60),
+      new THREE.Vector3(-0.62, 0.30, -0.68),
+      new THREE.Vector3(-0.48, 0.08, -0.66),
+      new THREE.Vector3(-0.36, -0.02, -0.54),
+      new THREE.Vector3(-0.20, -0.28, -0.32),
+    ]);
+    const bladderUreterLeftCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.62, 1.16, -0.48),
+      new THREE.Vector3(0.64, 0.72, -0.60),
+      new THREE.Vector3(0.62, 0.30, -0.68),
+      new THREE.Vector3(0.48, 0.08, -0.66),
+      new THREE.Vector3(0.36, -0.02, -0.54),
+      new THREE.Vector3(0.20, -0.28, -0.32),
+    ]);
+    const bladderOutflowCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, -0.22, -0.14),
+      new THREE.Vector3(0.0, -0.48, -0.08),
+      new THREE.Vector3(0.0, -0.76, -0.02),
+      new THREE.Vector3(0.0, -1.0, 0.0),
+      new THREE.Vector3(0.0, -1.26, 0.0),
+    ]);
+    const bladderAscendingCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, -1.24, 0.02),
+      new THREE.Vector3(0.0, -0.96, 0.0),
+      new THREE.Vector3(0.0, -0.66, -0.16),
+      new THREE.Vector3(0.16, -0.32, -0.46),
+      new THREE.Vector3(0.36, -0.02, -0.54),
+      new THREE.Vector3(0.54, 0.42, -0.66),
+    ]);
+    const bladderInflowParticles: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; side: number; t: number; speed: number }[] = [];
+    const bladderOutflowParticles: { mesh: THREE.Mesh; t: number; speed: number }[] = [];
+    const bladderAscendingParticles: { mesh: THREE.Mesh; t: number; speed: number }[] = [];
+
+    // --- Bone Wolff Load, Calcium/VitD Nutrient & Osteoclast Resorption Paths ---
+    const boneLoadCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.84, 1.24, 0.04),
+      new THREE.Vector3(0.64, 0.90, 0.02),
+      new THREE.Vector3(0.34, 0.56, 0.01),
+      new THREE.Vector3(0.04, 0.16, 0.02),
+      new THREE.Vector3(-0.12, -0.42, 0.02),
+      new THREE.Vector3(-0.18, -1.04, 0.02),
+    ]);
+    const boneNutrientCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.26, -1.12, -0.02),
+      new THREE.Vector3(-0.22, -0.58, -0.03),
+      new THREE.Vector3(-0.12, -0.06, -0.04),
+      new THREE.Vector3(0.10, 0.36, -0.04),
+      new THREE.Vector3(0.38, 0.66, -0.04),
+      new THREE.Vector3(0.66, 0.88, -0.04),
+    ]);
+    const boneResorptionCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.52, 0.78, 0.01),
+      new THREE.Vector3(0.28, 0.52, 0.01),
+      new THREE.Vector3(0.04, 0.32, 0.0),
+      new THREE.Vector3(-0.18, 0.14, 0.0),
+      new THREE.Vector3(-0.24, -0.34, -0.01),
+    ]);
+    const boneLoadParticles: { mesh: THREE.Mesh; t: number; speed: number }[] = [];
+    const boneNutrientParticles: { mesh: THREE.Mesh; t: number; speed: number }[] = [];
+    const boneResorptionParticles: { mesh: THREE.Mesh; t: number; speed: number }[] = [];
+
+    // --- Muscle NMJ Firing, Microvascular Exudate & Z-Line Shear Paths ---
+    const muscleNmjCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.34, 0.84, 0.10),
+      new THREE.Vector3(0.44, 0.60, 0.16),
+      new THREE.Vector3(0.54, 0.40, 0.21),
+      new THREE.Vector3(0.64, 0.23, 0.22),
+      new THREE.Vector3(0.72, 0.14, 0.20),
+    ]);
+    const muscleExudateCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.74, -0.26, 0.26),
+      new THREE.Vector3(-0.32, -0.32, 0.34),
+      new THREE.Vector3(0.14, -0.28, 0.32),
+      new THREE.Vector3(0.58, -0.18, 0.22),
+      new THREE.Vector3(1.06, -0.17, 0.18),
+    ]);
+    const muscleShearCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.54, -0.02, 0.27),
+      new THREE.Vector3(0.77, -0.02, 0.28),
+      new THREE.Vector3(0.97, -0.02, 0.29),
+      new THREE.Vector3(1.16, -0.02, 0.28),
+      new THREE.Vector3(1.35, -0.02, 0.26),
+    ]);
+    const muscleNmjParticles: { mesh: THREE.Mesh; t: number; speed: number }[] = [];
+    const muscleExudateParticles: { mesh: THREE.Mesh; t: number; speed: number }[] = [];
+    const muscleShearParticles: { mesh: THREE.Mesh; t: number; speed: number }[] = [];
 
     // --- Tumor Microenvironment (Basement Membrane, VEGF Sprouts & Metastasis) Paths & Actors ---
     const tumorBloodCurve = new THREE.CatmullRomCurve3([
@@ -2807,6 +3198,248 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
         disposableMats
       );
       dynamicGroup.add(pancreasInsulinArrow.group);
+    } else if (organ === 'knee') {
+      const synGeo = new THREE.SphereGeometry(0.026, 10, 8);
+      const loadGeo = new THREE.SphereGeometry(0.024, 10, 8);
+      const urateGeo = new THREE.OctahedronGeometry(0.024, 0);
+      disposableGeos.push(synGeo, loadGeo, urateGeo);
+      for (let i = 0; i < 16; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x3a6b7c,
+          emissive: 0x264b58,
+          emissiveIntensity: 0.45,
+          roughness: 0.22,
+        });
+        disposableMats.push(mat);
+        const mesh = new THREE.Mesh(synGeo, mat);
+        dynamicGroup.add(mesh);
+        kneeSynovialParticles.push({ mesh, mat, t: i / 16, speed: 0.16 + (i % 3) * 0.03, idx: i });
+      }
+      for (let i = 0; i < 10; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x1e3a34,
+          emissive: 0x1e3a34,
+          emissiveIntensity: 0.4,
+          roughness: 0.3,
+        });
+        disposableMats.push(mat);
+        const mesh = new THREE.Mesh(loadGeo, mat);
+        dynamicGroup.add(mesh);
+        kneeLoadParticles.push({ mesh, mat, t: i / 10, speed: 0.22 + (i % 3) * 0.03, idx: i });
+      }
+      for (let i = 0; i < 12; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xd4a446,
+          emissive: 0xb88220,
+          emissiveIntensity: 0.65,
+          roughness: 0.2,
+          transparent: true,
+          opacity: 0.85,
+        });
+        disposableMats.push(mat);
+        const mesh = new THREE.Mesh(urateGeo, mat);
+        dynamicGroup.add(mesh);
+        kneeUrateParticles.push({ mesh, mat, t: i / 12, speed: 0.18 + (i % 3) * 0.03, idx: i });
+      }
+    } else if (organ === 'colon') {
+      const trGeo = new THREE.SphereGeometry(0.026, 10, 8);
+      const wGeo = new THREE.SphereGeometry(0.020, 10, 8);
+      const scfaGeo = new THREE.SphereGeometry(0.018, 10, 8);
+      const wMat = new THREE.MeshStandardMaterial({
+        color: 0x3a6b7c,
+        emissive: 0x264b58,
+        emissiveIntensity: 0.45,
+        roughness: 0.22,
+      });
+      const scfaMat = new THREE.MeshStandardMaterial({
+        color: 0xe2ab3a,
+        emissive: 0xc48a1c,
+        emissiveIntensity: 0.65,
+        roughness: 0.2,
+      });
+      disposableGeos.push(trGeo, wGeo, scfaGeo);
+      disposableMats.push(wMat, scfaMat);
+      for (let i = 0; i < 18; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xb88a5a,
+          emissive: 0x7c5232,
+          emissiveIntensity: 0.28,
+          roughness: 0.4,
+        });
+        disposableMats.push(mat);
+        const mesh = new THREE.Mesh(trGeo, mat);
+        dynamicGroup.add(mesh);
+        colonTransitParticles.push({ mesh, mat, t: i / 18, speed: 0.14 + (i % 4) * 0.02, idx: i });
+      }
+      for (let i = 0; i < 12; i++) {
+        const mesh = new THREE.Mesh(wGeo, wMat);
+        dynamicGroup.add(mesh);
+        colonWaterParticles.push({ mesh, t: i / 12, speed: 0.24 + (i % 3) * 0.03, idx: i });
+      }
+      for (let i = 0; i < 10; i++) {
+        const mesh = new THREE.Mesh(scfaGeo, scfaMat);
+        dynamicGroup.add(mesh);
+        colonScfaParticles.push({ mesh, t: i / 10, speed: 0.22 + (i % 3) * 0.03, idx: i });
+      }
+    } else if (organ === 'sinus') {
+      const airGeo = new THREE.SphereGeometry(0.024, 10, 8);
+      const omcGeo = new THREE.SphereGeometry(0.022, 10, 8);
+      const salGeo = new THREE.SphereGeometry(0.022, 10, 8);
+      const salMat = new THREE.MeshStandardMaterial({
+        color: 0x4d94a8,
+        emissive: 0x2f6b7d,
+        emissiveIntensity: 0.55,
+        roughness: 0.18,
+      });
+      disposableGeos.push(airGeo, omcGeo, salGeo);
+      disposableMats.push(salMat);
+      for (let i = 0; i < 14; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x5a99a1,
+          emissive: 0x3b727a,
+          emissiveIntensity: 0.45,
+          roughness: 0.25,
+        });
+        disposableMats.push(mat);
+        const mesh = new THREE.Mesh(airGeo, mat);
+        dynamicGroup.add(mesh);
+        sinusAirParticles.push({ mesh, mat, t: i / 14, speed: 0.36 + (i % 3) * 0.04, idx: i });
+      }
+      for (let i = 0; i < 12; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x78b2a6,
+          emissive: 0x4d8277,
+          emissiveIntensity: 0.45,
+          roughness: 0.25,
+        });
+        disposableMats.push(mat);
+        const mesh = new THREE.Mesh(omcGeo, mat);
+        dynamicGroup.add(mesh);
+        sinusOmcParticles.push({ mesh, mat, t: i / 12, speed: 0.26 + (i % 3) * 0.03, idx: i });
+      }
+      for (let i = 0; i < 10; i++) {
+        const mesh = new THREE.Mesh(salGeo, salMat);
+        dynamicGroup.add(mesh);
+        sinusSalineParticles.push({ mesh, t: i / 10, speed: 0.35 + (i % 3) * 0.04, idx: i });
+      }
+    } else if (organ === 'bladder') {
+      const dropGeo = new THREE.SphereGeometry(0.024, 10, 8);
+      const flushGeo = new THREE.SphereGeometry(0.022, 10, 8);
+      const utiGeo = new THREE.SphereGeometry(0.023, 10, 8);
+      const flushMat = new THREE.MeshStandardMaterial({
+        color: 0x4f8f78,
+        emissive: 0x2f6853,
+        emissiveIntensity: 0.45,
+        roughness: 0.22,
+      });
+      const utiMat = new THREE.MeshStandardMaterial({
+        color: 0xb84a39,
+        emissive: 0x8f291b,
+        emissiveIntensity: 0.55,
+        roughness: 0.28,
+      });
+      disposableGeos.push(dropGeo, flushGeo, utiGeo);
+      disposableMats.push(flushMat, utiMat);
+      for (let i = 0; i < 12; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xd9b85b,
+          emissive: 0x99731d,
+          emissiveIntensity: 0.35,
+          roughness: 0.2,
+        });
+        disposableMats.push(mat);
+        const mesh = new THREE.Mesh(dropGeo, mat);
+        dynamicGroup.add(mesh);
+        bladderInflowParticles.push({ mesh, mat, side: i % 2, t: i / 12, speed: 0.28 + (i % 3) * 0.03 });
+      }
+      for (let i = 0; i < 8; i++) {
+        const mesh = new THREE.Mesh(flushGeo, flushMat);
+        dynamicGroup.add(mesh);
+        bladderOutflowParticles.push({ mesh, t: i / 8, speed: 0.42 + (i % 2) * 0.05 });
+      }
+      for (let i = 0; i < 10; i++) {
+        const mesh = new THREE.Mesh(utiGeo, utiMat);
+        dynamicGroup.add(mesh);
+        bladderAscendingParticles.push({ mesh, t: i / 10, speed: 0.26 + (i % 3) * 0.03 });
+      }
+    } else if (organ === 'bone') {
+      const loadGeo = new THREE.SphereGeometry(0.024, 10, 8);
+      const nutGeo = new THREE.SphereGeometry(0.022, 10, 8);
+      const resGeo = new THREE.SphereGeometry(0.023, 10, 8);
+      const loadMat = new THREE.MeshStandardMaterial({
+        color: 0x2f6356,
+        emissive: 0x1e3a34,
+        emissiveIntensity: 0.48,
+        roughness: 0.25,
+      });
+      const nutMat = new THREE.MeshStandardMaterial({
+        color: 0x4a8b7a,
+        emissive: 0x2c6153,
+        emissiveIntensity: 0.48,
+        roughness: 0.22,
+      });
+      const resMat = new THREE.MeshStandardMaterial({
+        color: 0xb85a4a,
+        emissive: 0x8f3325,
+        emissiveIntensity: 0.55,
+        roughness: 0.28,
+      });
+      disposableGeos.push(loadGeo, nutGeo, resGeo);
+      disposableMats.push(loadMat, nutMat, resMat);
+      for (let i = 0; i < 10; i++) {
+        const mesh = new THREE.Mesh(loadGeo, loadMat);
+        dynamicGroup.add(mesh);
+        boneLoadParticles.push({ mesh, t: i / 10, speed: 0.30 + (i % 3) * 0.03 });
+      }
+      for (let i = 0; i < 10; i++) {
+        const mesh = new THREE.Mesh(nutGeo, nutMat);
+        dynamicGroup.add(mesh);
+        boneNutrientParticles.push({ mesh, t: i / 10, speed: 0.26 + (i % 3) * 0.03 });
+      }
+      for (let i = 0; i < 10; i++) {
+        const mesh = new THREE.Mesh(resGeo, resMat);
+        dynamicGroup.add(mesh);
+        boneResorptionParticles.push({ mesh, t: i / 10, speed: 0.28 + (i % 3) * 0.03 });
+      }
+    } else if (organ === 'muscle') {
+      const nmjGeo = new THREE.SphereGeometry(0.024, 10, 8);
+      const exGeo = new THREE.SphereGeometry(0.022, 10, 8);
+      const shGeo = new THREE.SphereGeometry(0.020, 10, 8);
+      const nmjMat = new THREE.MeshStandardMaterial({
+        color: 0xe6b94c,
+        emissive: 0xc98b1e,
+        emissiveIntensity: 0.72,
+        roughness: 0.18,
+      });
+      const exMat = new THREE.MeshStandardMaterial({
+        color: 0xb84a39,
+        emissive: 0x8a2c1e,
+        emissiveIntensity: 0.5,
+        roughness: 0.26,
+      });
+      const shMat = new THREE.MeshStandardMaterial({
+        color: 0xd49e3a,
+        emissive: 0x996b18,
+        emissiveIntensity: 0.55,
+        roughness: 0.22,
+      });
+      disposableGeos.push(nmjGeo, exGeo, shGeo);
+      disposableMats.push(nmjMat, exMat, shMat);
+      for (let i = 0; i < 10; i++) {
+        const mesh = new THREE.Mesh(nmjGeo, nmjMat);
+        dynamicGroup.add(mesh);
+        muscleNmjParticles.push({ mesh, t: i / 10, speed: 0.45 + (i % 3) * 0.05 });
+      }
+      for (let i = 0; i < 10; i++) {
+        const mesh = new THREE.Mesh(exGeo, exMat);
+        dynamicGroup.add(mesh);
+        muscleExudateParticles.push({ mesh, t: i / 10, speed: 0.28 + (i % 3) * 0.03 });
+      }
+      for (let i = 0; i < 8; i++) {
+        const mesh = new THREE.Mesh(shGeo, shMat);
+        dynamicGroup.add(mesh);
+        muscleShearParticles.push({ mesh, t: i / 8, speed: 0.34 + (i % 2) * 0.04 });
+      }
     } else if (organ === 'tumor') {
       const rbcGeo = new THREE.CylinderGeometry(0.044, 0.044, 0.022, 12);
       rbcGeo.rotateX(Math.PI / 2);
@@ -5267,6 +5900,806 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
           pancreasInsulinArrow.group.visible = s.guidedStep === 0 || s.guidedStep === 1 || betaWorkload > 0.45;
           pancreasInsulinArrow.material.opacity = 0.35 + betaWorkload * 0.55;
         }
+      } else if (s.organ === 'knee') {
+        const { rehabSupportPct } = s.kneeParams;
+        const {
+          contactStressMPa,
+          urateSaturationPct,
+          synovialEffusionMl,
+          inflammationIndex,
+          cartilageWearIndex,
+          urateCrystalIndex,
+        } = s.kneeOut;
+        const calmBreath = Math.sin(simClock * 1.15);
+
+        const femurObj = namedParts['Femur_Distal_Condyles'];
+        const femurBasePos = basePositions['Femur_Distal_Condyles'];
+        if (femurObj && femurBasePos) {
+          femurObj.position.y =
+            femurBasePos.y -
+            cartilageWearIndex * 0.055 -
+            calmBreath * (0.004 + cartilageWearIndex * 0.006);
+        }
+
+        const cartObj = namedParts['Articular_Cartilage_Caps'];
+        const cartBase = baseScales['Articular_Cartilage_Caps'];
+        if (cartObj && cartBase) {
+          cartObj.scale.set(cartBase.x, cartBase.y * (1 - cartilageWearIndex * 0.06), cartBase.z);
+          cartObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.roughness = 0.18 + cartilageWearIndex * 0.3;
+                m.emissive.copy(colAmber);
+                m.emissiveIntensity = cartilageWearIndex * 0.16;
+              }
+            }
+          });
+        }
+
+        const menObj = namedParts['Meniscus_C_Rings'];
+        const menBase = baseScales['Meniscus_C_Rings'];
+        if (menObj && menBase) {
+          menObj.scale.set(
+            menBase.x * (1 + cartilageWearIndex * 0.05),
+            menBase.y * (1 - cartilageWearIndex * 0.16),
+            menBase.z * (1 + cartilageWearIndex * 0.04)
+          );
+          menObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.copy(colAmber);
+                m.emissiveIntensity = contactStressMPa >= 4.0 ? 0.22 + Math.abs(calmBreath) * 0.16 : 0.02;
+              }
+            }
+          });
+        }
+
+        const ligObj = namedParts['Cruciate_Collateral_Ligaments'];
+        const ligBase = baseScales['Cruciate_Collateral_Ligaments'];
+        if (ligObj && ligBase) {
+          ligObj.scale.set(ligBase.x, ligBase.y, ligBase.z * (1 + calmBreath * 0.008));
+        }
+
+        const synObj = namedParts['Synovial_Capsule_Cutaway'];
+        const synBase = baseScales['Synovial_Capsule_Cutaway'];
+        if (synObj && synBase) {
+          const swellXZ = 1 + inflammationIndex * 0.07;
+          synObj.scale.set(synBase.x * swellXZ, synBase.y, synBase.z * swellXZ);
+          synObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const mats = Array.isArray((c as THREE.Mesh).material)
+                ? ((c as THREE.Mesh).material as THREE.Material[])
+                : [(c as THREE.Mesh).material as THREE.Material];
+              mats.forEach((m) => {
+                if (m instanceof THREE.MeshStandardMaterial) {
+                  m.emissive.setHex(0xc45344);
+                  m.emissiveIntensity = inflammationIndex * 0.34;
+                }
+              });
+            }
+          });
+        }
+
+        const patObj = namedParts['Patella_Tendon_Ref'];
+        const patBasePos = basePositions['Patella_Tendon_Ref'];
+        if (patObj && patBasePos) {
+          patObj.position.y = patBasePos.y + (rehabSupportPct >= 70 ? 0.015 : 0);
+        }
+
+        const tophiObj = namedParts['Urate_Crystal_Tophi'];
+        const tophiBase = baseScales['Urate_Crystal_Tophi'];
+        if (tophiObj && tophiBase) {
+          const showTophi = urateCrystalIndex > 0.03;
+          tophiObj.visible = showTophi;
+          if (showTophi) {
+            const sc = 0.08 + urateCrystalIndex * 1.1;
+            tophiObj.scale.set(tophiBase.x * sc, tophiBase.y * sc, tophiBase.z * sc);
+            tophiObj.traverse((c) => {
+              if ((c as THREE.Mesh).isMesh) {
+                const m = (c as THREE.Mesh).material;
+                if (m instanceof THREE.MeshStandardMaterial) {
+                  m.emissive.setHex(0xd4a446);
+                  m.emissiveIntensity = 0.25 + urateCrystalIndex * (0.4 + 0.15 * Math.sin(simClock * 4.5));
+                }
+              }
+            });
+          }
+        }
+
+        const colSynNormal = new THREE.Color(0x3a6b7c);
+        const colSynInflam = new THREE.Color(0xb84a39);
+        const synActive = Math.max(6, Math.round((0.45 + Math.min(1, synovialEffusionMl / 45) * 0.55) * kneeSynovialParticles.length));
+        const synSpeed = 0.22 + (1 - inflammationIndex) * 0.18;
+        kneeSynovialParticles.forEach((p) => {
+          p.mesh.visible = p.idx < synActive;
+          if (!p.mesh.visible) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * synSpeed * 2.2);
+          kneeSynovialCurve.getPointAt(p.t, p.mesh.position);
+          const blend = Math.min(1, Math.max(0, (synovialEffusionMl - 10) / 35));
+          p.mat.color.copy(colSynNormal).lerp(colSynInflam, blend);
+          p.mat.emissive.copy(p.mat.color);
+        });
+
+        const colLoadNorm = new THREE.Color(0x1e3a34);
+        const colLoadOver = new THREE.Color(0xb88220);
+        const loadSpd = 0.18 + cartilageWearIndex * 0.42;
+        kneeLoadParticles.forEach((p) => {
+          p.mesh.visible = s.guidedStep === 0 || s.guidedStep === 1 || contactStressMPa >= 3.6;
+          if (!p.mesh.visible) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * loadSpd * 3.0);
+          kneeLoadCurve.getPointAt(p.t, p.mesh.position);
+          const ov = contactStressMPa >= 3.6 ? Math.min(1, (contactStressMPa - 3.2) / 2.2) : 0;
+          p.mat.color.copy(colLoadNorm).lerp(colLoadOver, ov);
+          p.mat.emissive.copy(p.mat.color);
+        });
+
+        const urateVis = urateSaturationPct > 98 || urateCrystalIndex > 0.05;
+        const urateActive = Math.max(3, Math.round(urateCrystalIndex * kneeUrateParticles.length));
+        kneeUrateParticles.forEach((p) => {
+          p.mesh.visible = urateVis && p.idx < urateActive;
+          if (!p.mesh.visible) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * (0.45 + urateCrystalIndex * 0.8));
+          kneeUrateCurve.getPointAt(p.t, p.mesh.position);
+          p.mat.opacity = 0.35 + urateCrystalIndex * 0.65;
+          p.mesh.scale.setScalar(0.65 + urateCrystalIndex * 0.6);
+        });
+      } else if (s.organ === 'colon') {
+        const { dietaryFiberGrams, transitSpeedPct } = s.colonParams;
+        const {
+          waterReabsorbedMl,
+          butyrateScfaMm,
+          polypRiskScore,
+          barrierIntegrity,
+          polypScaleIndex,
+          hydrationIndex,
+          stateId,
+        } = s.colonOut;
+        const haustraPulse = Math.sin(simClock * (0.9 + transitSpeedPct / 55));
+
+        const haustraObj = namedParts['Colon_Muscular_Haustra'];
+        const haustraBase = baseScales['Colon_Muscular_Haustra'];
+        if (haustraObj && haustraBase) {
+          const r = 1 + 0.012 * haustraPulse;
+          haustraObj.scale.set(haustraBase.x, haustraBase.y * r, haustraBase.z * r);
+        }
+
+        const mucosaObj = namedParts['Colon_Mucosa_Folds'];
+        if (mucosaObj) {
+          mucosaObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.copy(colArterial);
+                m.emissiveIntensity = Math.max(0, (1 - barrierIntegrity) * 0.28);
+              }
+            }
+          });
+        }
+
+        const vascObj = namedParts['Mesenteric_Vascular_Arcade'];
+        const vascBase = baseScales['Mesenteric_Vascular_Arcade'];
+        if (vascObj && vascBase) {
+          const vp = 1 + 0.006 * Math.sin(simClock * 3.8);
+          vascObj.scale.set(vascBase.x * vp, vascBase.y * vp, vascBase.z * vp);
+        }
+
+        const mucusObj = namedParts['Mucus_Microbiota_Layer'];
+        const mucusBase = baseScales['Mucus_Microbiota_Layer'];
+        if (mucusObj && mucusBase) {
+          mucusObj.scale.set(mucusBase.x, mucusBase.y, mucusBase.z * (0.45 + 0.65 * barrierIntegrity));
+          mucusObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0xe2ab3a);
+                m.emissiveIntensity = dietaryFiberGrams < 12 ? 0.05 : Math.min(0.45, (butyrateScfaMm / 24) * 0.36);
+              }
+            }
+          });
+        }
+
+        const bolusObj = namedParts['Luminal_Bolus_Content'];
+        const bolusBase = baseScales['Luminal_Bolus_Content'];
+        if (bolusObj && bolusBase) {
+          const bScale = hydrationIndex < 0.28 ? 0.88 : hydrationIndex > 0.72 ? 1.06 : 1.0;
+          bolusObj.scale.set(bolusBase.x * bScale, bolusBase.y, bolusBase.z * bScale);
+        }
+
+        const polypObj = namedParts['Polyp_Adenoma_Cluster'];
+        const polypBase = baseScales['Polyp_Adenoma_Cluster'];
+        if (polypObj && polypBase) {
+          const showPolyp = polypRiskScore >= 22 || s.guidedStep === 3;
+          polypObj.visible = showPolyp;
+          if (showPolyp) {
+            const ps = 0.28 + polypScaleIndex * 0.92;
+            polypObj.scale.set(polypBase.x * ps, polypBase.y * ps, polypBase.z * ps);
+            polypObj.traverse((c) => {
+              if ((c as THREE.Mesh).isMesh) {
+                const m = (c as THREE.Mesh).material;
+                if (m instanceof THREE.MeshStandardMaterial) {
+                  m.emissive.copy(colAlert);
+                  m.emissiveIntensity =
+                    stateId === 'polyp_warning'
+                      ? polypScaleIndex * (0.24 + 0.16 * (0.5 + 0.5 * Math.sin(simClock * 4.2)))
+                      : polypScaleIndex * 0.14;
+                }
+              }
+            });
+          }
+        }
+
+        const cryptObj = namedParts['Crypt_Magnifier_Inset'];
+        const cryptBase = baseScales['Crypt_Magnifier_Inset'];
+        if (cryptObj && cryptBase) {
+          const cf = 1 + 0.01 * Math.sin(simClock * 1.8);
+          cryptObj.scale.set(cryptBase.x * cf, cryptBase.y * cf, cryptBase.z * cf);
+        }
+
+        const colDry = new THREE.Color(0x7c5232);
+        const colFormed = new THREE.Color(0xb88a5a);
+        const colWatery = new THREE.Color(0x5a98a8);
+        const trSpeed = 0.05 + (transitSpeedPct / 100) * 0.32;
+        colonTransitParticles.forEach((p) => {
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * trSpeed * 4.0);
+          colonTransitCurve.getPointAt(p.t, p.mesh.position);
+          if (hydrationIndex < 0.5) {
+            p.mat.color.copy(colDry).lerp(colFormed, hydrationIndex * 2);
+          } else {
+            p.mat.color.copy(colFormed).lerp(colWatery, (hydrationIndex - 0.5) * 2);
+          }
+          p.mat.emissive.copy(p.mat.color);
+        });
+
+        const waterRatio = Math.min(1.1, Math.max(0.2, waterReabsorbedMl / 1500));
+        const activeWater = Math.max(3, Math.round(waterRatio * colonWaterParticles.length));
+        colonWaterParticles.forEach((p) => {
+          p.mesh.visible = p.idx < activeWater;
+          if (!p.mesh.visible) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * waterRatio * 1.6);
+          colonWaterCurve.getPointAt(p.t, p.mesh.position);
+        });
+
+        const scfaRatio = Math.min(1, Math.max(0.15, butyrateScfaMm / 25));
+        const activeScfa = Math.max(2, Math.round(scfaRatio * colonScfaParticles.length));
+        colonScfaParticles.forEach((p) => {
+          p.mesh.visible = p.idx < activeScfa;
+          if (!p.mesh.visible) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * (0.4 + scfaRatio * 1.3));
+          colonScfaCurve.getPointAt(p.t, p.mesh.position);
+        });
+      } else if (s.organ === 'sinus') {
+        const { mucosalDrynessColdPct, salineIrrigationPct } = s.sinusParams;
+        const {
+          ostiumPatencyPct,
+          nasalResistanceKpa,
+          ciliaryBeatHz,
+          swellingIndex,
+          mucusLevelIndex,
+          congestionColorIndex,
+          stateId,
+        } = s.sinusOut;
+        const calmBreath = Math.sin(simClock * 1.4);
+
+        const turbObj = namedParts['Nasal_Turbinates_Triad'];
+        const turbBase = baseScales['Nasal_Turbinates_Triad'];
+        if (turbObj && turbBase) {
+          turbObj.scale.set(
+            turbBase.x * (1 + swellingIndex * 0.26),
+            turbBase.y * (1 + swellingIndex * 0.12 + calmBreath * 0.012),
+            turbBase.z * (1 + swellingIndex * 0.08)
+          );
+          turbObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0xb84a39);
+                m.emissiveIntensity = congestionColorIndex * 0.34;
+              }
+            }
+          });
+        }
+
+        const liningObj = namedParts['Sinus_Mucosa_Lining'];
+        const liningBase = baseScales['Sinus_Mucosa_Lining'];
+        if (liningObj && liningBase) {
+          const ls = 1 + swellingIndex * 0.025;
+          liningObj.scale.set(liningBase.x * ls, liningBase.y * ls, liningBase.z * ls);
+          liningObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const mats = Array.isArray((c as THREE.Mesh).material)
+                ? ((c as THREE.Mesh).material as THREE.Material[])
+                : [(c as THREE.Mesh).material as THREE.Material];
+              const omcMat = mats[1] ?? mats[0];
+              if (omcMat instanceof THREE.MeshStandardMaterial) {
+                omcMat.emissive.setHex(0xb84a39);
+                omcMat.emissiveIntensity = ostiumPatencyPct < 30 ? 0.08 + swellingIndex * 0.42 : 0.03;
+              }
+            }
+          });
+        }
+
+        const poolObj = namedParts['Sinus_Mucus_Pool'];
+        const poolBase = baseScales['Sinus_Mucus_Pool'];
+        const poolBasePos = basePositions['Sinus_Mucus_Pool'];
+        if (poolObj && poolBase && poolBasePos) {
+          poolObj.visible = mucusLevelIndex > 0.05;
+          if (poolObj.visible) {
+            poolObj.scale.set(poolBase.x, poolBase.y * (0.18 + mucusLevelIndex * 1.15), poolBase.z);
+            poolObj.position.y = poolBasePos.y - (1 - mucusLevelIndex) * 0.08;
+            const colWateryMucus = new THREE.Color(0xe4d9b5);
+            const colViscousMucus = new THREE.Color(0xb87b22);
+            const blend = stateId === 'acute_sinusitis' ? 1 : mucusLevelIndex;
+            poolObj.traverse((c) => {
+              if ((c as THREE.Mesh).isMesh) {
+                const m = (c as THREE.Mesh).material;
+                if (m instanceof THREE.MeshStandardMaterial) {
+                  m.color.copy(colWateryMucus).lerp(colViscousMucus, blend);
+                  m.transparent = true;
+                  m.opacity = 0.25 + mucusLevelIndex * 0.67;
+                }
+              }
+            });
+          }
+        }
+
+        const vascObj = namedParts['Nasal_Vascular_Plexus'];
+        const vascBase = baseScales['Nasal_Vascular_Plexus'];
+        if (vascObj && vascBase) {
+          const vs = 1 + congestionColorIndex * 0.06;
+          vascObj.scale.set(vascBase.x * vs, vascBase.y * vs, vascBase.z * vs);
+          vascObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const mats = Array.isArray((c as THREE.Mesh).material)
+                ? ((c as THREE.Mesh).material as THREE.Material[])
+                : [(c as THREE.Mesh).material as THREE.Material];
+              if (mats[0] instanceof THREE.MeshStandardMaterial) {
+                mats[0].emissive.setHex(0xb84a39);
+                mats[0].emissiveIntensity = mucosalDrynessColdPct > 60 ? 0.22 + 0.14 * Math.abs(calmBreath) : 0.04;
+              }
+            }
+          });
+        }
+
+        const septObj = namedParts['Septum_Eustachian_Guide'];
+        if (septObj) {
+          septObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const mats = Array.isArray((c as THREE.Mesh).material)
+                ? ((c as THREE.Mesh).material as THREE.Material[])
+                : [(c as THREE.Mesh).material as THREE.Material];
+              const eustMat = mats[2];
+              if (eustMat instanceof THREE.MeshStandardMaterial) {
+                eustMat.emissive.copy(colAmber);
+                eustMat.emissiveIntensity = s.guidedStep === 3 || nasalResistanceKpa > 0.75 ? 0.3 : 0.02;
+              }
+            }
+          });
+        }
+
+        const ciliaObj = namedParts['Cilia_Mucus_Inset'];
+        if (ciliaObj) {
+          const ciliaRate = ciliaryBeatHz / 13.5;
+          ciliaObj.rotation.z = Math.sin(simClock * Math.max(1.5, ciliaryBeatHz * 0.55)) * 0.015 * ciliaRate;
+        }
+
+        const colAirNorm = new THREE.Color(0x5a99a1);
+        const colAirCong = new THREE.Color(0xc47d3b);
+        const airSpeed = Math.min(1.25, Math.max(0.22, 0.28 / Math.max(0.15, nasalResistanceKpa)));
+        sinusAirParticles.forEach((p) => {
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * airSpeed);
+          sinusAirCurve.getPointAt(p.t, p.mesh.position);
+          const cong = Math.min(1, Math.max(0, (nasalResistanceKpa - 0.25) / 0.8));
+          p.mat.color.copy(colAirNorm).lerp(colAirCong, cong);
+          p.mat.emissive.copy(p.mat.color);
+        });
+
+        const colOmcNorm = new THREE.Color(0x78b2a6);
+        const colOmcBlk = new THREE.Color(0xc9892b);
+        const omcSpeed = (ostiumPatencyPct / 100) * (ciliaryBeatHz / 13.5);
+        sinusOmcParticles.forEach((p) => {
+          if (!s.paused) {
+            p.t = clamp01(p.t + dt * p.speed * Math.max(0.06, omcSpeed * 1.4));
+            if (ostiumPatencyPct < 24 && p.t > 0.45) p.t = 0.04;
+          }
+          sinusOmcCurve.getPointAt(p.t, p.mesh.position);
+          const blk = Math.min(1, Math.max(0, (65 - ostiumPatencyPct) / 45));
+          p.mat.color.copy(colOmcNorm).lerp(colOmcBlk, blk);
+          p.mat.emissive.copy(p.mat.color);
+        });
+
+        const showSaline = s.guidedStep === 3 || salineIrrigationPct >= 55;
+        const salSpeed = 0.35 + (salineIrrigationPct / 100) * 0.45;
+        sinusSalineParticles.forEach((p) => {
+          p.mesh.visible = showSaline;
+          if (!showSaline) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * salSpeed * 1.5);
+          sinusSalineCurve.getPointAt(p.t, p.mesh.position);
+        });
+      } else if (s.organ === 'bladder') {
+        const { holdingHours } = s.bladderParams;
+        const {
+          intravesicalPressureCmH2O,
+          urineFillLevel,
+          urineConcentrationNorm,
+          crystalGrowthNorm,
+          neckImpactionProgress,
+          ascendingUtiNorm,
+        } = s.bladderOut;
+        const detrusorPulse = Math.sin(simClock * 1.6);
+        const pressureFrac = Math.min(1, Math.max(0, (intravesicalPressureCmH2O - 12) / 42));
+
+        // 1. Urine_Fluid_Pool: fill height & straw -> deep amber concentration tint
+        const poolObj = namedParts['Urine_Fluid_Pool'];
+        const poolBase = baseScales['Urine_Fluid_Pool'];
+        const poolPos = basePositions['Urine_Fluid_Pool'];
+        if (poolObj && poolBase && poolPos) {
+          const fillScaleY = 0.45 + urineFillLevel * 1.2;
+          poolObj.scale.set(
+            poolBase.x * (0.96 + urineFillLevel * 0.06),
+            poolBase.y * fillScaleY,
+            poolBase.z * (0.96 + urineFillLevel * 0.06)
+          );
+          poolObj.position.y = poolPos.y + (fillScaleY - 1.0) * 0.14;
+          const colStraw = new THREE.Color(0xe5d38a);
+          const colAmberDeep = new THREE.Color(0xb0731e);
+          poolObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.color.copy(colStraw).lerp(colAmberDeep, urineConcentrationNorm);
+                m.transparent = true;
+                m.opacity = 0.42 + urineConcentrationNorm * 0.38;
+              }
+            }
+          });
+        }
+
+        // 2. Bladder_Detrusor_Wall: radial Laplace distension + subtle congestion tint
+        const wallObj = namedParts['Bladder_Detrusor_Wall'];
+        const wallBase = baseScales['Bladder_Detrusor_Wall'];
+        if (wallObj && wallBase) {
+          const radial = 1.0 + pressureFrac * 0.08 + detrusorPulse * 0.008;
+          wallObj.scale.set(wallBase.x * radial, wallBase.y * (1 + pressureFrac * 0.04), wallBase.z * radial);
+          wallObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0xb84a39);
+                m.emissiveIntensity = Math.max(pressureFrac * 0.22, ascendingUtiNorm * 0.34);
+              }
+            }
+          });
+        }
+
+        // 3. Calcium_Oxalate_Crystals: nucleate & scale on floor with supersaturation
+        const crysObj = namedParts['Calcium_Oxalate_Crystals'];
+        const crysBase = baseScales['Calcium_Oxalate_Crystals'];
+        if (crysObj && crysBase) {
+          crysObj.visible = crystalGrowthNorm > 0.05;
+          if (crysObj.visible) {
+            const cs = 0.15 + crystalGrowthNorm * 1.1;
+            crysObj.scale.set(crysBase.x * cs, crysBase.y * cs, crysBase.z * cs);
+            crysObj.traverse((c) => {
+              if ((c as THREE.Mesh).isMesh) {
+                const m = (c as THREE.Mesh).material;
+                if (m instanceof THREE.MeshStandardMaterial) {
+                  m.emissive.setHex(0xd49a2a);
+                  m.emissiveIntensity = 0.18 + crystalGrowthNorm * 0.32;
+                }
+              }
+            });
+          }
+        }
+
+        // 4. Impacted_Neck_Calculus: scales up & descends to wedge into internal urethral orifice
+        const stoneObj = namedParts['Impacted_Neck_Calculus'];
+        const stoneBase = baseScales['Impacted_Neck_Calculus'];
+        const stonePos = basePositions['Impacted_Neck_Calculus'];
+        if (stoneObj && stoneBase && stonePos) {
+          const showStone = neckImpactionProgress > 0.05 || crystalGrowthNorm > 0.42;
+          stoneObj.visible = showStone;
+          if (showStone) {
+            const ss = 0.2 + Math.max(neckImpactionProgress, crystalGrowthNorm * 0.55) * 0.9;
+            stoneObj.scale.set(stoneBase.x * ss, stoneBase.y * ss, stoneBase.z * ss);
+            stoneObj.position.y = stonePos.y - neckImpactionProgress * 0.23;
+            stoneObj.traverse((c) => {
+              if ((c as THREE.Mesh).isMesh) {
+                const m = (c as THREE.Mesh).material;
+                if (m instanceof THREE.MeshStandardMaterial) {
+                  m.emissive.setHex(0xb84a39);
+                  m.emissiveIntensity = neckImpactionProgress * (0.28 + 0.18 * Math.abs(detrusorPulse));
+                }
+              }
+            });
+          }
+        }
+
+        // 5. Internal_Urethral_Sphincter: tonic tightening under holding/impaction
+        const sphObj = namedParts['Internal_Urethral_Sphincter'];
+        const sphBase = baseScales['Internal_Urethral_Sphincter'];
+        if (sphObj && sphBase) {
+          const tight = (holdingHours > 4.5 ? 0.05 : 0.015) + neckImpactionProgress * 0.06;
+          const squeeze = 1 - tight * (0.5 + 0.5 * Math.sin(simClock * 3.2));
+          sphObj.scale.set(sphBase.x * squeeze, sphBase.y, sphBase.z * squeeze);
+        }
+
+        // 6. Bladder_Trigone_Plate: shifts toward congested warm terracotta under UTI risk
+        const trigObj = namedParts['Bladder_Trigone_Plate'];
+        if (trigObj) {
+          trigObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0xb84a39);
+                m.emissiveIntensity = ascendingUtiNorm * 0.38;
+              }
+            }
+          });
+        }
+
+        // 7. Particles: bilateral ureteral drips, washout outflow & ascending UTI bacteria
+        const colStrawP = new THREE.Color(0xe5d38a);
+        const colAmberP = new THREE.Color(0xb0731e);
+        const dripSpeed = 0.55 + (1 - urineConcentrationNorm) * 0.75;
+        bladderInflowParticles.forEach((p) => {
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * dripSpeed);
+          (p.side === 0 ? bladderUreterRightCurve : bladderUreterLeftCurve).getPointAt(p.t, p.mesh.position);
+          p.mat.color.copy(colStrawP).lerp(colAmberP, urineConcentrationNorm);
+          p.mat.emissive.copy(p.mat.color);
+        });
+
+        const showOutflow = neckImpactionProgress < 0.65;
+        const outSpeed = Math.max(0.18, (1 - neckImpactionProgress) * (1.15 - urineConcentrationNorm * 0.45));
+        bladderOutflowParticles.forEach((p) => {
+          p.mesh.visible = showOutflow;
+          if (!showOutflow) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * outSpeed);
+          bladderOutflowCurve.getPointAt(p.t, p.mesh.position);
+        });
+
+        const showAscending = ascendingUtiNorm > 0.18 || s.guidedStep === 2;
+        bladderAscendingParticles.forEach((p) => {
+          p.mesh.visible = showAscending;
+          if (!showAscending) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * (0.45 + ascendingUtiNorm * 1.15));
+          bladderAscendingCurve.getPointAt(p.t, p.mesh.position);
+        });
+      } else if (s.organ === 'bone') {
+        const { mechanicalLoadPct, calciumVitDSupplyPct } = s.boneParams;
+        const {
+          compressiveStrengthPct,
+          fragileStrutIntegrity,
+          osteoclastActivityNorm,
+          osteoblastActivityNorm,
+        } = s.boneOut;
+        const loadPulse = Math.sin(simClock * 2.1);
+
+        // 1. Trabecular_Fragile_Struts: visibly thin & fade translucent as porosity rises
+        const fragileObj = namedParts['Trabecular_Fragile_Struts'];
+        const fragileBase = baseScales['Trabecular_Fragile_Struts'];
+        if (fragileObj && fragileBase) {
+          const stScale = 0.38 + fragileStrutIntegrity * 0.62;
+          fragileObj.scale.set(
+            fragileBase.x * stScale,
+            fragileBase.y * (0.65 + 0.35 * fragileStrutIntegrity),
+            fragileBase.z * stScale
+          );
+          fragileObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.transparent = true;
+                m.opacity = 0.16 + fragileStrutIntegrity * 0.84;
+                m.emissive.setHex(0xb84a39);
+                m.emissiveIntensity = (1 - fragileStrutIntegrity) * 0.18;
+              }
+            }
+          });
+        }
+
+        // 2. Resorption_Lacunae_Osteoclasts: scale & terracotta highlight proportional to osteoclastRate
+        const clastObj = namedParts['Resorption_Lacunae_Osteoclasts'];
+        const clastBase = baseScales['Resorption_Lacunae_Osteoclasts'];
+        if (clastObj && clastBase) {
+          const cs = 0.78 + osteoclastActivityNorm * 0.46 + osteoclastActivityNorm * 0.06 * Math.abs(loadPulse);
+          clastObj.scale.set(clastBase.x * cs, clastBase.y * cs, clastBase.z * cs);
+          clastObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0xb84a39);
+                m.emissiveIntensity = 0.08 + osteoclastActivityNorm * 0.45;
+              }
+            }
+          });
+        }
+
+        // 3. Osteoblast_Repair_Rim: fullness & pine-green osteoid sheen proportional to osteoblastRate
+        const blastObj = namedParts['Osteoblast_Repair_Rim'];
+        const blastBase = baseScales['Osteoblast_Repair_Rim'];
+        if (blastObj && blastBase) {
+          const bs = 0.68 + osteoblastActivityNorm * 0.48;
+          blastObj.scale.set(blastBase.x * bs, blastBase.y * bs, blastBase.z * bs);
+          blastObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0x4a8b7a);
+                m.emissiveIntensity = 0.06 + osteoblastActivityNorm * 0.36;
+              }
+            }
+          });
+        }
+
+        // 4. Marrow_Vascular_Sinusoids: nutrient perfusion pulse
+        const marrowObj = namedParts['Marrow_Vascular_Sinusoids'];
+        if (marrowObj) {
+          const supplyFrac = Math.min(1, Math.max(0, (calciumVitDSupplyPct - 15) / 85));
+          marrowObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0x3a6b7c);
+                m.emissiveIntensity = 0.06 + supplyFrac * (0.18 + 0.08 * Math.abs(loadPulse));
+              }
+            }
+          });
+        }
+
+        // 5. Cortical_Bone_Shell: micro-strain & fragility pallor cue
+        const cortexObj = namedParts['Cortical_Bone_Shell'];
+        const cortexBase = baseScales['Cortical_Bone_Shell'];
+        if (cortexObj && cortexBase) {
+          const strain = (mechanicalLoadPct / 100) * 0.012 * Math.sin(simClock * 2.4);
+          cortexObj.scale.set(cortexBase.x * (1 + strain), cortexBase.y * (1 - strain), cortexBase.z);
+          cortexObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0xb84a39);
+                m.emissiveIntensity = compressiveStrengthPct < 40 ? 0.14 * ((40 - compressiveStrengthPct) / 20) : 0.01;
+              }
+            }
+          });
+        }
+
+        // 6. Particles: Wolff mechanical stress, Ca/VitD supply, and osteoclast mineral loss
+        const loadSpeed = 0.35 + (mechanicalLoadPct / 100) * 1.15;
+        boneLoadParticles.forEach((p) => {
+          p.mesh.visible = mechanicalLoadPct >= 15 || s.guidedStep === 0;
+          if (!p.mesh.visible) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * loadSpeed);
+          boneLoadCurve.getPointAt(p.t, p.mesh.position);
+        });
+
+        const nutSpeed = 0.3 + (calciumVitDSupplyPct / 100) * 1.05;
+        boneNutrientParticles.forEach((p) => {
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * nutSpeed);
+          boneNutrientCurve.getPointAt(p.t, p.mesh.position);
+        });
+
+        const showResorb = osteoclastActivityNorm > 0.32 || s.guidedStep === 2 || s.guidedStep === 3;
+        boneResorptionParticles.forEach((p) => {
+          p.mesh.visible = showResorb;
+          if (!showResorb) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * (0.45 + osteoclastActivityNorm * 1.25));
+          boneResorptionCurve.getPointAt(p.t, p.mesh.position);
+        });
+      } else if (s.organ === 'muscle') {
+        const {
+          zLineMicrotearPct,
+          edemaIndexPct,
+          crampRiskPct,
+          nmjFiringIntensity,
+          sarcomereStrainLevel,
+        } = s.muscleOut;
+        const edemaFrac = Math.min(1, Math.max(0, edemaIndexPct / 100));
+        const crampFrac = Math.min(1, Math.max(0, crampRiskPct / 100));
+        const highFreqPulse = 0.5 + 0.5 * Math.sin(simClock * (4.5 + nmjFiringIntensity * 14));
+
+        // 1. Sarcomere_ZLine_Bands: eccentric stretch, micro-jitter & golden-amber streaming highlight
+        const zObj = namedParts['Sarcomere_ZLine_Bands'];
+        const zBase = baseScales['Sarcomere_ZLine_Bands'];
+        const zPos = basePositions['Sarcomere_ZLine_Bands'];
+        if (zObj && zBase && zPos) {
+          const jitter = zLineMicrotearPct > 35 ? Math.sin(simClock * 22) * 0.008 * sarcomereStrainLevel : 0;
+          zObj.scale.set(zBase.x * (1 + sarcomereStrainLevel * 0.07), zBase.y, zBase.z);
+          zObj.position.set(zPos.x + jitter, zPos.y + jitter * 0.6, zPos.z);
+          zObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0xd99b26);
+                m.emissiveIntensity = 0.08 + sarcomereStrainLevel * 0.58;
+              }
+            }
+          });
+        }
+
+        // 2. Microtear_Edema_Zone: scale & translucent inflammatory halo driven by edemaIndexPct
+        const edObj = namedParts['Microtear_Edema_Zone'];
+        const edBase = baseScales['Microtear_Edema_Zone'];
+        if (edObj && edBase) {
+          const es = 0.45 + edemaFrac * 0.87;
+          edObj.scale.set(edBase.x * es, edBase.y * es, edBase.z * es);
+          edObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.transparent = true;
+                m.opacity = 0.14 + edemaFrac * 0.52;
+                m.emissive.setHex(0xb84a39);
+                m.emissiveIntensity = 0.06 + edemaFrac * 0.42;
+              }
+            }
+          });
+        }
+
+        // 3. Motor_Nerve_NMJ: high-frequency neural-gold synaptic pulse synced to crampRiskPct
+        const nmjObj = namedParts['Motor_Nerve_NMJ'];
+        const nmjBase = baseScales['Motor_Nerve_NMJ'];
+        if (nmjObj && nmjBase) {
+          const ns = 1 + nmjFiringIntensity * 0.06 * highFreqPulse;
+          nmjObj.scale.set(nmjBase.x * ns, nmjBase.y * ns, nmjBase.z * ns);
+          nmjObj.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const m = (c as THREE.Mesh).material;
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.emissive.setHex(0xe6b94c);
+                m.emissiveIntensity = 0.08 + nmjFiringIntensity * (0.25 + 0.55 * highFreqPulse);
+              }
+            }
+          });
+        }
+
+        // 4. Muscle_Fascicle_Bundle: tetanic spasm bulge during high cramp risk
+        const fascObj = namedParts['Muscle_Fascicle_Bundle'];
+        const fascBase = baseScales['Muscle_Fascicle_Bundle'];
+        if (fascObj && fascBase) {
+          const spasm = crampFrac > 0.5 ? (crampFrac - 0.5) * 2 : 0;
+          const twitch = spasm * 0.015 * Math.sin(simClock * 18);
+          fascObj.scale.set(
+            fascBase.x * (1 - spasm * 0.025 + twitch),
+            fascBase.y * (1 + spasm * 0.045 - twitch),
+            fascBase.z * (1 + spasm * 0.045)
+          );
+        }
+
+        // 5. Extracted_Myofibril_Core: sliding-filament oscillation vs cramp tremor
+        const myoObj = namedParts['Extracted_Myofibril_Core'];
+        const myoPos = basePositions['Extracted_Myofibril_Core'];
+        if (myoObj && myoPos) {
+          const slide =
+            crampFrac > 0.55
+              ? Math.sin(simClock * 26) * 0.009 * crampFrac
+              : Math.sin(simClock * 2.2) * 0.022;
+          myoObj.position.x = myoPos.x + slide;
+        }
+
+        // 6. Particles: NMJ action potentials, microvascular exudate & sarcomere shear
+        const nmjSpeed = 0.5 + nmjFiringIntensity * 1.9;
+        muscleNmjParticles.forEach((p) => {
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * nmjSpeed);
+          muscleNmjCurve.getPointAt(p.t, p.mesh.position);
+        });
+
+        const showExudate = edemaIndexPct >= 22 || s.guidedStep === 3;
+        muscleExudateParticles.forEach((p) => {
+          p.mesh.visible = showExudate;
+          if (!showExudate) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * (0.4 + edemaFrac * 1.25));
+          muscleExudateCurve.getPointAt(p.t, p.mesh.position);
+        });
+
+        const showShear = zLineMicrotearPct >= 25 || s.guidedStep === 1;
+        muscleShearParticles.forEach((p) => {
+          p.mesh.visible = showShear;
+          if (!showShear) return;
+          if (!s.paused) p.t = clamp01(p.t + dt * p.speed * (0.45 + sarcomereStrainLevel * 1.1));
+          muscleShearCurve.getPointAt(p.t, p.mesh.position);
+        });
       } else if (s.organ === 'tumor') {
         const { mutationLoadPct, pdl1EscapePct } = s.tumorParams;
         const {
@@ -5694,6 +7127,18 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
                                     ? GALLBLADDER_ANCHORS
                                   : s.organ === 'pancreas'
                                     ? PANCREAS_ANCHORS
+                                  : s.organ === 'knee'
+                                    ? KNEE_ANCHORS
+                                  : s.organ === 'colon'
+                                    ? COLON_ANCHORS
+                                  : s.organ === 'sinus'
+                                    ? SINUS_ANCHORS
+                                  : s.organ === 'bladder'
+                                    ? BLADDER_ANCHORS
+                                  : s.organ === 'bone'
+                                    ? BONE_ANCHORS
+                                  : s.organ === 'muscle'
+                                    ? MUSCLE_ANCHORS
                                   : s.organ === 'tumor'
                                     ? TUMOR_ANCHORS
                                   : s.organ === 'pelvis_male'
@@ -5782,6 +7227,18 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
                             ? t.thyroidStates[thyroidOut.stateId]
                             : organ === 'pancreas'
                               ? t.pancreasStates[pancreasOut.stateId]
+                            : organ === 'knee'
+                              ? t.kneeStates[kneeOut.stateId]
+                            : organ === 'colon'
+                              ? t.colonStates[colonOut.stateId]
+                            : organ === 'sinus'
+                              ? t.sinusStates[sinusOut.stateId]
+                            : organ === 'bladder'
+                              ? t.bladderStates[bladderOut.stateId]
+                            : organ === 'bone'
+                              ? t.boneStates[boneOut.stateId]
+                            : organ === 'muscle'
+                              ? t.muscleStates[muscleOut.stateId]
                             : organ === 'tooth'
                               ? t.toothStates[toothOut.stateId]
                             : organ === 'gallbladder'
@@ -5822,6 +7279,18 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
                             ? thyroidOut.severity
                             : organ === 'pancreas'
                               ? pancreasOut.severity
+                            : organ === 'knee'
+                              ? kneeOut.severity
+                            : organ === 'colon'
+                              ? colonOut.severity
+                            : organ === 'sinus'
+                              ? sinusOut.severity
+                            : organ === 'bladder'
+                              ? bladderOut.severity
+                            : organ === 'bone'
+                              ? boneOut.severity
+                            : organ === 'muscle'
+                              ? muscleOut.severity
                             : organ === 'tooth'
                               ? toothOut.severity
                             : organ === 'gallbladder'
@@ -5840,51 +7309,86 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
 
   return (
     <section className="viewport-column" aria-label={organCopy.title}>
-      <div className="viewport-overlay-header">
-        <h2 className="organ-heading">{organCopy.title}</h2>
-        <div className="unit-tag">{organCopy.unitTag}</div>
-        <p className="organ-sub">{organCopy.subtitle}</p>
-        <div className="guided-focus-chip" style={{ marginTop: 7, pointerEvents: 'none' }}>
-          <span>●</span>
-          <span>{activeStepTitle}</span>
+      {presetOriginBanner && (
+        <div className="preset-origin-banner" role="status" aria-live="polite">
+          <div className="preset-origin-text">
+            <Compass size={13} style={{ color: 'var(--accent-pine)', flexShrink: 0 }} />
+            <span>
+              {lang === 'zh'
+                ? `已按「${presetOriginBanner.labelZh}」载入失衡参考态 · 可随时调节滑块或恢复稳态`
+                : `Loaded reference state for "${presetOriginBanner.labelEn}" · Adjust sliders or reset anytime`}
+            </span>
+          </div>
+          <div className="preset-origin-actions">
+            {onResetFromBanner && (
+              <button
+                type="button"
+                className="preset-origin-reset-btn"
+                onClick={onResetFromBanner}
+              >
+                <RotateCcw size={11} />
+                <span>{lang === 'zh' ? '恢复稳态' : 'Reset'}</span>
+              </button>
+            )}
+            {onDismissPresetBanner && (
+              <button
+                type="button"
+                className="preset-origin-close-btn"
+                onClick={onDismissPresetBanner}
+                aria-label={lang === 'zh' ? '关闭来源提示' : 'Dismiss banner'}
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
-
-      <div className="viewport-toolbar">
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => setShowLabels((v) => !v)}
-          title={t.toggleLabels}
-          style={{
-            background: showLabels ? 'var(--accent-pine-soft)' : undefined,
-            borderColor: showLabels ? 'var(--accent-pine)' : undefined,
-          }}
-        >
-          <Tag size={13} />
-          <span>{t.toggleLabels}</span>
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => setPaused((v) => !v)}
-          title={t.toggleMotion}
-          aria-label={t.toggleMotion}
-        >
-          {paused ? <Play size={14} /> : <Pause size={14} />}
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => resetViewRef.current?.()}
-          title="Reset camera"
-          aria-label="Reset camera"
-        >
-          <RotateCcw size={14} />
-        </button>
-      </div>
+      )}
 
       <div className="viewport-canvas-wrap">
+        <div className="viewport-overlay-header">
+          <h2 className="organ-heading">{organCopy.title}</h2>
+          <div className="unit-tag">{organCopy.unitTag}</div>
+          <p className="organ-sub">{organCopy.subtitle}</p>
+          <div className="guided-focus-chip" style={{ marginTop: 7, pointerEvents: 'none' }}>
+            <span>●</span>
+            <span>{activeStepTitle}</span>
+          </div>
+        </div>
+
+        <div className="viewport-toolbar">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setShowLabels((v) => !v)}
+            title={t.toggleLabels}
+            style={{
+              background: showLabels ? 'var(--accent-pine-soft)' : undefined,
+              borderColor: showLabels ? 'var(--accent-pine)' : undefined,
+            }}
+          >
+            <Tag size={13} />
+            <span>{t.toggleLabels}</span>
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setPaused((v) => !v)}
+            title={t.toggleMotion}
+            aria-label={t.toggleMotion}
+          >
+            {paused ? <Play size={14} /> : <Pause size={14} />}
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => resetViewRef.current?.()}
+            title="Reset camera"
+            aria-label="Reset camera"
+          >
+            <RotateCcw size={14} />
+          </button>
+        </div>
+
         <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
         {loadError && (
           <div
@@ -5924,22 +7428,22 @@ export const OrganViewport: React.FC<OrganViewportProps> = ({
             })}
           </div>
         )}
-      </div>
 
-      <div className="viewport-footer-bar">
-        <div className="legend-pill-group">
-          {organCopy.legendItems.map((item) => (
-            <span key={item.key} className="legend-item">
-              <span className="legend-swatch" style={{ background: item.color }} />
-              {item.label}
-            </span>
-          ))}
+        <div className="viewport-footer-bar">
+          <div className="legend-pill-group">
+            {organCopy.legendItems.map((item) => (
+              <span key={item.key} className="legend-item">
+                <span className="legend-swatch" style={{ background: item.color }} />
+                {item.label}
+              </span>
+            ))}
+          </div>
+
+          <span className={`severity-badge ${severity}`}>
+            <span>●</span>
+            <span>{activeStateCopy.badge}</span>
+          </span>
         </div>
-
-        <span className={`severity-badge ${severity}`}>
-          <span>●</span>
-          <span>{activeStateCopy.badge}</span>
-        </span>
       </div>
     </section>
   );

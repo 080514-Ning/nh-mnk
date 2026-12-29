@@ -4,7 +4,10 @@ tsconfig.tsbuildinfo
 server/nh_mnk.db
 server/ai_config.json
 server/nh_mnk.pid
+server/watchdog.pid
+server/.stop_requested
 server/server.log
+server/server.log.old
 scripts/NH_MNK_AutoStart.vbs
 *.docx
 DEPLOY_GITHUB_RENDER_PROMPT.md
@@ -12,3 +15,5 @@ NH MNK.md
 __pycache__/
 *.pyc
 .DS_Store
+scratch/
+staging_batch*/

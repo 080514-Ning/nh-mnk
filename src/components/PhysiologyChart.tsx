@@ -104,6 +104,49 @@ import {
   type GallbladderOutput,
   type GallbladderParams,
 } from '../engines/gallbladder';
+import {
+  DEFAULT_KNEE_PARAMS,
+  URATE_SOLUBILITY_THRESHOLD_UMOLL,
+  buildKneeLoadUrateCurve,
+  simulateKnee,
+  type KneeOutput,
+  type KneeParams,
+} from '../engines/knee';
+import {
+  DEFAULT_COLON_PARAMS,
+  buildColonAbsorptionCurve,
+  simulateColon,
+  type ColonOutput,
+  type ColonParams,
+} from '../engines/colon';
+import {
+  DEFAULT_SINUS_PARAMS,
+  buildSinusDrainageCurve,
+  simulateSinus,
+  type SinusOutput,
+  type SinusParams,
+} from '../engines/sinus';
+import {
+  DEFAULT_BLADDER_PARAMS,
+  computeBladderComplianceCurve,
+  simulateBladder,
+  type BladderOutput,
+  type BladderParams,
+} from '../engines/bladder';
+import {
+  DEFAULT_BONE_PARAMS,
+  computeBoneStrengthCurve,
+  simulateBone,
+  type BoneOutput,
+  type BoneParams,
+} from '../engines/bone';
+import {
+  DEFAULT_MUSCLE_PARAMS,
+  computeMuscleRecoveryCurve,
+  simulateMuscle,
+  type MuscleOutput,
+  type MuscleParams,
+} from '../engines/muscle';
 import type { Lang, OrganId } from '../i18n/translations';
 
 interface PhysiologyChartProps {
@@ -150,6 +193,18 @@ interface PhysiologyChartProps {
   pelvisFemaleOut?: PelvisFemaleOutput;
   gallbladderParams?: GallbladderParams;
   gallbladderOut?: GallbladderOutput;
+  kneeParams?: KneeParams;
+  kneeOut?: KneeOutput;
+  colonParams?: ColonParams;
+  colonOut?: ColonOutput;
+  sinusParams?: SinusParams;
+  sinusOut?: SinusOutput;
+  bladderParams?: BladderParams;
+  bladderOut?: BladderOutput;
+  boneParams?: BoneParams;
+  boneOut?: BoneOutput;
+  muscleParams?: MuscleParams;
+  muscleOut?: MuscleOutput;
 }
 
 export const PhysiologyChart: React.FC<PhysiologyChartProps> = ({
@@ -196,6 +251,18 @@ export const PhysiologyChart: React.FC<PhysiologyChartProps> = ({
   pelvisFemaleOut = simulatePelvisFemale(DEFAULT_PELVIS_FEMALE_PARAMS),
   gallbladderParams = DEFAULT_GALLBLADDER_PARAMS,
   gallbladderOut = simulateGallbladder(DEFAULT_GALLBLADDER_PARAMS),
+  kneeParams = DEFAULT_KNEE_PARAMS,
+  kneeOut = simulateKnee(DEFAULT_KNEE_PARAMS),
+  colonParams = DEFAULT_COLON_PARAMS,
+  colonOut = simulateColon(DEFAULT_COLON_PARAMS),
+  sinusParams = DEFAULT_SINUS_PARAMS,
+  sinusOut = simulateSinus(DEFAULT_SINUS_PARAMS),
+  bladderParams = DEFAULT_BLADDER_PARAMS,
+  bladderOut = simulateBladder(DEFAULT_BLADDER_PARAMS),
+  boneParams = DEFAULT_BONE_PARAMS,
+  boneOut = simulateBone(DEFAULT_BONE_PARAMS),
+  muscleParams = DEFAULT_MUSCLE_PARAMS,
+  muscleOut = simulateMuscle(DEFAULT_MUSCLE_PARAMS),
 }) => {
   const width = 340;
   const height = compact ? 124 : 152;
@@ -2514,6 +2581,745 @@ export const PhysiologyChart: React.FC<PhysiologyChartProps> = ({
             transform={`rotate(-90 10 ${pPadT + pPlotH / 2})`}
           >
             mmol/L
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (organ === 'knee') {
+    const kCurve = buildKneeLoadUrateCurve(kneeParams);
+    const kPadT = 24;
+    const kPadR = 16;
+    const kPadB = 22;
+    const kH = compact ? 136 : 158;
+    const kPlotW = width - padL - kPadR;
+    const kPlotH = kH - kPadT - kPadB;
+    const xOfUa = (ua: number) => padL + ((Math.min(700, Math.max(200, ua)) - 200) / 500) * kPlotW;
+    const yOfPct = (pct: number) => kPadT + (1 - Math.min(100, Math.max(0, pct)) / 100) * kPlotH;
+
+    const protPts = kCurve
+      .map((pt) => `${xOfUa(pt.uricAcidUmolL).toFixed(1)},${yOfPct(pt.protectedCrystalPct).toFixed(1)}`)
+      .join(' ');
+    const crysPts = kCurve
+      .map((pt) => `${xOfUa(pt.uricAcidUmolL).toFixed(1)},${yOfPct(pt.crystalPrecipitationPct).toFixed(1)}`)
+      .join(' ');
+    const flarePts = kCurve
+      .map((pt) => `${xOfUa(pt.uricAcidUmolL).toFixed(1)},${yOfPct(pt.flareSynovitisRiskPct).toFixed(1)}`)
+      .join(' ');
+
+    const threshX = xOfUa(URATE_SOLUBILITY_THRESHOLD_UMOLL);
+    const curX = xOfUa(kneeParams.serumUricAcidUmolL);
+    const curY = yOfPct(kneeOut.inflammationIndex * 100);
+    const badgeColor =
+      kneeOut.stateId === 'severe_synovitis'
+        ? 'var(--arterial)'
+        : kneeOut.stateId === 'acute_gout'
+          ? '#b88220'
+          : kneeOut.stateId === 'meniscus_wear'
+            ? '#c96b3b'
+            : 'var(--accent-pine)';
+
+    return (
+      <div className="chart-card">
+        <p className="chart-card-title">{title}</p>
+        <svg viewBox={`0 0 ${width} ${kH}`} width="100%" role="img" aria-label={title}>
+          <g transform={`translate(${padL}, 4)`}>
+            <line x1="0" y1="6" x2="10" y2="6" stroke="#3A6B7C" strokeWidth="1.5" strokeDasharray="3 2" />
+            <text x="13" y="9" fontSize="7.4" fill="var(--text-secondary)">
+              {lang === 'zh' ? '护膝基线' : 'Shield'}
+            </text>
+            <line x1="52" y1="6" x2="62" y2="6" stroke="#B88220" strokeWidth="2.0" />
+            <text x="65" y="9" fontSize="7.4" fill="var(--text-secondary)">
+              {lang === 'zh' ? '析晶' : 'MSU'}
+            </text>
+            <line x1="89" y1="6" x2="99" y2="6" stroke="#B84A39" strokeWidth="2.1" />
+            <text x="102" y="9" fontSize="7.4" fill="var(--text-secondary)">
+              {lang === 'zh' ? '滑膜炎' : 'Flare'}
+            </text>
+          </g>
+          <text x={width - 8} y="13" textAnchor="end" fontSize="7.4" fontWeight="600" fill={badgeColor}>
+            {lang === 'zh'
+              ? `尿酸 ${kneeParams.serumUricAcidUmolL} · ${kneeOut.contactStressMPa}MPa · ${kneeOut.synovialEffusionMl}mL`
+              : `UA ${kneeParams.serumUricAcidUmolL} · ${kneeOut.contactStressMPa}MPa · ${kneeOut.synovialEffusionMl}mL`}
+          </text>
+
+          {/* Safe solubility zone (< 420 umol/L) */}
+          <rect
+            x={padL}
+            y={kPadT}
+            width={Math.max(2, threshX - padL)}
+            height={kPlotH}
+            fill="var(--accent-pine)"
+            opacity="0.09"
+          />
+
+          {[0, 50, 100].map((v) => (
+            <g key={v}>
+              <line
+                x1={padL}
+                y1={yOfPct(v)}
+                x2={width - kPadR}
+                y2={yOfPct(v)}
+                stroke="var(--border-subtle)"
+                strokeWidth="0.9"
+                strokeDasharray="2 2"
+              />
+              <text x={padL - 5} y={yOfPct(v) + 3} textAnchor="end" fontSize="7.8" fill="var(--text-muted)">
+                {v}%
+              </text>
+            </g>
+          ))}
+
+          {/* 420 umol/L solubility threshold vertical line */}
+          <line
+            x1={threshX}
+            y1={kPadT}
+            x2={threshX}
+            y2={kPadT + kPlotH}
+            stroke="#B88220"
+            strokeWidth="1.25"
+            strokeDasharray="3.5 2.5"
+          />
+          <text x={threshX + 3} y={kPadT + 10} fontSize="7.3" fontWeight="600" fill="#a86d14">
+            {lang === 'zh' ? '420 溶解临界线' : '420 Solubility'}
+          </text>
+
+          {[200, 300, 420, 550, 700].map((ua) => (
+            <text key={ua} x={xOfUa(ua)} y={kH - 7} textAnchor="middle" fontSize="7.7" fill="var(--text-muted)">
+              {ua}
+            </text>
+          ))}
+
+          <polyline fill="none" stroke="#3A6B7C" strokeWidth="1.5" strokeDasharray="3.5 2.5" strokeLinejoin="round" points={protPts} />
+          <polyline fill="none" stroke="#B88220" strokeWidth="2.0" strokeLinejoin="round" points={crysPts} />
+          <polyline fill="none" stroke="#B84A39" strokeWidth="2.2" strokeLinejoin="round" points={flarePts} />
+
+          <circle cx={curX} cy={curY} r="4.3" fill={badgeColor} stroke="var(--bg-elevated)" strokeWidth="1.5" />
+
+          <text
+            x={10}
+            y={kPadT + kPlotH / 2}
+            textAnchor="middle"
+            fontSize="7.8"
+            fill="var(--text-muted)"
+            transform={`rotate(-90 10 ${kPadT + kPlotH / 2})`}
+          >
+            {lang === 'zh' ? '风险 %' : 'Risk %'}
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (organ === 'colon') {
+    const cCurve = buildColonAbsorptionCurve(colonParams);
+    const cPadT = 24;
+    const cPadR = 16;
+    const cPadB = 22;
+    const cH = compact ? 136 : 158;
+    const cPlotW = width - padL - cPadR;
+    const cPlotH = cH - cPadT - cPadB;
+    const xOfH = (h: number) => padL + ((Math.min(96, Math.max(6, h)) - 6) / 90) * cPlotW;
+    const yOfMl = (ml: number) => cPadT + (1 - (Math.min(1520, Math.max(450, ml)) - 450) / 1070) * cPlotH;
+    const yOfBristol = (b: number) => cPadT + (1 - (Math.min(7, Math.max(1, b)) - 1) / 6) * cPlotH;
+
+    const waterPts = cCurve
+      .map((pt) => `${xOfH(pt.transitHours).toFixed(1)},${yOfMl(pt.waterReabsorbedMl).toFixed(1)}`)
+      .join(' ');
+    const bristolPts = cCurve
+      .map((pt) => `${xOfH(pt.transitHours).toFixed(1)},${yOfBristol(pt.bristolScale).toFixed(1)}`)
+      .join(' ');
+
+    const curX = xOfH(colonOut.transitHours);
+    const curY = yOfMl(colonOut.waterReabsorbedMl);
+    const badgeColor =
+      colonOut.stateId === 'polyp_warning' || colonOut.stateId === 'osmotic_diarrhea'
+        ? 'var(--arterial)'
+        : colonOut.stateId === 'slow_constipation'
+          ? '#b88220'
+          : 'var(--accent-pine)';
+
+    return (
+      <div className="chart-card">
+        <p className="chart-card-title">{title}</p>
+        <svg viewBox={`0 0 ${width} ${cH}`} width="100%" role="img" aria-label={title}>
+          <g transform={`translate(${padL}, 4)`}>
+            <line x1="0" y1="6" x2="11" y2="6" stroke="var(--venous)" strokeWidth="2.2" />
+            <text x="14" y="9" fontSize="7.8" fill="var(--text-secondary)">
+              {lang === 'zh' ? '回吸水 mL' : 'Water mL'}
+            </text>
+            <line x1="68" y1="6" x2="79" y2="6" stroke="#c98824" strokeWidth="1.6" strokeDasharray="3 2" />
+            <text x="82" y="9" fontSize="7.8" fill="var(--text-secondary)">
+              {lang === 'zh' ? 'Bristol 1–7' : 'Bristol 1–7'}
+            </text>
+          </g>
+          <text x={width - 8} y="13" textAnchor="end" fontSize="7.8" fontWeight="600" fill={badgeColor}>
+            {lang === 'zh'
+              ? `${colonOut.transitHours}h · 吸水 ${colonOut.waterReabsorbedMl}mL · B${colonOut.bristolScale}`
+              : `${colonOut.transitHours}h · ${colonOut.waterReabsorbedMl}mL · B${colonOut.bristolScale}`}
+          </text>
+
+          {/* Optimal 24-36h window band */}
+          <rect
+            x={xOfH(24)}
+            y={cPadT}
+            width={Math.max(4, xOfH(36) - xOfH(24))}
+            height={cPlotH}
+            fill="var(--accent-pine)"
+            opacity="0.13"
+          />
+          <text x={(xOfH(24) + xOfH(36)) / 2} y={cPadT + 9} textAnchor="middle" fontSize="7.0" fill="var(--accent-pine)">
+            {lang === 'zh' ? '24–36h' : '24–36h'}
+          </text>
+
+          {/* Dry constipation & watery diarrhea threshold lines */}
+          <line
+            x1={padL}
+            y1={yOfMl(1460)}
+            x2={width - cPadR}
+            y2={yOfMl(1460)}
+            stroke="#b88220"
+            strokeOpacity="0.65"
+            strokeWidth="1"
+            strokeDasharray="3 2.5"
+          />
+          <text x={width - cPadR - 2} y={yOfMl(1460) + 8.5} textAnchor="end" fontSize="7.1" fill="#a86d14">
+            {lang === 'zh' ? '过干便秘 >1460' : 'Dry >1460'}
+          </text>
+
+          <line
+            x1={padL}
+            y1={yOfMl(850)}
+            x2={width - cPadR}
+            y2={yOfMl(850)}
+            stroke="var(--arterial)"
+            strokeOpacity="0.65"
+            strokeWidth="1"
+            strokeDasharray="3 2.5"
+          />
+          <text x={width - cPadR - 2} y={yOfMl(850) - 2.5} textAnchor="end" fontSize="7.1" fill="var(--arterial)">
+            {lang === 'zh' ? '水样腹泻 <850' : 'Diarrhea <850'}
+          </text>
+
+          {[600, 1000, 1400].map((ml) => (
+            <g key={ml}>
+              <line
+                x1={padL}
+                y1={yOfMl(ml)}
+                x2={width - cPadR}
+                y2={yOfMl(ml)}
+                stroke="var(--border-subtle)"
+                strokeWidth="0.9"
+                strokeDasharray="2 2"
+              />
+              <text x={padL - 4} y={yOfMl(ml) + 3} textAnchor="end" fontSize="7.5" fill="var(--text-muted)">
+                {ml}
+              </text>
+            </g>
+          ))}
+
+          {[6, 24, 36, 65, 96].map((h) => (
+            <text key={h} x={xOfH(h)} y={cH - 7} textAnchor="middle" fontSize="7.7" fill="var(--text-muted)">
+              {h}h
+            </text>
+          ))}
+
+          <polyline fill="none" stroke="#c98824" strokeWidth="1.6" strokeDasharray="3.5 2.5" strokeLinejoin="round" points={bristolPts} />
+          <polyline fill="none" stroke="var(--venous)" strokeWidth="2.3" strokeLinejoin="round" points={waterPts} />
+
+          <circle cx={curX} cy={curY} r="4.3" fill={badgeColor} stroke="var(--bg-elevated)" strokeWidth="1.5" />
+
+          <text
+            x={10}
+            y={cPadT + cPlotH / 2}
+            textAnchor="middle"
+            fontSize="7.8"
+            fill="var(--text-muted)"
+            transform={`rotate(-90 10 ${cPadT + cPlotH / 2})`}
+          >
+            mL/d
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (organ === 'sinus') {
+    const sCurve = buildSinusDrainageCurve(sinusParams);
+    const sPadT = 24;
+    const sPadR = 16;
+    const sPadB = 22;
+    const sH = compact ? 136 : 158;
+    const sPlotW = width - padL - sPadR;
+    const sPlotH = sH - sPadT - sPadB;
+    const xOfE = (e: number) => padL + (Math.min(100, Math.max(0, e)) / 100) * sPlotW;
+    const yOfPct = (pct: number) => sPadT + (1 - Math.min(100, Math.max(0, pct)) / 100) * sPlotH;
+
+    const condPts = sCurve
+      .map((pt) => `${xOfE(pt.edemaPct).toFixed(1)},${yOfPct(pt.conductancePct).toFixed(1)}`)
+      .join(' ');
+    const clrPts = sCurve
+      .map((pt) => `${xOfE(pt.edemaPct).toFixed(1)},${yOfPct(pt.clearancePct).toFixed(1)}`)
+      .join(' ');
+
+    const curX = xOfE(Math.round(sinusOut.swellingIndex * 100));
+    const curY = yOfPct(sinusOut.ostiumPatencyPct);
+    const isBlocked = sinusOut.ostiumPatencyPct < 30;
+    const lineColor = isBlocked
+      ? 'var(--arterial)'
+      : sinusOut.stateId === 'allergic_rhinitis'
+        ? '#b88220'
+        : 'var(--accent-pine)';
+
+    return (
+      <div className="chart-card">
+        <p className="chart-card-title">{title}</p>
+        <svg viewBox={`0 0 ${width} ${sH}`} width="100%" role="img" aria-label={title}>
+          <g transform={`translate(${padL}, 4)`}>
+            <line x1="0" y1="6" x2="11" y2="6" stroke={lineColor} strokeWidth="2.2" />
+            <text x="14" y="9" fontSize="7.7" fill="var(--text-secondary)">
+              {lang === 'zh' ? 'r⁴ 窦口导通' : 'r⁴ OMC'}
+            </text>
+            <line x1="72" y1="6" x2="83" y2="6" stroke="#B88220" strokeWidth="1.6" strokeDasharray="3 2" />
+            <text x="86" y="9" fontSize="7.7" fill="var(--text-secondary)">
+              {lang === 'zh' ? '纤毛清运' : 'Clearance'}
+            </text>
+          </g>
+          <text x={width - 8} y="13" textAnchor="end" fontSize="7.7" fontWeight="600" fill={lineColor}>
+            {lang === 'zh'
+              ? `窦口 ${sinusOut.ostiumPatencyPct}% · 纤毛 ${sinusOut.ciliaryBeatHz}Hz · ${sinusOut.sinusPressureMmHg > 0 ? '+' : ''}${sinusOut.sinusPressureMmHg}mmHg`
+              : `OMC ${sinusOut.ostiumPatencyPct}% · ${sinusOut.ciliaryBeatHz}Hz · ${sinusOut.sinusPressureMmHg > 0 ? '+' : ''}${sinusOut.sinusPressureMmHg}mmHg`}
+          </text>
+
+          {/* Safe drainage zone (65% - 100%) */}
+          <rect
+            x={padL}
+            y={yOfPct(100)}
+            width={sPlotW}
+            height={Math.max(2, yOfPct(65) - yOfPct(100))}
+            fill="var(--accent-pine)"
+            opacity="0.11"
+          />
+
+          {/* 28% Blockage cliff horizontal line */}
+          <line
+            x1={padL}
+            y1={yOfPct(28)}
+            x2={width - sPadR}
+            y2={yOfPct(28)}
+            stroke="#B84A39"
+            strokeOpacity="0.72"
+            strokeWidth="1.15"
+            strokeDasharray="3.5 2.5"
+          />
+          <text x={width - sPadR - 2} y={yOfPct(28) - 2.5} textAnchor="end" fontSize="7.2" fill="#B84A39">
+            {lang === 'zh' ? '28% 窦口堵塞陡崖' : '28% Blockage Cliff'}
+          </text>
+
+          {[0, 50, 100].map((v) => (
+            <g key={v}>
+              <line
+                x1={padL}
+                y1={yOfPct(v)}
+                x2={width - sPadR}
+                y2={yOfPct(v)}
+                stroke="var(--border-subtle)"
+                strokeWidth="0.9"
+                strokeDasharray="2 2"
+              />
+              <text x={padL - 5} y={yOfPct(v) + 3} textAnchor="end" fontSize="7.8" fill="var(--text-muted)">
+                {v}%
+              </text>
+            </g>
+          ))}
+
+          {[0, 25, 50, 75, 100].map((e) => (
+            <text key={e} x={xOfE(e)} y={sH - 7} textAnchor="middle" fontSize="7.7" fill="var(--text-muted)">
+              {e}%
+            </text>
+          ))}
+
+          <polyline fill="none" stroke="#B88220" strokeWidth="1.6" strokeDasharray="3.5 2.5" strokeLinejoin="round" points={clrPts} />
+          <polyline fill="none" stroke={lineColor} strokeWidth="2.3" strokeLinejoin="round" points={condPts} />
+
+          <circle cx={curX} cy={curY} r="4.3" fill={lineColor} stroke="var(--bg-elevated)" strokeWidth="1.5" />
+
+          <text
+            x={10}
+            y={sPadT + sPlotH / 2}
+            textAnchor="middle"
+            fontSize="7.8"
+            fill="var(--text-muted)"
+            transform={`rotate(-90 10 ${sPadT + sPlotH / 2})`}
+          >
+            {lang === 'zh' ? '导通 %' : 'Patency %'}
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (organ === 'bladder') {
+    const bCurve = computeBladderComplianceCurve(bladderParams.holdingHours);
+    const bPadT = 24;
+    const bPadR = 16;
+    const bPadB = 22;
+    const bH = compact ? 136 : 158;
+    const bPlotW = width - padL - bPadR;
+    const bPlotH = bH - bPadT - bPadB;
+    const xOfVol = (v: number) => padL + (Math.min(650, Math.max(0, v)) / 650) * bPlotW;
+    const yOfP = (p: number) => bPadT + (1 - Math.min(60, Math.max(0, p)) / 60) * bPlotH;
+
+    const cmgPts = bCurve
+      .map((pt) => `${xOfVol(pt.volumeMl).toFixed(1)},${yOfP(pt.pressureCmH2O).toFixed(1)}`)
+      .join(' ');
+    const kneeX = xOfVol(400);
+    const curX = xOfVol(bladderOut.bladderVolumeMl);
+    const curY = yOfP(bladderOut.intravesicalPressureCmH2O);
+    const lineColor =
+      bladderOut.stateId === 'stone_obstruction_pyelo'
+        ? 'var(--arterial)'
+        : bladderOut.stateId === 'acute_cystitis_spasm'
+          ? '#c96b3b'
+          : bladderOut.stateId === 'concentrated_crystals'
+            ? '#b88220'
+            : 'var(--accent-pine)';
+
+    return (
+      <div className="chart-card">
+        <p className="chart-card-title">{title}</p>
+        <svg viewBox={`0 0 ${width} ${bH}`} width="100%" role="img" aria-label={title}>
+          <g transform={`translate(${padL}, 4)`}>
+            <line x1="0" y1="6" x2="11" y2="6" stroke={lineColor} strokeWidth="2.2" />
+            <text x="14" y="9" fontSize="7.7" fill="var(--text-secondary)">
+              {lang === 'zh' ? '测压曲线' : 'CMG Curve'}
+            </text>
+            <line x1="66" y1="6" x2="77" y2="6" stroke="#B88220" strokeWidth="1.3" strokeDasharray="3 2" />
+            <text x="80" y="9" fontSize="7.7" fill="var(--text-secondary)">
+              {lang === 'zh' ? '400 mL 排尿阈' : '400 mL Knee'}
+            </text>
+          </g>
+          <text x={width - 8} y="13" textAnchor="end" fontSize="7.7" fontWeight="600" fill={lineColor}>
+            {lang === 'zh'
+              ? `${bladderOut.bladderVolumeMl} mL · ${bladderOut.intravesicalPressureCmH2O} cmH₂O · RS ${bladderOut.oxalateSupersatIndex}`
+              : `${bladderOut.bladderVolumeMl} mL · ${bladderOut.intravesicalPressureCmH2O} cmH2O · RS ${bladderOut.oxalateSupersatIndex}`}
+          </text>
+
+          {/* Laplace low-pressure compliance plateau zone (50-380 mL) */}
+          <rect
+            x={xOfVol(50)}
+            y={bPadT}
+            width={Math.max(4, xOfVol(380) - xOfVol(50))}
+            height={bPlotH}
+            fill="var(--accent-pine)"
+            opacity="0.09"
+          />
+          <text x={(xOfVol(50) + xOfVol(380)) / 2} y={bPadT + 9} textAnchor="middle" fontSize="7.0" fill="var(--accent-pine)">
+            {lang === 'zh' ? '拉普拉斯低压平台' : 'Laplace Plateau'}
+          </text>
+
+          {[0, 20, 40, 60].map((p) => (
+            <g key={p}>
+              <line
+                x1={padL}
+                y1={yOfP(p)}
+                x2={width - bPadR}
+                y2={yOfP(p)}
+                stroke="var(--border-subtle)"
+                strokeWidth="0.9"
+                strokeDasharray="2 2"
+              />
+              <text x={padL - 5} y={yOfP(p) + 3} textAnchor="end" fontSize="7.6" fill="var(--text-muted)">
+                {p}
+              </text>
+            </g>
+          ))}
+
+          {/* High-pressure warning horizontal line (28 cmH2O) */}
+          <line
+            x1={padL}
+            y1={yOfP(28)}
+            x2={width - bPadR}
+            y2={yOfP(28)}
+            stroke="#B84A39"
+            strokeOpacity="0.72"
+            strokeWidth="1.15"
+            strokeDasharray="3.5 2.5"
+          />
+          <text x={padL + 3} y={yOfP(28) - 2.5} fontSize="7.1" fill="#B84A39">
+            {lang === 'zh' ? '高压预警 28 cmH₂O' : 'High Pressure 28'}
+          </text>
+
+          {/* 400 mL Micturition reflex knee vertical line */}
+          <line
+            x1={kneeX}
+            y1={bPadT}
+            x2={kneeX}
+            y2={bPadT + bPlotH}
+            stroke="#B88220"
+            strokeWidth="1.2"
+            strokeDasharray="3.5 2.5"
+          />
+
+          {[0, 150, 300, 400, 550, 650].map((v) => (
+            <text key={v} x={xOfVol(v)} y={bH - 7} textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">
+              {v}
+            </text>
+          ))}
+
+          <polyline fill="none" stroke={lineColor} strokeWidth="2.3" strokeLinejoin="round" points={cmgPts} />
+          <circle cx={curX} cy={curY} r="4.4" fill={lineColor} stroke="var(--bg-elevated)" strokeWidth="1.5" />
+
+          <text
+            x={10}
+            y={bPadT + bPlotH / 2}
+            textAnchor="middle"
+            fontSize="7.4"
+            fill="var(--text-muted)"
+            transform={`rotate(-90 10 ${bPadT + bPlotH / 2})`}
+          >
+            cmH₂O
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (organ === 'bone') {
+    const bnCurve = computeBoneStrengthCurve(
+      boneParams.calciumVitDSupplyPct,
+      boneParams.remodelingImbalancePct
+    );
+    const bnPadT = 24;
+    const bnPadR = 16;
+    const bnPadB = 22;
+    const bnH = compact ? 136 : 158;
+    const bnPlotW = width - padL - bnPadR;
+    const bnPlotH = bnH - bnPadT - bnPadB;
+    const xOfT = (tVal: number) => padL + ((Math.min(1.0, Math.max(-3.6, tVal)) + 3.6) / 4.6) * bnPlotW;
+    const yOfStr = (sVal: number) => bnPadT + (1 - (Math.min(115, Math.max(15, sVal)) - 15) / 100) * bnPlotH;
+
+    const strPts = bnCurve
+      .map((pt) => `${xOfT(pt.bmdTScore).toFixed(1)},${yOfStr(pt.compressiveStrengthPct).toFixed(1)}`)
+      .join(' ');
+    const osteopeniaX = xOfT(-1.0);
+    const osteoX = xOfT(-2.5);
+    const curX = xOfT(boneOut.bmdTScore);
+    const curY = yOfStr(boneOut.compressiveStrengthPct);
+    const lineColor =
+      boneOut.stateId === 'fragility_fracture_risk'
+        ? 'var(--arterial)'
+        : boneOut.stateId === 'osteoporosis_thinning'
+          ? '#c96b3b'
+          : boneOut.stateId === 'osteopenia_warning'
+            ? '#b88220'
+            : 'var(--accent-pine)';
+
+    return (
+      <div className="chart-card">
+        <p className="chart-card-title">{title}</p>
+        <svg viewBox={`0 0 ${width} ${bnH}`} width="100%" role="img" aria-label={title}>
+          <g transform={`translate(${padL}, 4)`}>
+            <line x1="0" y1="6" x2="11" y2="6" stroke={lineColor} strokeWidth="2.2" />
+            <text x="14" y="9" fontSize="7.6" fill="var(--text-secondary)">
+              {lang === 'zh' ? '抗压强度(ρ²)' : 'Strength (ρ²)'}
+            </text>
+          </g>
+          <text x={width - 8} y="13" textAnchor="end" fontSize="7.6" fontWeight="600" fill={lineColor}>
+            {lang === 'zh'
+              ? `T ${boneOut.bmdTScore > 0 ? `+${boneOut.bmdTScore}` : boneOut.bmdTScore} · 强度 ${boneOut.compressiveStrengthPct}% · 孔隙 ${boneOut.trabecularPorosityPct}%`
+              : `T ${boneOut.bmdTScore > 0 ? `+${boneOut.bmdTScore}` : boneOut.bmdTScore} · Str ${boneOut.compressiveStrengthPct}% · Por ${boneOut.trabecularPorosityPct}%`}
+          </text>
+
+          {/* Healthy BMD zone (T >= -1.0) */}
+          <rect
+            x={osteopeniaX}
+            y={bnPadT}
+            width={Math.max(4, width - bnPadR - osteopeniaX)}
+            height={bnPlotH}
+            fill="var(--accent-pine)"
+            opacity="0.10"
+          />
+          {/* Severe osteoporosis zone (T <= -2.5) */}
+          <rect
+            x={padL}
+            y={bnPadT}
+            width={Math.max(4, osteoX - padL)}
+            height={bnPlotH}
+            fill="var(--arterial)"
+            opacity="0.08"
+          />
+
+          {[25, 50, 75, 100].map((v) => (
+            <g key={v}>
+              <line
+                x1={padL}
+                y1={yOfStr(v)}
+                x2={width - bnPadR}
+                y2={yOfStr(v)}
+                stroke="var(--border-subtle)"
+                strokeWidth="0.9"
+                strokeDasharray="2 2"
+              />
+              <text x={padL - 5} y={yOfStr(v) + 3} textAnchor="end" fontSize="7.6" fill="var(--text-muted)">
+                {v}%
+              </text>
+            </g>
+          ))}
+
+          {/* WHO T=-1.0 & T=-2.5 thresholds */}
+          <line x1={osteopeniaX} y1={bnPadT} x2={osteopeniaX} y2={bnPadT + bnPlotH} stroke="#B88220" strokeWidth="1.2" strokeDasharray="3.5 2.5" />
+          <text x={osteopeniaX + 2.5} y={bnPadT + 9} fontSize="7.0" fontWeight="600" fill="#a86d14">
+            {lang === 'zh' ? 'T=-1.0 减量' : 'T=-1.0'}
+          </text>
+
+          <line x1={osteoX} y1={bnPadT} x2={osteoX} y2={bnPadT + bnPlotH} stroke="#B84A39" strokeWidth="1.2" strokeDasharray="3.5 2.5" />
+          <text x={osteoX + 2.5} y={bnPadT + 9} fontSize="7.0" fontWeight="600" fill="#B84A39">
+            {lang === 'zh' ? 'T=-2.5 疏松' : 'T=-2.5'}
+          </text>
+
+          {[-3.5, -2.5, -1.0, 0, 1.0].map((tv) => (
+            <text key={tv} x={xOfT(tv)} y={bnH - 7} textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">
+              {tv > 0 ? `+${tv.toFixed(1)}` : tv.toFixed(1)}
+            </text>
+          ))}
+
+          <polyline fill="none" stroke={lineColor} strokeWidth="2.3" strokeLinejoin="round" points={strPts} />
+          <circle cx={curX} cy={curY} r="4.4" fill={lineColor} stroke="var(--bg-elevated)" strokeWidth="1.5" />
+
+          <text
+            x={10}
+            y={bnPadT + bnPlotH / 2}
+            textAnchor="middle"
+            fontSize="7.6"
+            fill="var(--text-muted)"
+            transform={`rotate(-90 10 ${bnPadT + bnPlotH / 2})`}
+          >
+            {lang === 'zh' ? '强度 %' : 'Strength %'}
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (organ === 'muscle') {
+    const mCurve = computeMuscleRecoveryCurve(
+      muscleParams.eccentricLoadPct,
+      muscleParams.acuteCareMistakePct
+    );
+    const mPadT = 24;
+    const mPadR = 16;
+    const mPadB = 22;
+    const mH = compact ? 136 : 158;
+    const mPlotW = width - padL - mPadR;
+    const mPlotH = mH - mPadT - mPadB;
+    const xOfHr = (h: number) => padL + (Math.min(120, Math.max(0, h)) / 120) * mPlotW;
+    const yOfPct = (pct: number) => mPadT + (1 - Math.min(100, Math.max(0, pct)) / 100) * mPlotH;
+
+    const curPts = mCurve
+      .map((pt) => `${xOfHr(pt.hoursPostExercise).toFixed(1)},${yOfPct(pt.currentSorenessEdemaPct).toFixed(1)}`)
+      .join(' ');
+    const basePts = mCurve
+      .map((pt) => `${xOfHr(pt.hoursPostExercise).toFixed(1)},${yOfPct(pt.peaceLoveBaselinePct).toFixed(1)}`)
+      .join(' ');
+
+    const peakPt = mCurve.reduce(
+      (best, pt) => (pt.currentSorenessEdemaPct > best.currentSorenessEdemaPct ? pt : best),
+      mCurve[0]
+    );
+    const lineColor =
+      muscleOut.stateId === 'acute_sprain_hematoma'
+        ? 'var(--arterial)'
+        : muscleOut.stateId === 'neurogenic_cramp'
+          ? '#c96b3b'
+          : muscleOut.stateId === 'doms_microtear'
+            ? '#b88220'
+            : 'var(--accent-pine)';
+
+    return (
+      <div className="chart-card">
+        <p className="chart-card-title">{title}</p>
+        <svg viewBox={`0 0 ${width} ${mH}`} width="100%" role="img" aria-label={title}>
+          <g transform={`translate(${padL}, 4)`}>
+            <line x1="0" y1="6" x2="11" y2="6" stroke={lineColor} strokeWidth="2.2" />
+            <text x="14" y="9" fontSize="7.6" fill="var(--text-secondary)">
+              {lang === 'zh' ? '当前处置' : 'Current'}
+            </text>
+            <line x1="58" y1="6" x2="69" y2="6" stroke="#3A6B7C" strokeWidth="1.6" strokeDasharray="3 2" />
+            <text x="72" y="9" fontSize="7.6" fill="var(--text-secondary)">
+              PEACE & LOVE
+            </text>
+          </g>
+          <text x={width - 8} y="13" textAnchor="end" fontSize="7.6" fontWeight="600" fill={lineColor}>
+            {lang === 'zh'
+              ? `水肿 ${muscleOut.edemaIndexPct}% · 恢复 ${muscleOut.recoveryDays}天`
+              : `Edema ${muscleOut.edemaIndexPct}% · ${muscleOut.recoveryDays}d`}
+          </text>
+
+          {/* 24-72h DOMS peak window */}
+          <rect
+            x={xOfHr(24)}
+            y={mPadT}
+            width={Math.max(4, xOfHr(72) - xOfHr(24))}
+            height={mPlotH}
+            fill="#B88220"
+            opacity="0.10"
+          />
+          <text x={(xOfHr(24) + xOfHr(72)) / 2} y={mPadT + 9} textAnchor="middle" fontSize="7.0" fill="#9a6b15">
+            {lang === 'zh' ? '24–72h DOMS 峰窗' : '24–72h DOMS Window'}
+          </text>
+
+          {[0, 50, 100].map((v) => (
+            <g key={v}>
+              <line
+                x1={padL}
+                y1={yOfPct(v)}
+                x2={width - mPadR}
+                y2={yOfPct(v)}
+                stroke="var(--border-subtle)"
+                strokeWidth="0.9"
+                strokeDasharray="2 2"
+              />
+              <text x={padL - 5} y={yOfPct(v) + 3} textAnchor="end" fontSize="7.6" fill="var(--text-muted)">
+                {v}%
+              </text>
+            </g>
+          ))}
+
+          {/* 45% DOMS & 70% Edema Escalation thresholds */}
+          <line x1={padL} y1={yOfPct(45)} x2={width - mPadR} y2={yOfPct(45)} stroke="#B88220" strokeOpacity="0.65" strokeWidth="1" strokeDasharray="3 2.5" />
+          <line x1={padL} y1={yOfPct(70)} x2={width - mPadR} y2={yOfPct(70)} stroke="#B84A39" strokeOpacity="0.72" strokeWidth="1.15" strokeDasharray="3.5 2.5" />
+          <text x={width - mPadR - 2} y={yOfPct(70) - 2.5} textAnchor="end" fontSize="7.0" fill="#B84A39">
+            {lang === 'zh' ? '70% 水肿恶化线' : '70% Edema Alert'}
+          </text>
+
+          {[0, 24, 48, 72, 96, 120].map((h) => (
+            <text key={h} x={xOfHr(h)} y={mH - 7} textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">
+              {h}h
+            </text>
+          ))}
+
+          <polyline fill="none" stroke="#3A6B7C" strokeWidth="1.65" strokeDasharray="3.5 2.5" strokeLinejoin="round" points={basePts} />
+          <polyline fill="none" stroke={lineColor} strokeWidth="2.3" strokeLinejoin="round" points={curPts} />
+          <circle
+            cx={xOfHr(peakPt.hoursPostExercise)}
+            cy={yOfPct(peakPt.currentSorenessEdemaPct)}
+            r="4.3"
+            fill={lineColor}
+            stroke="var(--bg-elevated)"
+            strokeWidth="1.5"
+          />
+
+          <text
+            x={10}
+            y={mPadT + mPlotH / 2}
+            textAnchor="middle"
+            fontSize="7.6"
+            fill="var(--text-muted)"
+            transform={`rotate(-90 10 ${mPadT + mPlotH / 2})`}
+          >
+            {lang === 'zh' ? '水肿/酸痛 %' : 'Edema/DOMS %'}
           </text>
         </svg>
       </div>

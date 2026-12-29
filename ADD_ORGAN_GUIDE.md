@@ -1,6 +1,8 @@
 # NH MNK 新器官扩展工程规范（新窗口省额度速查手册）
 
-> 本文件供新开对话窗口快速对齐项目基线，**避免重复扫描全库浪费额度**。当前已完工 **16 个 3D 器官模块**（基础 9 器官 + 一期 7 模块），新增器官时以 `thyroid` / `brain` / `eye` 为参考样本即可，无需通读全部历史器官代码。
+> **项目契约与验收门禁**：任何新器官或功能改动须先对齐 [`PRODUCT.md`](./PRODUCT.md)（产品边界与 5 步因果不变量）、[`DESIGN.md`](./DESIGN.md)（方案 A 视觉与 Blender 3D 硬规）与 [`VERIFY.md`](./VERIFY.md)（三层强制验收门禁），交付前必须通过 `npm.cmd run verify`。
+> **协作范式升级**：旧版 Word 提示词手册（`NH_MNK_新窗口提示词手册*.docx`）已弃用，后续新增器官与多模块迭代统一采用单窗口 `run_workflow` / `/teamwork` 执行。
+> 本文件供快速对齐工程改动点，**避免重复扫描全库浪费额度**；新增器官时以 `thyroid` / `brain` / `eye` 为参考样本即可，无需通读全部历史器官代码。
 
 ---
 
@@ -54,6 +56,20 @@
 
 ## 四、 极简省额度验收流程（仅跑 1 轮）
 
-1. 执行 `npm.cmd run build` 确保 TypeScript 与 Vite **0 错误**。
-2. 重启 8799 服务并检查 `/api/notes?organ=<id>` 与 `/models/<id>.glb` 返回 `200 OK`。
+1. 执行 `npm.cmd run verify` 确保 26 模块跨注册表一致、GLB `< 3.8 MB`、脱敏通过且 `tsc -b && vite build` **0 错误**。
+2. 重启 8799 服务并运行 `python scripts/verify_mnk.py --live --skip-build`，核验 `/api/health`、`/api/notes?organ=<id>` 与 `/models/<id>.glb` 全部返回 `200 OK`。
 3. 浏览器打开 `http://127.0.0.1:8799`（1440×900）跑 **1 次精简检查**：核实 0 控制台报错 + 截 **2 张图**（首页新入口 + 新模块核心病变态/自测态），`read_file` 肉眼无穿模无遮挡即交付。
+
+---
+
+## 五、 v1.0 封板 26 模块分组总表（已全部上线验收）
+
+| 分组 ID | 中文分组名称 | 已上线模块 ID（共 26 个） |
+| --- | --- | --- |
+| `cardiopulmonary` | 心肺与气道循环 | `alveolus`, `heart`, `airway`, `sinus`, `vein`, `immune` |
+| `digestive` | 口腔与消化代谢 | `tooth`, `stomach`, `liver`, `gallbladder`, `pancreas`, `colon` |
+| `renal_endocrine` | 泌尿与内分泌轴 | `nephron`, `bladder`, `thyroid` |
+| `neuro_sensory` | 神经与精密感官 | `brain`, `eye`, `ear` |
+| `musculoskeletal_surface` | 运动力学与体表 | `spine`, `knee`, `bone`, `muscle`, `skin` |
+| `pelvic_emergency` | 两性盆腔急症 | `pelvis_male`, `pelvis_female` |
+| `pathology_oncology` | 病理与防癌专题 | `tumor` |

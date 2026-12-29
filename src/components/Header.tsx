@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Globe,
   Moon,
   RefreshCw,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Lang, OrganId, TranslationBundle } from '../i18n/translations';
 import type { LocalAssistantStatus } from '../services/localAssistant';
+import type { PracticalFinderTab } from './PracticalFinderModal';
 
 export type AppView = 'atlas' | 'organ';
 
@@ -25,6 +27,7 @@ interface HeaderProps {
   rebuilding: boolean;
   onBackToAtlas: () => void;
   onSelectOrgan: (organ: OrganId) => void;
+  onOpenFinder: (tab?: PracticalFinderTab) => void;
   onOpenAiExplainer: () => void;
   onToggleLang: () => void;
   onToggleTheme: () => void;
@@ -43,19 +46,19 @@ const ORGAN_GROUPS: OrganGroup[] = [
     id: 'cardiopulmonary',
     labelZh: '心肺与气道循环',
     labelEn: 'Cardiopulmonary & Vascular',
-    organs: ['alveolus', 'heart', 'airway', 'vein', 'immune'],
+    organs: ['alveolus', 'heart', 'airway', 'sinus', 'vein', 'immune'],
   },
   {
     id: 'digestive',
     labelZh: '口腔与消化代谢',
     labelEn: 'Oral, Digestive & Hepatic',
-    organs: ['tooth', 'stomach', 'liver', 'gallbladder', 'pancreas'],
+    organs: ['tooth', 'stomach', 'liver', 'gallbladder', 'pancreas', 'colon'],
   },
   {
     id: 'renal_endocrine',
     labelZh: '泌尿与内分泌轴',
     labelEn: 'Renal & Endocrine',
-    organs: ['nephron', 'thyroid'],
+    organs: ['nephron', 'bladder', 'thyroid'],
   },
   {
     id: 'neuro_sensory',
@@ -66,8 +69,8 @@ const ORGAN_GROUPS: OrganGroup[] = [
   {
     id: 'musculoskeletal_surface',
     labelZh: '运动力学与体表',
-    labelEn: 'Spine & Thermoregulation',
-    organs: ['spine', 'skin'],
+    labelEn: 'Musculoskeletal & Surface',
+    organs: ['spine', 'knee', 'bone', 'muscle', 'skin'],
   },
   {
     id: 'pelvic_emergency',
@@ -104,6 +107,12 @@ const FLAT_ORGAN_ORDER: OrganId[] = [
   'pelvis_female',
   'gallbladder',
   'pancreas',
+  'knee',
+  'colon',
+  'sinus',
+  'bladder',
+  'bone',
+  'muscle',
 ];
 
 export const Header: React.FC<HeaderProps> = ({
@@ -116,6 +125,7 @@ export const Header: React.FC<HeaderProps> = ({
   rebuilding,
   onBackToAtlas,
   onSelectOrgan,
+  onOpenFinder,
   onOpenAiExplainer,
   onToggleLang,
   onToggleTheme,
@@ -270,6 +280,16 @@ export const Header: React.FC<HeaderProps> = ({
             <RefreshCw size={13} className={rebuilding ? 'spin' : ''} />
           </button>
         )}
+
+        <button
+          type="button"
+          className="icon-btn header-finder-btn"
+          onClick={() => onOpenFinder('lab')}
+          title={lang === 'zh' ? '生活实用速查（体检指标速查 · 急诊红旗口袋卡）' : 'Practical Reference Workbench'}
+        >
+          <Compass size={13} style={{ color: 'var(--accent-pine)' }} />
+          <span>{lang === 'zh' ? '生活速查' : 'Quick Finder'}</span>
+        </button>
 
         <button
           type="button"

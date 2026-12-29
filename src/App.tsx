@@ -4,7 +4,13 @@ import { BodyAtlasHome } from './components/BodyAtlasHome';
 import { ControlPanel } from './components/ControlPanel';
 import { Header, type AppView } from './components/Header';
 import { OrganViewport, type AlveolusFocusParam } from './components/OrganViewport';
+import {
+  PracticalFinderModal,
+  type PracticalFinderTab,
+  type PresetJumpOrigin,
+} from './components/PracticalFinderModal';
 import { SelectionExplainer } from './components/SelectionExplainer';
+import type { PresetParamsOverride } from './data/labIndicators';
 import {
   DEFAULT_AIRWAY_PARAMS,
   simulateAirway,
@@ -108,7 +114,42 @@ import {
   simulatePelvisFemale,
   type PelvisFemaleParams,
 } from './engines/pelvisFemale';
+import {
+  DEFAULT_KNEE_PARAMS,
+  simulateKnee,
+  type KneeParams,
+} from './engines/knee';
+import {
+  DEFAULT_COLON_PARAMS,
+  simulateColon,
+  type ColonParams,
+} from './engines/colon';
+import {
+  DEFAULT_SINUS_PARAMS,
+  simulateSinus,
+  type SinusParams,
+} from './engines/sinus';
+import {
+  DEFAULT_BLADDER_PARAMS,
+  simulateBladder,
+  type BladderParams,
+} from './engines/bladder';
+import {
+  DEFAULT_BONE_PARAMS,
+  simulateBone,
+  type BoneParams,
+} from './engines/bone';
+import {
+  DEFAULT_MUSCLE_PARAMS,
+  simulateMuscle,
+  type MuscleParams,
+} from './engines/muscle';
 import { TRANSLATIONS, type Lang, type OrganId } from './i18n/translations';
+import {
+  loadMasteredProgress,
+  recordMasteredChallenge,
+  type MasteredProgressMap,
+} from './services/learningProgress';
 import {
   createNote,
   fetchNotes,
@@ -176,6 +217,15 @@ export const App: React.FC = () => {
   const [aiOpenNonce, setAiOpenNonce] = useState(0);
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
 
+  // Practical Finder Workbench (2B) & Preset Origin Banner + Mastered Progress
+  const [finderOpen, setFinderOpen] = useState(false);
+  const [finderTab, setFinderTab] = useState<PracticalFinderTab>('lab');
+  const [finderLabId, setFinderLabId] = useState<string | null>(null);
+  const [presetOriginBanner, setPresetOriginBanner] = useState<PresetJumpOrigin | null>(null);
+  const [masteredProgress, setMasteredProgress] = useState<MasteredProgressMap>(() =>
+    loadMasteredProgress()
+  );
+
   const [alveolusParams, setAlveolusParams] = useState<AlveolusParams>(DEFAULT_ALVEOLUS_PARAMS);
   const [nephronParams, setNephronParams] = useState<NephronParams>(DEFAULT_NEPHRON_PARAMS);
   const [stomachParams, setStomachParams] = useState<StomachParams>(DEFAULT_STOMACH_PARAMS);
@@ -202,6 +252,12 @@ export const App: React.FC = () => {
   const [pelvisFemaleParams, setPelvisFemaleParams] = useState<PelvisFemaleParams>(
     DEFAULT_PELVIS_FEMALE_PARAMS
   );
+  const [kneeParams, setKneeParams] = useState<KneeParams>(DEFAULT_KNEE_PARAMS);
+  const [colonParams, setColonParams] = useState<ColonParams>(DEFAULT_COLON_PARAMS);
+  const [sinusParams, setSinusParams] = useState<SinusParams>(DEFAULT_SINUS_PARAMS);
+  const [bladderParams, setBladderParams] = useState<BladderParams>(DEFAULT_BLADDER_PARAMS);
+  const [boneParams, setBoneParams] = useState<BoneParams>(DEFAULT_BONE_PARAMS);
+  const [muscleParams, setMuscleParams] = useState<MuscleParams>(DEFAULT_MUSCLE_PARAMS);
 
   const [assistant, setAssistant] = useState<LocalAssistantStatus>({
     online: false,
@@ -357,6 +413,48 @@ export const App: React.FC = () => {
     },
     [stopEpley]
   );
+  const handleManualKnee = useCallback(
+    (next: KneeParams) => {
+      stopEpley();
+      setKneeParams(next);
+    },
+    [stopEpley]
+  );
+  const handleManualColon = useCallback(
+    (next: ColonParams) => {
+      stopEpley();
+      setColonParams(next);
+    },
+    [stopEpley]
+  );
+  const handleManualSinus = useCallback(
+    (next: SinusParams) => {
+      stopEpley();
+      setSinusParams(next);
+    },
+    [stopEpley]
+  );
+  const handleManualBladder = useCallback(
+    (next: BladderParams) => {
+      stopEpley();
+      setBladderParams(next);
+    },
+    [stopEpley]
+  );
+  const handleManualBone = useCallback(
+    (next: BoneParams) => {
+      stopEpley();
+      setBoneParams(next);
+    },
+    [stopEpley]
+  );
+  const handleManualMuscle = useCallback(
+    (next: MuscleParams) => {
+      stopEpley();
+      setMuscleParams(next);
+    },
+    [stopEpley]
+  );
 
   // One-click 4-Step Epley Sequence Cascade inside Inner Ear Step 04
   useEffect(() => {
@@ -456,6 +554,12 @@ export const App: React.FC = () => {
     () => simulatePelvisFemale(pelvisFemaleParams),
     [pelvisFemaleParams]
   );
+  const kneeOut = useMemo(() => simulateKnee(kneeParams), [kneeParams]);
+  const colonOut = useMemo(() => simulateColon(colonParams), [colonParams]);
+  const sinusOut = useMemo(() => simulateSinus(sinusParams), [sinusParams]);
+  const bladderOut = useMemo(() => simulateBladder(bladderParams), [bladderParams]);
+  const boneOut = useMemo(() => simulateBone(boneParams), [boneParams]);
+  const muscleOut = useMemo(() => simulateMuscle(muscleParams), [muscleParams]);
 
   const handleSelectOrgan = useCallback(
     (nextOrgan: OrganId) => {
@@ -464,6 +568,7 @@ export const App: React.FC = () => {
       setSelectedAtlasOrgan(nextOrgan);
       setGuidedStep(0);
       setAlveolusFocusParam(null);
+      setPresetOriginBanner(null);
       setView('organ');
     },
     [stopEpley]
@@ -473,8 +578,19 @@ export const App: React.FC = () => {
     stopEpley();
     setSelectedAtlasOrgan(organ);
     setAlveolusFocusParam(null);
+    setPresetOriginBanner(null);
     setView('atlas');
   }, [organ, stopEpley]);
+
+  const handleOpenFinder = useCallback((tab: PracticalFinderTab = 'lab', labId?: string) => {
+    setFinderTab(tab);
+    setFinderLabId(labId ?? null);
+    setFinderOpen(true);
+  }, []);
+
+  const handleChallengeCorrect = useCallback((targetOrgan: OrganId, challengeId: string) => {
+    setMasteredProgress((prev) => recordMasteredChallenge(prev, targetOrgan, challengeId));
+  }, []);
 
   const handleChangeGuidedStep = useCallback(
     (step: number) => {
@@ -488,153 +604,255 @@ export const App: React.FC = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  // Apply Clinical Challenge verifyParams directly to the 3D organ & jump camera to proof step
-  const handleApplyChallenge = useCallback(
-    (verifyParams: Record<string, number | string | boolean>, stepIndex: number) => {
-      stopEpley();
+  // Unified engine parameter override helper shared by Challenges & Practical Finder presets
+  const applyParamsToOrgan = useCallback(
+    (targetOrgan: OrganId, override: PresetParamsOverride) => {
       const num = (k: string, fallback: number) =>
-        typeof verifyParams[k] === 'number' ? (verifyParams[k] as number) : fallback;
+        typeof override[k] === 'number' ? (override[k] as number) : fallback;
 
-      if (organ === 'alveolus') {
+      if (targetOrgan === 'alveolus') {
         setAlveolusParams((prev) => ({
           ventilation: num('ventilation', prev.ventilation),
           membraneThickness: num('membraneThickness', prev.membraneThickness),
           bloodFlow: num('bloodFlow', prev.bloodFlow),
           inspiredO2Pct: num('inspiredO2Pct', prev.inspiredO2Pct),
         }));
-      } else if (organ === 'nephron') {
+      } else if (targetOrgan === 'nephron') {
         setNephronParams((prev) => ({
           bloodGlucose: num('bloodGlucose', prev.bloodGlucose),
           glomerularPressure: num('glomerularPressure', prev.glomerularPressure),
           oncoticPressure: num('oncoticPressure', prev.oncoticPressure),
         }));
-      } else if (organ === 'stomach') {
+      } else if (targetOrgan === 'stomach') {
         setStomachParams((prev) => ({
           acidLoad: num('acidLoad', prev.acidLoad),
           lesTone: num('lesTone', prev.lesTone),
           mucosaBarrier: num('mucosaBarrier', prev.mucosaBarrier),
-          posture:
-            verifyParams.posture !== undefined ? decodePosture(verifyParams.posture) : prev.posture,
+          posture: override.posture !== undefined ? decodePosture(override.posture) : prev.posture,
         }));
-      } else if (organ === 'heart') {
+      } else if (targetOrgan === 'heart') {
         setHeartParams((prev) => ({
           heartRate: num('heartRate', prev.heartRate),
           plaqueStenosisPct: num('plaqueStenosisPct', prev.plaqueStenosisPct),
           systolicBp: num('systolicBp', prev.systolicBp),
           diastolicBp: num('diastolicBp', prev.diastolicBp),
         }));
-      } else if (organ === 'skin') {
+      } else if (targetOrgan === 'skin') {
         setSkinParams((prev) => ({
           setPointC: num('setPointC', prev.setPointC),
           coreTempC: num('coreTempC', prev.coreTempC),
           ambientTempC: num('ambientTempC', prev.ambientTempC),
           humidityPct: num('humidityPct', prev.humidityPct),
         }));
-      } else if (organ === 'ear') {
-        const rawStage = num('epleyStage', earParams.epleyStage);
-        const safeStage = ([0, 1, 2, 3, 4].includes(rawStage) ? rawStage : 0) as EpleyStage;
-        setEarParams((prev) => ({
-          otolithBurden: num('otolithBurden', prev.otolithBurden),
-          headPitchDeg: num('headPitchDeg', prev.headPitchDeg),
-          headTurnSpeed: num('headTurnSpeed', prev.headTurnSpeed),
-          epleyStage: safeStage,
-        }));
-      } else if (organ === 'eye') {
+      } else if (targetOrgan === 'ear') {
+        setEarParams((prev) => {
+          const rawStage = num('epleyStage', prev.epleyStage);
+          const safeStage = ([0, 1, 2, 3, 4].includes(rawStage) ? rawStage : 0) as EpleyStage;
+          return {
+            otolithBurden: num('otolithBurden', prev.otolithBurden),
+            headPitchDeg: num('headPitchDeg', prev.headPitchDeg),
+            headTurnSpeed: num('headTurnSpeed', prev.headTurnSpeed),
+            epleyStage: safeStage,
+          };
+        });
+      } else if (targetOrgan === 'eye') {
         setEyeParams((prev) => ({
           ambientLightPct: num('ambientLightPct', prev.ambientLightPct),
           angleWidthDeg: num('angleWidthDeg', prev.angleWidthDeg),
           aqueousProduction: num('aqueousProduction', prev.aqueousProduction),
         }));
-      } else if (organ === 'liver') {
+      } else if (targetOrgan === 'liver') {
         setLiverParams((prev) => ({
           alcoholUnits: num('alcoholUnits', prev.alcoholUnits),
           aldh2Deficient:
-            typeof verifyParams.aldh2Deficient === 'boolean'
-              ? verifyParams.aldh2Deficient
+            typeof override.aldh2Deficient === 'boolean'
+              ? override.aldh2Deficient
               : prev.aldh2Deficient,
           acetaminophenMg: num('acetaminophenMg', prev.acetaminophenMg),
           fastingHours: num('fastingHours', prev.fastingHours),
         }));
-      } else if (organ === 'brain') {
+      } else if (targetOrgan === 'brain') {
         setBrainParams((prev) => ({
           hematomaMl: num('hematomaMl', prev.hematomaMl),
           bleedRateMlPerHr: num('bleedRateMlPerHr', prev.bleedRateMlPerHr),
           headElevationDeg: num('headElevationDeg', prev.headElevationDeg),
         }));
-      } else if (organ === 'immune') {
+      } else if (targetOrgan === 'immune') {
         setImmuneParams((prev) => ({
           allergenLoad: num('allergenLoad', prev.allergenLoad),
           minutesElapsed: num('minutesElapsed', prev.minutesElapsed),
           epinephrineDoseMg: num('epinephrineDoseMg', prev.epinephrineDoseMg),
         }));
-      } else if (organ === 'airway') {
+      } else if (targetOrgan === 'airway') {
         setAirwayParams((prev) => ({
           swallowPhasePct: num('swallowPhasePct', prev.swallowPhasePct),
           obstructionPct: num('obstructionPct', prev.obstructionPct),
           intervention:
-            verifyParams.intervention !== undefined
-              ? decodeAirwayIntervention(verifyParams.intervention)
+            override.intervention !== undefined
+              ? decodeAirwayIntervention(override.intervention)
               : prev.intervention,
           thrustForcePct: num('thrustForcePct', prev.thrustForcePct),
         }));
-      } else if (organ === 'vein') {
+      } else if (targetOrgan === 'vein') {
         setVeinParams((prev) => ({
           sittingHours: num('sittingHours', prev.sittingHours),
           anklePumpPerHr: num('anklePumpPerHr', prev.anklePumpPerHr),
           calfMassageForce: num('calfMassageForce', prev.calfMassageForce),
         }));
-      } else if (organ === 'spine') {
+      } else if (targetOrgan === 'spine') {
         setSpineParams((prev) => ({
           lumbarFlexionDeg: num('lumbarFlexionDeg', prev.lumbarFlexionDeg),
           loadAndHoldKg: num('loadAndHoldKg', prev.loadAndHoldKg),
           hipHingeAndBreakPct: num('hipHingeAndBreakPct', prev.hipHingeAndBreakPct),
         }));
-      } else if (organ === 'thyroid') {
+      } else if (targetOrgan === 'thyroid') {
         setThyroidParams((prev) => ({
           follicleDrivePct: num('follicleDrivePct', prev.follicleDrivePct),
           iodineSupplyPct: num('iodineSupplyPct', prev.iodineSupplyPct),
           sympatheticStressPct: num('sympatheticStressPct', prev.sympatheticStressPct),
         }));
-      } else if (organ === 'tooth') {
+      } else if (targetOrgan === 'tooth') {
         setToothParams((prev) => ({
           sugarExposureFreq: num('sugarExposureFreq', prev.sugarExposureFreq),
           flossFluoridePct: num('flossFluoridePct', prev.flossFluoridePct),
           thermalStimulus: num('thermalStimulus', prev.thermalStimulus),
         }));
-      } else if (organ === 'gallbladder') {
+      } else if (targetOrgan === 'gallbladder') {
         setGallbladderParams((prev) => ({
           fastingHours: num('fastingHours', prev.fastingHours),
           mealFatGrams: num('mealFatGrams', prev.mealFatGrams),
           stoneBurdenPct: num('stoneBurdenPct', prev.stoneBurdenPct),
         }));
-      } else if (organ === 'tumor') {
+      } else if (targetOrgan === 'tumor') {
         setTumorParams((prev) => ({
           mutationLoadPct: num('mutationLoadPct', prev.mutationLoadPct),
           mmpInvasionPct: num('mmpInvasionPct', prev.mmpInvasionPct),
           pdl1EscapePct: num('pdl1EscapePct', prev.pdl1EscapePct),
         }));
-      } else if (organ === 'pancreas') {
+      } else if (targetOrgan === 'pancreas') {
         setPancreasParams((prev) => ({
           mealGlycemicLoad: num('mealGlycemicLoad', prev.mealGlycemicLoad),
           insulinSensitivityPct: num('insulinSensitivityPct', prev.insulinSensitivityPct),
           bingeFatAlcoholPct: num('bingeFatAlcoholPct', prev.bingeFatAlcoholPct),
         }));
-      } else if (organ === 'pelvis_male') {
+      } else if (targetOrgan === 'pelvis_male') {
         setPelvisMaleParams((prev) => ({
           torsionAngleDeg: num('torsionAngleDeg', prev.torsionAngleDeg),
           elapsedHours: num('elapsedHours', prev.elapsedHours),
           bellClapperLaxity: num('bellClapperLaxity', prev.bellClapperLaxity),
         }));
-      } else if (organ === 'pelvis_female') {
+      } else if (targetOrgan === 'pelvis_female') {
         setPelvisFemaleParams((prev) => ({
           cycleDay: num('cycleDay', prev.cycleDay),
           intraAbdominalImpact: num('intraAbdominalImpact', prev.intraAbdominalImpact),
           delayHours: num('delayHours', prev.delayHours),
         }));
+      } else if (targetOrgan === 'knee') {
+        setKneeParams((prev) => ({
+          jointLoadIndex: num('jointLoadIndex', prev.jointLoadIndex),
+          serumUricAcidUmolL: num('serumUricAcidUmolL', prev.serumUricAcidUmolL),
+          rehabSupportPct: num('rehabSupportPct', prev.rehabSupportPct),
+        }));
+      } else if (targetOrgan === 'colon') {
+        setColonParams((prev) => ({
+          dietaryFiberGrams: num('dietaryFiberGrams', prev.dietaryFiberGrams),
+          transitSpeedPct: num('transitSpeedPct', prev.transitSpeedPct),
+          mucosaRiskLoadPct: num('mucosaRiskLoadPct', prev.mucosaRiskLoadPct),
+        }));
+      } else if (targetOrgan === 'sinus') {
+        setSinusParams((prev) => ({
+          allergenIrritantLoad: num('allergenIrritantLoad', prev.allergenIrritantLoad),
+          mucosalDrynessColdPct: num('mucosalDrynessColdPct', prev.mucosalDrynessColdPct),
+          salineIrrigationPct: num('salineIrrigationPct', prev.salineIrrigationPct),
+        }));
+      } else if (targetOrgan === 'bladder') {
+        setBladderParams((prev) => ({
+          dailyWaterL: num('dailyWaterL', prev.dailyWaterL),
+          holdingHours: num('holdingHours', prev.holdingHours),
+          stoneUtiLoadPct: num('stoneUtiLoadPct', prev.stoneUtiLoadPct),
+        }));
+      } else if (targetOrgan === 'bone') {
+        setBoneParams((prev) => ({
+          mechanicalLoadPct: num('mechanicalLoadPct', prev.mechanicalLoadPct),
+          calciumVitDSupplyPct: num('calciumVitDSupplyPct', prev.calciumVitDSupplyPct),
+          remodelingImbalancePct: num('remodelingImbalancePct', prev.remodelingImbalancePct),
+        }));
+      } else if (targetOrgan === 'muscle') {
+        setMuscleParams((prev) => ({
+          eccentricLoadPct: num('eccentricLoadPct', prev.eccentricLoadPct),
+          hydrationElectrolytePct: num('hydrationElectrolytePct', prev.hydrationElectrolytePct),
+          acuteCareMistakePct: num('acuteCareMistakePct', prev.acuteCareMistakePct),
+        }));
       }
+    },
+    []
+  );
+
+  // Global Preset Jump from Practical Finder Workbench (Lab / Symptom / Red-Flag -> 3D Sandbox)
+  const handleJumpToOrganPreset = useCallback(
+    (
+      organId: OrganId,
+      step: number,
+      paramsOverride?: PresetParamsOverride,
+      origin?: PresetJumpOrigin
+    ) => {
+      stopEpley();
+      setOrgan(organId);
+      setSelectedAtlasOrgan(organId);
+      setAlveolusFocusParam(null);
+      if (paramsOverride) {
+        applyParamsToOrgan(organId, paramsOverride);
+      }
+      setGuidedStep(Math.max(0, Math.min(4, step)));
+      setView('organ');
+      setFinderOpen(false);
+      setPresetOriginBanner(origin ?? null);
+    },
+    [applyParamsToOrgan, stopEpley]
+  );
+
+  const handleResetActiveOrgan = useCallback(() => {
+    stopEpley();
+    const defaultsByOrgan: Record<OrganId, PresetParamsOverride> = {
+      alveolus: { ...DEFAULT_ALVEOLUS_PARAMS },
+      nephron: { ...DEFAULT_NEPHRON_PARAMS },
+      stomach: { ...DEFAULT_STOMACH_PARAMS },
+      heart: { ...DEFAULT_HEART_PARAMS },
+      skin: { ...DEFAULT_SKIN_PARAMS },
+      ear: { ...DEFAULT_EAR_PARAMS },
+      eye: { ...DEFAULT_EYE_PARAMS },
+      liver: { ...DEFAULT_LIVER_PARAMS },
+      brain: { ...DEFAULT_BRAIN_PARAMS },
+      immune: { ...DEFAULT_IMMUNE_PARAMS },
+      airway: { ...DEFAULT_AIRWAY_PARAMS },
+      vein: { ...DEFAULT_VEIN_PARAMS },
+      spine: { ...DEFAULT_SPINE_PARAMS },
+      thyroid: { ...DEFAULT_THYROID_PARAMS },
+      tooth: { ...DEFAULT_TOOTH_PARAMS },
+      gallbladder: { ...DEFAULT_GALLBLADDER_PARAMS },
+      tumor: { ...DEFAULT_TUMOR_PARAMS },
+      pancreas: { ...DEFAULT_PANCREAS_PARAMS },
+      pelvis_male: { ...DEFAULT_PELVIS_MALE_PARAMS },
+      pelvis_female: { ...DEFAULT_PELVIS_FEMALE_PARAMS },
+      knee: { ...DEFAULT_KNEE_PARAMS },
+      colon: { ...DEFAULT_COLON_PARAMS },
+      sinus: { ...DEFAULT_SINUS_PARAMS },
+      bladder: { ...DEFAULT_BLADDER_PARAMS },
+      bone: { ...DEFAULT_BONE_PARAMS },
+      muscle: { ...DEFAULT_MUSCLE_PARAMS },
+    };
+    applyParamsToOrgan(organ, defaultsByOrgan[organ]);
+    setPresetOriginBanner(null);
+  }, [applyParamsToOrgan, organ, stopEpley]);
+
+  // Apply Clinical Challenge verifyParams directly to the 3D organ & jump camera to proof step
+  const handleApplyChallenge = useCallback(
+    (verifyParams: Record<string, number | string | boolean>, stepIndex: number) => {
+      stopEpley();
+      applyParamsToOrgan(organ, verifyParams);
       setGuidedStep(Math.max(0, Math.min(4, stepIndex)));
     },
-    [organ, earParams.epleyStage, stopEpley]
+    [applyParamsToOrgan, organ, stopEpley]
   );
 
   const handleSaveNote = useCallback(
@@ -691,6 +909,18 @@ export const App: React.FC = () => {
                                   ? { ...tumorParams }
                                 : organ === 'pancreas'
                                   ? { ...pancreasParams }
+                                : organ === 'knee'
+                                  ? { ...kneeParams }
+                                : organ === 'colon'
+                                  ? { ...colonParams }
+                                : organ === 'sinus'
+                                  ? { ...sinusParams }
+                                : organ === 'bladder'
+                                  ? { ...bladderParams }
+                                : organ === 'bone'
+                                  ? { ...boneParams }
+                                : organ === 'muscle'
+                                  ? { ...muscleParams }
                                 : organ === 'pelvis_male'
                                   ? { ...pelvisMaleParams }
                                   : { ...pelvisFemaleParams };
@@ -719,6 +949,12 @@ export const App: React.FC = () => {
       pancreasParams,
       pelvisMaleParams,
       pelvisFemaleParams,
+      kneeParams,
+      colonParams,
+      sinusParams,
+      bladderParams,
+      boneParams,
+      muscleParams,
       assistant.online,
     ]
   );
@@ -867,6 +1103,49 @@ export const App: React.FC = () => {
           bellClapperLaxity:
             params.bellClapperLaxity ?? DEFAULT_PELVIS_MALE_PARAMS.bellClapperLaxity,
         });
+      } else if (organ === 'knee') {
+        setKneeParams({
+          jointLoadIndex: params.jointLoadIndex ?? DEFAULT_KNEE_PARAMS.jointLoadIndex,
+          serumUricAcidUmolL: params.serumUricAcidUmolL ?? DEFAULT_KNEE_PARAMS.serumUricAcidUmolL,
+          rehabSupportPct: params.rehabSupportPct ?? DEFAULT_KNEE_PARAMS.rehabSupportPct,
+        });
+      } else if (organ === 'colon') {
+        setColonParams({
+          dietaryFiberGrams: params.dietaryFiberGrams ?? DEFAULT_COLON_PARAMS.dietaryFiberGrams,
+          transitSpeedPct: params.transitSpeedPct ?? DEFAULT_COLON_PARAMS.transitSpeedPct,
+          mucosaRiskLoadPct: params.mucosaRiskLoadPct ?? DEFAULT_COLON_PARAMS.mucosaRiskLoadPct,
+        });
+      } else if (organ === 'sinus') {
+        setSinusParams({
+          allergenIrritantLoad:
+            params.allergenIrritantLoad ?? DEFAULT_SINUS_PARAMS.allergenIrritantLoad,
+          mucosalDrynessColdPct:
+            params.mucosalDrynessColdPct ?? DEFAULT_SINUS_PARAMS.mucosalDrynessColdPct,
+          salineIrrigationPct:
+            params.salineIrrigationPct ?? DEFAULT_SINUS_PARAMS.salineIrrigationPct,
+        });
+      } else if (organ === 'bladder') {
+        setBladderParams({
+          dailyWaterL: params.dailyWaterL ?? DEFAULT_BLADDER_PARAMS.dailyWaterL,
+          holdingHours: params.holdingHours ?? DEFAULT_BLADDER_PARAMS.holdingHours,
+          stoneUtiLoadPct: params.stoneUtiLoadPct ?? DEFAULT_BLADDER_PARAMS.stoneUtiLoadPct,
+        });
+      } else if (organ === 'bone') {
+        setBoneParams({
+          mechanicalLoadPct: params.mechanicalLoadPct ?? DEFAULT_BONE_PARAMS.mechanicalLoadPct,
+          calciumVitDSupplyPct:
+            params.calciumVitDSupplyPct ?? DEFAULT_BONE_PARAMS.calciumVitDSupplyPct,
+          remodelingImbalancePct:
+            params.remodelingImbalancePct ?? DEFAULT_BONE_PARAMS.remodelingImbalancePct,
+        });
+      } else if (organ === 'muscle') {
+        setMuscleParams({
+          eccentricLoadPct: params.eccentricLoadPct ?? DEFAULT_MUSCLE_PARAMS.eccentricLoadPct,
+          hydrationElectrolytePct:
+            params.hydrationElectrolytePct ?? DEFAULT_MUSCLE_PARAMS.hydrationElectrolytePct,
+          acuteCareMistakePct:
+            params.acuteCareMistakePct ?? DEFAULT_MUSCLE_PARAMS.acuteCareMistakePct,
+        });
       } else {
         setPelvisFemaleParams({
           cycleDay: params.cycleDay ?? DEFAULT_PELVIS_FEMALE_PARAMS.cycleDay,
@@ -913,6 +1192,7 @@ export const App: React.FC = () => {
         rebuilding={rebuilding}
         onBackToAtlas={handleBackToAtlas}
         onSelectOrgan={handleSelectOrgan}
+        onOpenFinder={handleOpenFinder}
         onToggleLang={() => setLang((prev) => (prev === 'zh' ? 'en' : 'zh'))}
         onToggleTheme={handleToggleTheme}
         onRebuildModel={handleRebuildModel}
@@ -924,17 +1204,23 @@ export const App: React.FC = () => {
           t={t}
           theme={theme}
           selectedOrgan={selectedAtlasOrgan}
+          masteredProgress={masteredProgress}
           onSelectOrgan={setSelectedAtlasOrgan}
           onEnterOrgan={handleSelectOrgan}
+          onOpenFinder={handleOpenFinder}
         />
       ) : (
         <main className="workspace-main">
           <OrganViewport
             t={t}
+            lang={lang}
             organ={organ}
             theme={theme}
             modelVersion={modelVersion}
             guidedStep={guidedStep}
+            presetOriginBanner={presetOriginBanner}
+            onDismissPresetBanner={() => setPresetOriginBanner(null)}
+            onResetFromBanner={handleResetActiveOrgan}
             alveolusParams={alveolusParams}
             alveolusOut={alveolusOut}
             alveolusFocusParam={organ === 'alveolus' ? alveolusFocusParam : null}
@@ -977,6 +1263,18 @@ export const App: React.FC = () => {
             pelvisMaleOut={pelvisMaleOut}
             pelvisFemaleParams={pelvisFemaleParams}
             pelvisFemaleOut={pelvisFemaleOut}
+            kneeParams={kneeParams}
+            kneeOut={kneeOut}
+            colonParams={colonParams}
+            colonOut={colonOut}
+            sinusParams={sinusParams}
+            sinusOut={sinusOut}
+            bladderParams={bladderParams}
+            bladderOut={bladderOut}
+            boneParams={boneParams}
+            boneOut={boneOut}
+            muscleParams={muscleParams}
+            muscleOut={muscleOut}
           />
 
           <ControlPanel
@@ -990,6 +1288,9 @@ export const App: React.FC = () => {
             onChangeGuidedStep={handleChangeGuidedStep}
             onChangeAlveolusFocusParam={setAlveolusFocusParam}
             onApplyChallenge={handleApplyChallenge}
+            onChallengeCorrect={handleChallengeCorrect}
+            masteredChallengeIds={masteredProgress[organ]}
+            onOpenLabIndicator={(labId) => handleOpenFinder('lab', labId)}
             alveolusParams={alveolusParams}
             alveolusOut={alveolusOut}
             onChangeAlveolus={handleManualAlveolus}
@@ -1050,6 +1351,24 @@ export const App: React.FC = () => {
             pelvisFemaleParams={pelvisFemaleParams}
             pelvisFemaleOut={pelvisFemaleOut}
             onChangePelvisFemale={handleManualPelvisFemale}
+            kneeParams={kneeParams}
+            kneeOut={kneeOut}
+            onChangeKnee={handleManualKnee}
+            colonParams={colonParams}
+            colonOut={colonOut}
+            onChangeColon={handleManualColon}
+            sinusParams={sinusParams}
+            sinusOut={sinusOut}
+            onChangeSinus={handleManualSinus}
+            bladderParams={bladderParams}
+            bladderOut={bladderOut}
+            onChangeBladder={handleManualBladder}
+            boneParams={boneParams}
+            boneOut={boneOut}
+            onChangeBone={handleManualBone}
+            muscleParams={muscleParams}
+            muscleOut={muscleOut}
+            onChangeMuscle={handleManualMuscle}
             online={assistant.online}
             notes={notes}
             onSaveNote={handleSaveNote}
@@ -1074,6 +1393,16 @@ export const App: React.FC = () => {
         lang={lang}
         online={assistant.online}
         onClose={() => setAiSettingsOpen(false)}
+      />
+
+      <PracticalFinderModal
+        open={finderOpen}
+        initialTab={finderTab}
+        initialLabId={finderLabId}
+        lang={lang}
+        t={t}
+        onClose={() => setFinderOpen(false)}
+        onJumpToOrganPreset={handleJumpToOrganPreset}
       />
     </div>
   );

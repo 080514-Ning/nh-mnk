@@ -18,7 +18,13 @@ export type ChallengeOrganId =
   | 'tumor'
   | 'pancreas'
   | 'gallbladder'
-  | 'tooth';
+  | 'tooth'
+  | 'knee'
+  | 'colon'
+  | 'sinus'
+  | 'bladder'
+  | 'bone'
+  | 'muscle';
 
 export interface ClinicalChallengeCopy {
   scenario: string;
@@ -1509,6 +1515,444 @@ export const ORGAN_CHALLENGES: Record<ClinicalChallenge['organ'], ClinicalChalle
         explanation:
           'Brief sharp pain that stops as soon as cold water leaves reflects Brännström hydrodynamic fluid movement in exposed dentin tubules. Lingering pain after a stimulus—and especially spontaneous nocturnal throbbing worse when lying flat—means inflammation inside the rigid pulp chamber is crushing nerves. Waiting for the nerve to necrose lets bacteria escape through the root apex into jawbone abscesses.',
         takeaway: 'Key boundary: brief pain only during cold contact = dentin sensitivity or shallow caries (fill early); lingering pain + worse nocturnal throbbing when lying flat = pulpitis—see a dentist promptly.',
+      },
+    },
+  ],
+
+  knee: [
+    {
+      id: 'knee-deep-squat-stair-overload',
+      organ: 'knee',
+      stepIndex: 1,
+      correctIndex: 1,
+      verifyParams: {
+        jointLoadIndex: 88,
+        serumUricAcidUmolL: 360,
+        rehabSupportPct: 26,
+      },
+      zh: {
+        scenario:
+          '长期久坐办公后突然跟风打卡“每天 150 个全深蹲 + 爬 20 层楼梯”，两周后下楼梯时膝盖内侧酸痛发紧、下蹲有弹响。背后的力学机制与最科学的应对是？',
+        options: [
+          '说明关节太久没活动“生锈”了，咬牙继续加大深蹲与爬楼量把软骨磨顺滑就好',
+          '股四头肌尚薄弱时高频深蹲爬楼使接触应力飙破 4.5 MPa，反复夹挤半月板与透明软骨；应立刻减停高冲击深蹲爬楼，改在无痛范围内练直腿抬高/浅静蹲强肌卸荷，若出现卡住交锁或打软腿及时骨科评估',
+          '从此彻底卧床少走路，24 小时紧绑最硬的护膝代替大腿肌肉支撑',
+        ],
+        explanation:
+          '平路步行膝关节接触应力约 1.5–2 MPa，而缺乏肌力保护的反复全深蹲与爬楼会把接触应力推破 5 MPa，对半月板后角与透明软骨造成持续剪切磨损。透明软骨几乎无血管再生能力，带痛硬练只会加速撕裂；但彻底不动又会让软骨失去滑液营养并加重肌萎缩。暂停高冲击、无痛练强股四头肌才是治本卸荷之道。',
+        takeaway: '护膝的底层逻辑是“减高冲击 + 练强股四头肌”，出现机械交锁或打软腿红旗应及时看骨科。',
+      },
+      en: {
+        scenario:
+          'After months of desk work, you suddenly jump into 150 deep squats and 20 flights of stairs daily. Two weeks later, walking downstairs causes deep medial knee ache and clicking. What explains this, and what is the smartest response?',
+        options: [
+          'The joint is just rusty—push through more squats and stairs until the cartilage smooths out',
+          'With weak quadriceps, repeated deep squats and stairs spike tibiofemoral stress past 4.5 MPa, shearing the meniscus and hyaline cartilage; pause high-impact squats/stairs, build quad strength in painless ranges, and seek orthopedic care if locking or giving-way occurs',
+          'Stop walking altogether and wear a tight rigid knee brace 24/7 to replace thigh muscles',
+        ],
+        explanation:
+          'Unguarded deep flexion and stair impact drive contact stress above 5 MPa directly into the meniscus and avascular hyaline cartilage. Pushing through pain accelerates wear, while total immobility starves cartilage of synovial exchange and weakens thigh stabilizers. Pausing high-impact overload while strengthening the quadriceps offloads the joint safely.',
+        takeaway: 'Protect knees by trimming deep impact and building quadriceps strength—see orthopedics promptly for locking or instability.',
+      },
+    },
+    {
+      id: 'knee-acute-gout-fever-redflag',
+      organ: 'knee',
+      stepIndex: 2,
+      correctIndex: 2,
+      verifyParams: {
+        jointLoadIndex: 42,
+        serumUricAcidUmolL: 580,
+        rehabSupportPct: 35,
+      },
+      zh: {
+        scenario:
+          '既往体检血尿酸常在 560 μmol/L 左右，昨晚海鲜啤酒夜宵又吹了一夜空调，凌晨膝关节骤然剧痛、红肿发亮、摸起来滚烫。以下做法中唯一安全且符合生理机制的是？',
+        options: [
+          '立刻用滚烫热水敷膝盖并用活血药酒大力揉按，把关节里的尿酸结晶“揉化冲散”',
+          '照常晨跑出汗排酸，同时不管有没有发烧都在家硬扛几天等消肿',
+          '这是血尿酸跨过 420 μmol/L 过饱和线叠加受凉析出针状 MSU 结晶引爆的急性滑膜炎：立即制动抬高患肢、严禁热敷揉按、足量饮白水并尽快规范就医；若伴高热寒战则立即急诊排除化脓性关节炎',
+        ],
+        explanation:
+          '血尿酸超过 420 μmol/L 溶解极限后，高嘌呤/酒精叠加夜间受凉降温会迅速在滑膜缘析出针状单钠尿酸盐结晶，引爆 NLRP3 炎症风暴与大量滑膜充血积液。热敷与大力揉按会进一步扩张充血血管、成倍加剧肿痛；更关键的是，若单关节红肿滚烫同时合并高热寒战，必须立刻急诊排查会在 24–48 小时内毁坏软骨的化脓性关节炎！',
+        takeaway: '急性红肿热痛膝关节：严禁热敷揉按，制动抬高并尽快就医；合并发热寒战立刻急诊排查化脓性关节炎！',
+      },
+      en: {
+        scenario:
+          'With baseline serum uric acid around 560 μmol/L, you have a late-night seafood-and-beer meal under cold AC and wake at 3 AM with an intensely painful, red, hot, swollen knee. Which response is both physiologically sound and safe?',
+        options: [
+          'Apply very hot compresses and massage the knee vigorously to dissolve and flush out the crystals',
+          'Go for a morning jog to sweat out uric acid and wait it out at home even if a fever starts',
+          'Urate above the 420 μmol/L solubility line plus cooling precipitated needle-like MSU crystals and acute synovitis: rest and elevate immediately, avoid heat or massage, hydrate with plain water, and seek prompt medical care—or immediate ER if fever/chills occur to rule out septic arthritis',
+        ],
+        explanation:
+          'Supersaturated urate (>420 μmol/L) precipitates needle-like MSU crystals more readily when joints chill, triggering intense synovial capillary leak and effusion. Heat and forceful massage worsen vascular leak and pain. Crucially, a hot swollen joint paired with fever or chills is a medical emergency requiring urgent ER evaluation to rule out destructive bacterial septic arthritis.',
+        takeaway: 'Hot swollen knee: never heat or massage—rest, elevate, seek prompt care, and go straight to the ER if fever or chills develop.',
+      },
+    },
+  ],
+
+  colon: [
+    {
+      id: 'colon-low-fiber-constipation-detox-tea',
+      organ: 'colon',
+      stepIndex: 2,
+      correctIndex: 0,
+      verifyParams: {
+        dietaryFiberGrams: 10,
+        transitSpeedPct: 20,
+        mucosaRiskLoadPct: 30,
+      },
+      zh: {
+        scenario:
+          '长期久坐、爱吃外卖精米面且几乎不吃青菜的上班族，经常 3–4 天才排一次布里斯托 1–2 型干硬羊粪便。想从生理机制根本改善，最科学安全的做法是？',
+        options: [
+          '1–2 周内循序将蔬菜/全谷/豆类膳食纤维提升至 25–30 g/天并同步足量饮水、配合每日步行与晨起规律如厕，借纤维锁水与产丁酸温和恢复 24–36 h 传输窗',
+          '每天网购含番泻叶、大黄的“网红清肠排毒茶”强行拉稀，把肠道“宿便”彻底排空',
+          '彻底戒断喝水并猛啃纯干麦麸，靠粗糙干渣把大便硬顶出来',
+        ],
+        explanation:
+          '结肠滞留超过 65 小时后，黏膜会持续把食糜里的水分抽干（回吸收 >1460 mL）变成干硬球，同时低纤维让肠道菌群缺乏发酵底物、丁酸跌破 8 mM 削弱黏液屏障。循序补充多样膳食纤维并同步足量饮水，既能靠可溶性纤维像海绵锁水软化粪便，又能让菌群产丁酸滋养隐窝黏膜；而长期滥用含蒽醌类（番泻叶/大黄）的刺激性清肠茶会损伤肠神经并诱发结肠黑变病，缺水干吃粗纤维则更易加重干堵胀气。',
+        takeaway: '破解慢传输便秘的黄金组合：循序加纤维 + 同步足量喝水 + 规律运动与晨起如厕，拒绝长期依赖刺激性清肠茶。',
+      },
+      en: {
+        scenario:
+          'A sedentary office worker eating mostly refined takeout with almost no vegetables passes hard, dry Bristol Type 1–2 pellets every 3–4 days. Which approach fixes the underlying physiology most safely?',
+        options: [
+          'Gradually increase diverse plant fiber (vegetables, whole grains, legumes) to 25–30 g/day over 1–2 weeks alongside generous hydration, daily walking, and a relaxed morning toilet routine',
+          'Drink online herbal "detox" teas containing senna and rhubarb every day to flush out "toxic retained stool"',
+          'Cut back on water and eat dry coarse bran alone to scrape stool downward',
+        ],
+        explanation:
+          'When colonic transit stretches beyond 65 hours, mucosa keeps extracting water (>1460 mL/day) into hard dry pellets while low fiber starves commensals of butyrate. Pairing gradual fiber with ample water lets soluble fiber trap moisture and boosts butyrate-driven mucus protection; chronic stimulant anthraquinone teas risk rebound motility dependence and melanosis coli, while dry bran without water worsens impaction.',
+        takeaway: 'Restore the 24–36 h window safely with gradual fiber + ample water + daily movement—not chronic stimulant detox teas.',
+      },
+    },
+    {
+      id: 'colon-age45-polyp-bleeding-screening',
+      organ: 'colon',
+      stepIndex: 3,
+      correctIndex: 1,
+      verifyParams: {
+        dietaryFiberGrams: 11,
+        transitSpeedPct: 34,
+        mucosaRiskLoadPct: 86,
+      },
+      zh: {
+        scenario:
+          '一位 48 岁、平时饮食偏爱加工肉制品且从未做过肠镜的成年人，近 1 个月反复发现大便表面带有暗红色血丝、原本规律的排便变得时而便秘时而稀软，但肚子完全不疼。最理性的应对是？',
+        options: [
+          '肚子不疼说明肯定没事，大便带血八成只是“上火长痔疮”，自己买点外用药膏抹抹观察半年再说',
+          '牢记“腺瘤息肉与早期病变大多无痛”且年龄已超 45 岁，立即预约消化内科评估并尽快完善结肠镜检查（发现腺瘤息肉可在镜下及时切除阻断进展）',
+          '只要在家吃几盒益生菌、少吃辣椒，等血丝暂时消失就完全不用去医院',
+        ],
+        explanation:
+          '绝大多数结直肠癌由良性腺瘤性息肉历经 5–10 年缓慢演变而来，早期几乎不痛不痒！年龄 ≥45 岁叠加反复暗红便血与持续排便习惯改变，属于明确的消化科红旗信号——把便血一律当成“老痔疮”硬拖，是延误结直肠早筛最常见的原因。高质量结肠镜既能查明出血来源，还能在发现有蒂或无蒂腺瘤息肉时直接微创切除，从源头打断癌变链条。',
+        takeaway: '无痛≠安全，便血≠必是痔疮：年满 45 岁常规筛查，遇到便血、黑便或持续排便习惯突变，尽快就诊消化科评估肠镜！',
+      },
+      en: {
+        scenario:
+          'A 48-year-old adult who eats plenty of processed meats and has never had a colonoscopy notices recurring dark-red streaks on stool and alternating constipation/loose stools for a month—yet feels zero abdominal pain. What is the safest action?',
+        options: [
+          'Assume painless bleeding is simply hemorrhoids from stress, apply over-the-counter ointment, and wait six months',
+          'Recognize that adenomas and early lesions are usually painless—book a prompt gastroenterology visit for colonoscopy evaluation (which can also remove polyps on the spot)',
+          'Take probiotic capsules and avoid spicy food; skip the doctor once bleeding temporarily pauses',
+        ],
+        explanation:
+          'Most colorectal cancers evolve silently over 5–10+ years from painless adenomatous polyps. Age >=45 combined with persistent hematochezia and a month-long bowel habit shift are clear red flags—dismissing rectal bleeding as routine hemorrhoids is a major cause of delayed care. Colonoscopy directly identifies the source and removes adenomas before progression.',
+        takeaway: 'Painless does not mean safe, and bleeding is not automatically hemorrhoids: screen from age 45+ and evaluate persistent blood or bowel changes promptly.',
+      },
+    },
+  ],
+
+  sinus: [
+    {
+      id: 'sinus-dry-blockage-safe-rinse',
+      organ: 'sinus',
+      stepIndex: 3,
+      correctIndex: 1,
+      verifyParams: {
+        allergenIrritantLoad: 42,
+        mucosalDrynessColdPct: 86,
+        salineIrrigationPct: 18,
+      },
+      zh: {
+        scenario:
+          '冬天暖气房呆了几天，鼻腔干塞发闷、脸颊隐隐胀痛，感觉深处有稠鼻涕怎么都出不来。以下哪种日常护理最符合鼻窦与咽鼓管生理机制？',
+        options: [
+          '双侧同时捏紧鼻孔使劲猛擤，再直接接一杯自来水加两勺家用食盐用力猛灌洗鼻',
+          '改善室内湿度并多饮温水，身体前倾微张嘴，用约 37℃ 煮沸放凉水/无菌水配制的等渗生理盐水轻柔冲洗，并单侧交替温和清鼻',
+          '把高浓度盐水狠狠压进完全堵死的一侧鼻孔，听到耳朵嗡的一声通了才算洗干净',
+        ],
+        explanation:
+          '干冷空气会抽干纤毛底层的水样溶胶层，令纤毛摆频跌破 6 Hz、窦口鼻道复合体（OMC）受阻形成负压闷胀。双侧猛擤或蛮力高压灌洗会把鼻咽部高压分泌物反向冲进咽鼓管咽口伤及中耳，生自来水与过咸食盐则会刺激黏膜并带来污染风险；温热等渗生理盐水在张嘴前倾低压力下既能恢复纤毛润滑层，又能安全冲走稠涕。',
+        takeaway: '安全护鼻铁律：37℃ 无菌/煮沸放凉水配等渗盐水、张嘴前倾轻柔冲洗、单侧交替温和擤鼻，绝不双侧猛擤或用生水硬冲！',
+      },
+      en: {
+        scenario:
+          'After several days in a dry heated winter room, your nose feels dry and stuffed with dull cheek pressure and thick mucus that will not budge. Which daily care step best respects sinus and Eustachian tube physiology?',
+        options: [
+          'Pinch both nostrils shut and blow as hard as possible, then forcefully flush with raw tap water and two spoons of table salt',
+          'Humidify the room, hydrate well, lean forward with mouth gently open, rinse softly with lukewarm (~37°C) sterile or boiled-cooled isotonic saline, and clear gently one nostril at a time',
+          'Squeeze hypertonic saline hard against a fully blocked nostril until your ear pops',
+        ],
+        explanation:
+          'Dry air desiccates the watery periciliary sol layer, dropping ciliary beat below 6 Hz and narrowing the 2–4 mm OMC. Forceful bilateral blowing or high-pressure squeezing drives secretions backward into the Eustachian tube toward the middle ear, while raw tap water and overly salty mixes risk contamination and mucosal injury.',
+        takeaway: 'Safe nasal hygiene: ~37°C sterile/boiled-cooled isotonic saline, open-mouth gentle forward tilt, and gentle one-side-at-a-time clearing.',
+      },
+    },
+    {
+      id: 'sinus-omc-blockage-redflag',
+      organ: 'sinus',
+      stepIndex: 2,
+      correctIndex: 2,
+      verifyParams: {
+        allergenIrritantLoad: 92,
+        mucosalDrynessColdPct: 78,
+        salineIrrigationPct: 10,
+      },
+      zh: {
+        scenario:
+          '重感冒鼻塞浓涕持续十多天后不但没好，反而突然高烧、一低头额头和脸颊就剧烈跳痛，今天早晨还发现一侧眼皮明显红肿、看东西微微重影。此时最正确的决定是？',
+        options: [
+          '普通鼻窦闷胀很常见，继续在家喝热水硬扛几天再观察',
+          '自己加倍猛冲洗鼻并用力按压红肿的眼眶周围帮助“排脓”',
+          '高度警惕窦口闭塞积液并发眶周感染蔓延（明确急诊红旗），绝不挤压按揉，立刻前往医院急诊耳鼻喉/眼科评估',
+        ],
+        explanation:
+          '筛窦与眼眶之间仅隔一层极薄的筛骨纸样板，额窦上方紧邻前颅底。当 2–4 mm 窦口鼻道复合体（OMC）严重闭塞形成高压化脓积液时，一旦出现高热、眼眶周围红肿、复视或视力改变，属于明确的眶内并发症急诊红旗，延误或按压会加速感染扩散，必须立刻急诊就医。',
+        takeaway: '鼻窦炎遇到眼眶红肿/复视/视力变化、持续高热剧烈头痛或反复单侧血涕：立即就医/急诊，绝不硬扛！',
+      },
+      en: {
+        scenario:
+          'After more than 10 days of heavy congestion and thick mucus, symptoms suddenly worsen with high fever, severe throbbing brow/cheek pain worse on bending forward, and new redness/swelling around one eyelid with mild double vision. What is the safest decision?',
+        options: [
+          'Wait a few more days at home with hot tea since sinus pressure is common',
+          'Press firmly around the swollen eyelid and flush forcefully to push trapped mucus out',
+          'Recognize this as an urgent orbital/sinus red flag—do not press or delay, and seek immediate emergency ENT/ophthalmology evaluation',
+        ],
+        explanation:
+          'Only a paper-thin lamina papyracea bone separates the ethmoid sinuses from the eye orbit, and the frontal sinus borders the anterior cranial fossa. High fever with periorbital swelling or double vision signals potential orbital spread from a pressurized occluded sinus and requires urgent emergency evaluation.',
+        takeaway: 'Periorbital swelling, vision changes, persistent high fever with severe headache, or persistent unilateral bloody discharge are immediate medical red flags.',
+      },
+    },
+  ],
+
+  bladder: [
+    {
+      id: 'bladder-crystalluria-hydration',
+      organ: 'bladder',
+      stepIndex: 1,
+      correctIndex: 1,
+      verifyParams: {
+        dailyWaterL: 0.85,
+        holdingHours: 4.0,
+        stoneUtiLoadPct: 38,
+      },
+      zh: {
+        scenario:
+          '一位程序员连续多天全天只喝不到 0.9 L 水、高盐饮食，尿色持续深琥珀黄但暂无发烧和排尿中断。从物理化学机制看，此时膀胱腔内最先发生的关键变化是什么？',
+        options: [
+          '膀胱顺应性平台立即彻底崩溃，内压瞬间冲破 50 cmH₂O',
+          'ADH 浓缩使尿液渗透压与草酸钙相对过饱和度越过 1.0，底部开始析出多面体微结晶',
+          '双侧输尿管壁内段抗反流活瓣立刻逆向开放并停止产尿',
+        ],
+        explanation:
+          '饮水不足首先通过 ADH 作用抬高尿液渗透压（可突破 900 mOsm/kg），使草酸钙离子活度积越过 1.0 溶解极限而进入微晶成核区；此时膀胱容积尚在顺应性平台内，内压并不会瞬间飙升。',
+        takeaway: '高浓缩尿液先撬动的是溶质过饱和析晶，分次补水将尿色回调至淡黄是最早也最省力的干预节点。',
+      },
+      en: {
+        scenario:
+          'A developer drinks less than 0.9 L of water daily with a salty diet, noticing persistently dark amber urine but no fever or stream blockage. What is the primary early physicochemical change inside the bladder?',
+        options: [
+          'The Laplace compliance plateau immediately collapses and pressure spikes above 50 cmH2O',
+          'ADH-driven concentration pushes urine osmolality and calcium oxalate supersaturation past 1.0, initiating polyhedral micro-crystal nucleation',
+          'Both intramural ureteral valves reverse open and halt renal urine production',
+        ],
+        explanation:
+          'Dehydration first elevates urine osmolality above 900 mOsm/kg via ADH, pushing calcium oxalate relative supersaturation past the 1.0 nucleation threshold while bladder volume remains within the low-pressure plateau.',
+        takeaway: 'Supersaturated crystalluria precedes mechanical obstruction; restoring steady hydration early breaks the nucleation cascade.',
+      },
+    },
+    {
+      id: 'bladder-holding-washout-uti',
+      organ: 'bladder',
+      stepIndex: 3,
+      correctIndex: 0,
+      verifyParams: {
+        dailyWaterL: 1.15,
+        holdingHours: 6.8,
+        stoneUtiLoadPct: 72,
+      },
+      zh: {
+        scenario:
+          '长途乘车连续憋尿近 7 小时且饮水偏少，排尿时开始出现尿频、尿急、灼痛和排尿不尽感。为什么此时“怕痛而干脆少喝水”反而会让情况恶化？',
+        options: [
+          '少喝水叠加憋尿会彻底中断机械冲刷，使残余尿中细菌密度与尿液浓缩刺激同步放大',
+          '少喝水会让膀胱容积迅速超过 650 mL 导致逼尿肌断裂',
+          '少喝水会直接把尿道外括约肌永久锁定在松弛状态',
+        ],
+        explanation:
+          '尿路防御高度依赖周期性排尿冲刷。憋尿已使残余尿升高、细菌在滞留尿液中快速增殖；此时若因怕痛而减少饮水，尿液进一步浓缩、排尿冲刷中断，不仅加重三角区黏膜烧灼痉挛，还增加上行累及肾盂的风险。',
+        takeaway: '在无完全性尿潴留的前提下，规律补水恢复尿流冲刷并及时就医评估，远优于忍痛限水。',
+      },
+      en: {
+        scenario:
+          'After holding urine for nearly 7 hours on a trip with modest fluid intake, burning dysuria, urgency, and incomplete emptying develop. Why does restricting water to avoid painful voids backfire?',
+        options: [
+          'Fluid restriction halts mechanical washout, concentrating chemical irritants and bacterial density inside stagnant residual urine',
+          'Drinking less immediately expands bladder volume past 650 mL and ruptures the detrusor',
+          'Fluid restriction permanently paralyzes the external skeletal sphincter',
+        ],
+        explanation:
+          'Lower urinary defense depends on periodic flow washout. Once holding leaves elevated residual urine harboring multiplying bacteria, cutting fluids intensifies trigone irritation and raises ascending infection risk.',
+        takeaway: 'When urinary outflow is not blocked, steady hydration restores washout while prompt clinical evaluation guides safe care.',
+      },
+    },
+  ],
+
+  bone: [
+    {
+      id: 'bone-wolff-disuse-vitd',
+      organ: 'bone',
+      stepIndex: 1,
+      correctIndex: 1,
+      verifyParams: {
+        mechanicalLoadPct: 28,
+        calciumVitDSupplyPct: 48,
+        remodelingImbalancePct: 26,
+      },
+      zh: {
+        scenario:
+          '一位长期室内伏案办公、极少晒太阳且几乎不运动的上班族，体检抽血显示「血钙正常」，却在骨密度筛查中发现股骨颈 T 值为 -1.7 SD（骨量减少）。哪项生理机制最准确解释了这一现象？',
+        options: [
+          '血钙正常说明骨骼一定不缺钙，T 值偏低只能归因于仪器测量误差',
+          '缺乏负重使骨细胞硬化素升高抑制成骨，同时低维D触发继发 PTH 升高，通过拆解松质骨来代偿维持血钙正常',
+          '骨骼在成年后已经停止代谢，只要每天多喝浓骨头汤即可让骨密度迅速翻倍',
+        ],
+        explanation:
+          '血钙是人体优先死守的稳态指标。当维生素 D 与钙供给不足时，甲状旁腺素（PTH）升高并激活破骨细胞「拆骨补血钙」；叠加久坐缺少 Wolff 力学刺激导致成骨下降，便会出现「血钙表面正常、骨小梁悄悄流失」的骨量减少状态。',
+        takeaway: '血钙正常 ≠ 骨头不缺钙；力学负重 + 钙与维生素 D 必须协同发力。',
+      },
+      en: {
+        scenario:
+          'An indoor office worker with minimal sunlight and little weight-bearing exercise has a normal serum calcium lab, yet DXA screening shows a femoral neck T-score of -1.7 SD (osteopenia). Which physiological mechanism best explains this?',
+        options: [
+          'Normal serum calcium guarantees normal bone mineral stores, so the T-score must be measurement noise',
+          'Disuse elevates sclerostin to blunt osteogenesis, while low vitamin D raises secondary PTH that strips trabecular bone to keep serum calcium normal',
+          'Adult bone is metabolically inert, and drinking bone broth quickly doubles bone mineral density',
+        ],
+        explanation:
+          'The body fiercely defends serum calcium via PTH-driven bone resorption whenever intestinal Ca/VitD absorption falls short. Combined with sedentary unloading that suppresses Wolff-driven osteoblast activity, trabecular bone thins silently while blood calcium stays normal.',
+        takeaway: 'Normal blood calcium can mask bone depletion; mechanical loading and Ca/VitD supply must work together.',
+      },
+    },
+    {
+      id: 'bone-quadratic-strength-cliff',
+      organ: 'bone',
+      stepIndex: 3,
+      correctIndex: 0,
+      verifyParams: {
+        mechanicalLoadPct: 30,
+        calciumVitDSupplyPct: 52,
+        remodelingImbalancePct: 76,
+      },
+      zh: {
+        scenario:
+          '绝经后女性因雌激素下降导致 RANKL/OPG 比值升高、破骨亢进。当股骨颈表观骨密度仅下降约 30%（T 值跌至约 -2.7 SD）时，为什么骨骼抗压强度却暴跌超过 60%，轻微滑倒就可能髋部骨折？',
+        options: [
+          '松质骨抗压强度近似与表观密度平方成正比，且次级横向细骨小梁穿孔断裂后，纵向支柱极易发生失稳屈曲',
+          '因为骨质疏松只影响外层骨膜颜色，与内部骨小梁三维连通性无关',
+          '抗压强度与骨密度严格呈 1:1 线性关系，下降 30% 只会损失 30% 强度',
+        ],
+        explanation:
+          '依据多孔蜂窝固体力学（Gibson-Ashby 平方律），松质骨抗压强度近似与表观密度平方成正比；更致命的是，破骨亢进会优先打断横向连接细小梁，使剩余主支柱长细比骤增而发生欧拉屈曲崩塌，形成断崖式脆性下跌。',
+        takeaway: '微架构连通性至关重要：骨量丢失一小步，抗压强度下跌一大截。',
+      },
+      en: {
+        scenario:
+          'After menopause, estrogen decline elevates the RANKL/OPG ratio and accelerates osteoclast resorption. When femoral neck apparent bone density drops by roughly 30% (T-score around -2.7 SD), why does compressive strength plummet by over 60%?',
+        options: [
+          'Cancellous strength scales roughly with apparent density squared, and perforation of transverse tie-struts leaves vertical columns prone to sudden buckling',
+          'Osteoporosis only alters outer periosteal pigmentation without affecting internal 3D trabecular connectivity',
+          'Bone strength scales strictly 1:1 with mineral density, so a 30% drop only reduces strength by 30%',
+        ],
+        explanation:
+          'By Gibson-Ashby cellular solid mechanics, spongy bone strength scales approximately with apparent density squared. Worse still, osteoclast hyper-resorption severs transverse cross-braces first, doubling unsupported strut length and triggering abrupt Euler buckling.',
+        takeaway: '3D trabecular connectivity magnifies bone loss: modest density declines trigger steep drops in fracture resistance.',
+      },
+    },
+  ],
+
+  muscle: [
+    {
+      id: 'muscle-doms-eccentric-lactate',
+      organ: 'muscle',
+      stepIndex: 1,
+      correctIndex: 1,
+      verifyParams: {
+        eccentricLoadPct: 84,
+        hydrationElectrolytePct: 76,
+        acuteCareMistakePct: 15,
+      },
+      zh: {
+        scenario:
+          '久未爬山的小李周末徒步下山 3 小时，当晚腿部只觉得微累，但到了第 2 天（约 40 小时后）大腿前侧剧烈酸痛、下楼打颤。最符合生理机制的解释与稳妥做法是？',
+        options: [
+          '下山产生了大量未排出的乳酸，立刻用高档筋膜枪猛击痛点 30 分钟“排酸”',
+          '下坡离心收缩造成肌节 Z 线微撕裂并引发 24–72h 修复炎症（DOMS），宜低强度主动恢复、补水与充足睡眠',
+          '说明下肢肌腱已经完全断裂，必须立即用滚烫毛巾热敷并涂活血酒大力揉开',
+        ],
+        explanation:
+          '下坡步行中股四头肌反复执行离心刹车，极易引发肌节 Z 线微撕裂，并在 24–72 小时迎来延迟性炎症酸痛峰值；血乳酸早已在运动后约 1 小时恢复基线，暴力猛击反而加重微血管渗出。',
+        takeaway: '延迟酸痛的核心是离心微撕裂后的修复炎症，温和主动恢复与休息比暴力“排酸”更有效。',
+      },
+      en: {
+        scenario:
+          'After a steep 3-hour downhill hike following months off, Alex feels mildly tired that night, yet 40 hours later develops intense quadriceps soreness going downstairs. Which explanation and response best fits physiology?',
+        options: [
+          'Trapped lactic acid is still sitting in the muscle—use a high-speed massage gun aggressively for 30 minutes to flush it out.',
+          'Eccentric downhill braking caused sarcomere Z-line microtears with a 24–72 h repair inflammation peak (DOMS); choose gentle active recovery, hydration, and sleep.',
+          'The tendon has completely ruptured—apply very hot compresses and rub vigorously with alcohol liniment immediately.',
+        ],
+        explanation:
+          'Downhill walking loads the quadriceps eccentrically, shearing sarcomere Z-lines and triggering 24–72 h DOMS inflammation. Blood lactate clears within ~1 hour post-exercise, whereas forceful pummeling can worsen local seepage.',
+        takeaway: 'DOMS reflects Z-line remodeling inflammation rather than leftover lactate; light movement and rest outperform aggressive pounding.',
+      },
+    },
+    {
+      id: 'muscle-acute-sprain-peace-love',
+      organ: 'muscle',
+      stepIndex: 3,
+      correctIndex: 0,
+      verifyParams: {
+        eccentricLoadPct: 92,
+        hydrationElectrolytePct: 60,
+        acuteCareMistakePct: 90,
+      },
+      zh: {
+        scenario:
+          '篮球急停变向时不慎拉伤/扭伤，3 小时后局部开始明显肿胀发紧。对照 PEACE & LOVE 软组织损伤原则，伤后头 24–48 小时最应避免的误区是？',
+        options: [
+          '立即热敷、涂擦活血酒并大力揉搓“散淤”，这会扩张破裂微血管并冲散脆弱血栓，令水肿血肿成倍加重',
+          '先停止跑跳保护患处（P）、将肢体适度抬高（E）并观察是否有红旗症状',
+          '在排除严重断裂且肿胀稳定后，于专业指导下循序渐进恢复轻度活动（L）',
+        ],
+        explanation:
+          '急性损伤头 48 小时内破裂毛细血管正在建立初步止血网，热敷、活血酒和重手揉搓会直接放大局部血流量并破坏血痂，把水肿峰值拉高、恢复时间从数天拖长至近两周。',
+        takeaway: '急性期先守住保护、抬高、控肿，把热敷与深层手法留到出血与肿胀彻底稳定之后。',
+      },
+      en: {
+        scenario:
+          'Three hours after an acute basketball cut causes a painful sprain/strain with visible swelling, which action violates PEACE & LOVE principles most severely during the first 24–48 hours?',
+        options: [
+          "Applying immediate heat packs, hot liniment, and vigorous rubbing to 'disperse the bruise'—dilating broken capillaries and dislodging fragile clots.",
+          'Protecting the limb from impact (P), gently elevating it (E), and screening for urgent red flags.',
+          'Gradually reintroducing pain-guided mobility and loading (L) under guidance once swelling stabilizes and severe rupture is ruled out.',
+        ],
+        explanation:
+          'During the initial 24–48 h hemostatic window, early heat and vigorous kneading dilate damaged microvessels and shear fibrin plugs, multiplying interstitial edema and dragging out functional recovery.',
+        takeaway: 'Protect, elevate, and control swelling for the first 48 h before introducing heat or deep manual work.',
       },
     },
   ],

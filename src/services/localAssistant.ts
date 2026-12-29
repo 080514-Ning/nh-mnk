@@ -14,9 +14,13 @@ export interface LocalAssistantStatus {
   dbPath?: string;
 }
 
+const IS_STATIC_PREVIEW =
+  typeof window !== 'undefined' && window.location.port === '4173';
+
 const IS_LOCAL_HOST =
   typeof window !== 'undefined' &&
-  ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) &&
+  !IS_STATIC_PREVIEW;
 
 const API_BASE =
   typeof window !== 'undefined' && window.location.port === '8799'

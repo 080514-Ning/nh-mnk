@@ -2845,3 +2845,1554 @@ input[type='range'].atlas-range::-moz-range-thumb {
     padding: 16px 14px 32px;
   }
 }
+
+
+/* ============================================================================
+   Plan 2B: Practical Reference Workbench, Preset Origin Banner & Mastery Dots
+   Style A locked: Warm Paper (#F6F5F0) × Pine Ink Green (#1E3A34) / Dark (#101715)
+   ============================================================================ */
+
+.header-finder-btn {
+  border-color: var(--accent-pine-border);
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+  font-weight: 600;
+}
+
+.header-finder-btn:hover {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+}
+
+.header-finder-btn:hover svg {
+  color: var(--accent-pine-text) !important;
+}
+
+/* Compact Practical Quick-Entry Bar in BodyAtlasHome right column */
+.atlas-quick-finder-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.atlas-qf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-pine-border);
+  background: var(--bg-elevated);
+  color: var(--accent-pine);
+  font-size: 11.8px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.14s ease;
+}
+
+.atlas-qf-btn:hover {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine-soft);
+}
+
+.atlas-qf-btn.urgent {
+  border-color: color-mix(in srgb, var(--arterial) 36%, transparent);
+  color: var(--arterial);
+  background: color-mix(in srgb, var(--arterial-soft) 65%, var(--bg-elevated));
+}
+
+.atlas-qf-btn.urgent:hover {
+  border-color: var(--arterial);
+  background: var(--arterial-soft);
+}
+
+/* Restrained Mastery Progress Dots & Counter */
+.atlas-directory-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.atlas-mastery-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10.8px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mastered-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  flex-shrink: 0;
+  align-self: center;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.mastered-dot.filled {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine);
+  box-shadow: 0 0 0 2px var(--accent-pine-soft);
+}
+
+/* 3D Viewport Top Origin Banner (inline above canvas wrap — zero occlusion) */
+.preset-origin-banner {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 16px;
+  background: color-mix(in srgb, var(--accent-pine-soft) 72%, var(--bg-elevated));
+  border-bottom: 1px solid var(--accent-pine-border);
+  font-size: 12px;
+  color: var(--text-primary);
+  z-index: 8;
+}
+
+.preset-origin-text {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.preset-origin-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preset-origin-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.preset-origin-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-pine-border);
+  background: var(--bg-elevated);
+  color: var(--accent-pine);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.preset-origin-reset-btn:hover {
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+  border-color: var(--accent-pine);
+}
+
+.preset-origin-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.preset-origin-close-btn:hover {
+  border-color: var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+/* ============================================================================
+   Practical Reference Workbench Modal (Desktop 2-Col / Mobile 1-Col)
+   ============================================================================ */
+.finder-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(16, 23, 21, 0.46);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.finder-shell {
+  width: min(1140px, 100%);
+  height: min(86vh, 780px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  box-shadow: 0 22px 60px rgba(16, 23, 21, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.finder-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.finder-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.finder-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.finder-subtitle {
+  margin: 2px 0 0;
+  font-size: 11.4px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finder-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  flex-shrink: 0;
+}
+
+.finder-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.finder-tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.finder-tab-btn.active {
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+  font-weight: 600;
+}
+
+.finder-tab-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.78;
+}
+
+.finder-disclaimer-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 18px;
+  background: color-mix(in srgb, var(--gold-soft) 55%, var(--bg-surface));
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* 2-Column Split Body for Lab & Symptom Tabs */
+.finder-split-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(270px, 34%) minmax(0, 66%);
+}
+
+.finder-list-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+.finder-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.finder-search-box.compact {
+  width: 220px;
+}
+
+.finder-search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.finder-search-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 28px 0 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12.2px;
+  outline: none;
+}
+
+.finder-search-input:focus {
+  border-color: var(--accent-pine);
+}
+
+.finder-clear-btn {
+  position: absolute;
+  right: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 3px;
+  display: inline-flex;
+}
+
+.finder-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.finder-chip {
+  height: 25px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 11.2px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.finder-chip:hover {
+  border-color: var(--accent-pine);
+  color: var(--text-primary);
+}
+
+.finder-chip.active {
+  background: var(--accent-pine);
+  border-color: var(--accent-pine);
+  color: var(--accent-pine-text);
+  font-weight: 600;
+}
+
+.finder-chip.urgency-call_120.active {
+  background: var(--arterial);
+  border-color: var(--arterial);
+  color: #fdfbf7;
+}
+
+.finder-chip.urgency-er_priority.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a160c;
+}
+
+.finder-chip.urgency-specialist_soon.active {
+  background: var(--venous);
+  border-color: var(--venous);
+  color: #f8fbfc;
+}
+
+.finder-item-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.finder-list-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid transparent;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: all 0.14s ease;
+}
+
+.finder-list-item:hover {
+  border-color: var(--accent-pine-border);
+}
+
+.finder-list-item.active {
+  border-color: var(--accent-pine-border);
+  border-left-color: var(--accent-pine);
+  background: var(--accent-pine-soft);
+}
+
+.finder-list-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.finder-list-item-name {
+  font-size: 12.6px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.finder-list-item-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finder-code-pill {
+  font-family: var(--font-mono);
+  font-size: 10.2px;
+  font-weight: 600;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-pine);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.finder-code-pill.large {
+  font-size: 11.5px;
+  padding: 3px 9px;
+}
+
+.finder-unit-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.finder-empty-hint {
+  padding: 20px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Right Detail Pane */
+.finder-detail-pane {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  background: var(--bg-canvas);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.finder-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.finder-detail-code-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.finder-detail-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.finder-detail-alt {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.finder-ref-box {
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.finder-ref-label {
+  font-size: 10.8px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.finder-ref-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.finder-ref-note {
+  font-size: 11.2px;
+  color: var(--text-muted);
+}
+
+.finder-control-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.finder-direction-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.finder-mini-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.finder-dir-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.finder-dir-btn {
+  height: 29px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.finder-dir-btn:hover {
+  border-color: var(--accent-pine);
+  color: var(--text-primary);
+}
+
+.finder-dir-btn.active {
+  background: var(--accent-pine);
+  border-color: var(--accent-pine);
+  color: var(--accent-pine-text);
+}
+
+.finder-numeric-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.finder-numeric-input-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.finder-numeric-input {
+  width: 210px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12.2px;
+  outline: none;
+}
+
+.finder-numeric-input:focus {
+  border-color: var(--accent-pine);
+}
+
+.finder-numeric-unit {
+  font-family: var(--font-mono);
+  font-size: 11.2px;
+  color: var(--text-muted);
+}
+
+.finder-eval-badge {
+  font-size: 11.2px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.finder-eval-badge.normal {
+  background: var(--status-normal-bg);
+  color: var(--status-normal-fg);
+}
+
+.finder-eval-badge.high,
+.finder-eval-badge.low {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-fg);
+}
+
+.finder-eval-badge.invalid {
+  background: var(--status-caution-bg);
+  color: var(--status-caution-fg);
+}
+
+.finder-section-card {
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.finder-section-kicker {
+  font-size: 10.8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-pine);
+}
+
+.finder-section-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.finder-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 9px;
+}
+
+.finder-jump-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-pine-border);
+  background: color-mix(in srgb, var(--accent-pine-soft) 60%, var(--bg-surface));
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.finder-jump-card:hover {
+  border-color: var(--accent-pine);
+  background: var(--accent-pine-soft);
+  transform: translateY(-1px);
+}
+
+.finder-jump-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.finder-jump-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.finder-organ-tag {
+  font-size: 10.8px;
+  font-weight: 700;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+  white-space: nowrap;
+}
+
+.finder-step-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.finder-jump-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.finder-jump-reason {
+  font-size: 11.6px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.finder-jump-arrow {
+  color: var(--accent-pine);
+  flex-shrink: 0;
+}
+
+.finder-redflag-box {
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--arterial) 36%, transparent);
+  background: var(--arterial-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.finder-redflag-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--arterial);
+}
+
+.finder-redflag-text {
+  margin: 0;
+  font-size: 12.4px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+/* Symptom Parallel Contrast Cards */
+.finder-pathway-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 11px;
+}
+
+.finder-pathway-card {
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.finder-pathway-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.finder-pathway-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.finder-pathway-clue {
+  margin: 0;
+  font-size: 12.3px;
+  line-height: 1.54;
+  color: var(--text-secondary);
+}
+
+.finder-pathway-diff {
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border-left: 2.5px solid var(--venous);
+  font-size: 11.6px;
+  line-height: 1.48;
+  color: var(--text-primary);
+}
+
+.finder-pathway-cta {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 33px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-pine);
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.finder-pathway-cta:hover {
+  background: var(--accent-pine-hover);
+}
+
+/* Red Flag Pocket Card Tab */
+.finder-redflags-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+}
+
+.finder-redflags-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.finder-redflags-tools-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.finder-redflags-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.rf-tier-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rf-tier-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.rf-tier-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.rf-tier-head.tier-call_120 .rf-tier-badge {
+  background: var(--status-urgent-bg);
+  color: var(--status-urgent-fg);
+}
+
+.rf-tier-head.tier-er_priority .rf-tier-badge {
+  background: var(--status-caution-bg);
+  color: var(--status-caution-fg);
+}
+
+.rf-tier-head.tier-specialist_soon .rf-tier-badge {
+  background: var(--venous-soft);
+  color: var(--venous);
+}
+
+.rf-tier-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.rf-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+  gap: 10px;
+}
+
+.rf-card {
+  padding: 12px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  border-left: 3.5px solid var(--border-strong);
+  background: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rf-card.tier-call_120 {
+  border-left-color: var(--arterial);
+}
+
+.rf-card.tier-er_priority {
+  border-left-color: var(--gold);
+}
+
+.rf-card.tier-specialist_soon {
+  border-left-color: var(--venous);
+}
+
+.rf-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rf-card-title {
+  margin: 0;
+  font-size: 13.4px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.rf-card-signals,
+.rf-card-action,
+.rf-card-avoid {
+  margin: 0;
+  font-size: 11.9px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.rf-card-action strong {
+  color: var(--accent-pine);
+}
+
+.rf-card-avoid strong {
+  color: var(--arterial);
+}
+
+.rf-jump-btn {
+  margin-top: auto;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-pine-border);
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+  font-size: 11.3px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.rf-jump-btn:hover {
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+}
+
+.print-only-header {
+  display: none;
+}
+
+/* Mobile Responsive Adaptations for Practical Workbench */
+@media (max-width: 959px) {
+  .finder-backdrop {
+    padding: 0;
+  }
+
+  .finder-shell {
+    width: 100%;
+    height: 100vh;
+    border-radius: 0;
+    border: none;
+  }
+
+  .finder-header {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .finder-subtitle {
+    display: none;
+  }
+
+  .finder-tabs {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .finder-tab-btn {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+
+  .finder-tab-count {
+    display: none;
+  }
+
+  .finder-split-body {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .finder-list-pane {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+    max-height: 36vh;
+    flex-shrink: 0;
+  }
+
+  .finder-detail-pane {
+    overflow-y: visible;
+    padding: 14px 14px 28px;
+  }
+
+  .finder-search-box.compact {
+    width: 100%;
+    flex: 1;
+  }
+
+  .finder-redflags-tools-right {
+    width: 100%;
+  }
+
+  .preset-origin-banner {
+    flex-wrap: wrap;
+    padding: 7px 12px;
+  }
+
+  .preset-origin-text span {
+    white-space: normal;
+  }
+
+  .atlas-quick-finder-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .atlas-qf-btn {
+    font-size: 11px;
+    padding: 0 5px;
+  }
+}
+
+/* Clean Print Stylesheet for Emergency Red-Flag Pocket Card */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body,
+  html,
+  #root,
+  .app-shell {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .top-header,
+  .atlas-workspace,
+  .workspace-main,
+  .selection-ask-pill,
+  .ai-explainer-card,
+  .no-print {
+    display: none !important;
+  }
+
+  .finder-backdrop {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .finder-shell {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  .finder-disclaimer-bar {
+    background: #f6f5f0 !important;
+    color: #222222 !important;
+    border: 1px solid #cccccc !important;
+    margin-bottom: 10px;
+  }
+
+  .print-only-header {
+    display: block !important;
+    margin-bottom: 12px;
+    border-bottom: 2px solid #1e3a34;
+    padding-bottom: 8px;
+  }
+
+  .print-only-header h1 {
+    margin: 0 0 4px;
+    font-size: 16pt;
+    color: #1e3a34;
+  }
+
+  .print-only-header p {
+    margin: 0;
+    font-size: 9.5pt;
+    color: #333333;
+  }
+
+  .finder-redflags-scroll {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .rf-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .rf-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #ffffff !important;
+    border: 1px solid #cccccc !important;
+    border-left-width: 4px !important;
+  }
+}
+
+
+/* ============================================================================
+   Refined 2-Tab Practical Finder (Bidirectional High/Low Direct Organ Demos)
+   & Live Organ Imbalance Symptom / Lab-Signal Card
+   ============================================================================ */
+
+.atlas-quick-finder-bar.two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.finder-organ-tag.subtle {
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine);
+  border: 1px solid var(--accent-pine-border);
+}
+
+.finder-driver-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.finder-driver-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.2px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.finder-driver-role {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Bidirectional High / Low Direct Action Cards */
+.finder-direction-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.finder-dir-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.finder-dir-card.active.pathologic {
+  border-color: var(--accent-pine);
+  background: color-mix(in srgb, var(--accent-pine-soft) 55%, var(--bg-elevated));
+  box-shadow: 0 0 0 1px var(--accent-pine-border);
+}
+
+.finder-dir-card.active.homeostasis {
+  border-color: var(--status-normal-fg);
+  background: color-mix(in srgb, var(--status-normal-bg) 55%, var(--bg-elevated));
+}
+
+.finder-dir-select-area {
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.finder-dir-card-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.finder-dir-card-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.finder-dir-state-tag {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+}
+
+.finder-dir-state-tag.warn {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-fg);
+}
+
+.finder-dir-state-tag.ok {
+  background: var(--status-normal-bg);
+  color: var(--status-normal-fg);
+}
+
+.finder-dir-card-sub {
+  font-size: 11.4px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.finder-dir-launch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 29px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-pine);
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+  font-size: 11.6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+
+.finder-dir-launch-btn:hover {
+  background: var(--accent-pine-hover);
+}
+
+.finder-dir-launch-btn.homeostasis {
+  background: var(--bg-surface);
+  color: var(--accent-pine);
+  border-color: var(--accent-pine-border);
+}
+
+.finder-dir-launch-btn.homeostasis:hover {
+  background: var(--accent-pine-soft);
+  border-color: var(--accent-pine);
+}
+
+/* Manifestations Box inside Lab Detail */
+.finder-manifest-box {
+  margin-top: 2px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.finder-manifest-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.2px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.finder-manifest-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Live Imbalance Symptom & Lab-Signal Card inside Organ Steps 01-04 */
+.imbalance-symptom-card {
+  margin-top: 4px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  border-left: 3.5px solid var(--gold);
+  background: color-mix(in srgb, var(--status-caution-bg) 42%, var(--bg-elevated));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.imbalance-symptom-card.severity-warning {
+  border-left-color: var(--status-warning-fg);
+  background: color-mix(in srgb, var(--status-warning-bg) 44%, var(--bg-elevated));
+}
+
+.imbalance-symptom-card.severity-urgent {
+  border-left-color: var(--arterial);
+  background: color-mix(in srgb, var(--status-urgent-bg) 46%, var(--bg-elevated));
+}
+
+.imbalance-symptom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.imbalance-severity-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.imbalance-severity-pill.caution {
+  background: var(--status-caution-bg);
+  color: var(--status-caution-fg);
+}
+
+.imbalance-severity-pill.warning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-fg);
+}
+
+.imbalance-severity-pill.urgent {
+  background: var(--status-urgent-bg);
+  color: var(--status-urgent-fg);
+}
+
+.imbalance-symptom-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.imbalance-symptom-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.imbalance-sub-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.imbalance-symptom-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.imbalance-lab-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.imbalance-lab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.imbalance-lab-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.organ-lab-chip {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-pine-border);
+  background: var(--bg-elevated);
+  color: var(--accent-pine);
+  font-family: var(--font-mono);
+  font-size: 10.6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.organ-lab-chip:hover {
+  background: var(--accent-pine);
+  color: var(--accent-pine-text);
+  border-color: var(--accent-pine);
+}
+
+@media (max-width: 959px) {
+  .atlas-quick-finder-bar.two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .finder-tabs.two-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .finder-direction-grid {
+    grid-template-columns: 1fr;
+  }
+}

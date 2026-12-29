@@ -11,6 +11,12 @@ import type { PancreasPresetId, PancreasStateId } from '../engines/pancreas';
 import type { PelvisMalePresetId, PelvisMaleStateId } from '../engines/pelvisMale';
 import type { PelvisFemalePresetId, PelvisFemaleStateId } from '../engines/pelvisFemale';
 import type { GallbladderPresetId, GallbladderStateId } from '../engines/gallbladder';
+import type { KneePresetId, KneeStateId } from '../engines/knee';
+import type { ColonPresetId, ColonStateId } from '../engines/colon';
+import type { SinusPresetId, SinusStateId } from '../engines/sinus';
+import type { BladderPresetId, BladderStateId } from '../engines/bladder';
+import type { BonePresetId, BoneStateId } from '../engines/bone';
+import type { MusclePresetId, MuscleStateId } from '../engines/muscle';
 import type { EarPresetId, EarStateId, EpleyStage } from '../engines/ear';
 import type { EyePresetId, EyeStateId } from '../engines/eye';
 import type { HeartPresetId, HeartStateId } from '../engines/heart';
@@ -40,7 +46,13 @@ export type OrganId =
   | 'pelvis_male'
   | 'pelvis_female'
   | 'pancreas'
-  | 'gallbladder';
+  | 'gallbladder'
+  | 'knee'
+  | 'colon'
+  | 'sinus'
+  | 'bladder'
+  | 'bone'
+  | 'muscle';
 
 export interface PrincipleActionItem {
   principle: string;
@@ -457,6 +469,66 @@ export interface TranslationBundle {
     immediate0hBtn: string;
     maskedDelay6hBtn: string;
   };
+  kneeFlow: {
+    stepShortLabels: [string, string, string, string, string];
+    outcomeSubtitle: string;
+    contactStressLabel: string;
+    cartilageLabel: string;
+    urateSatLabel: string;
+    effusionLabel: string;
+    dailyWalkBtn: string;
+    deepSquatBtn: string;
+    normalUaBtn: string;
+    highUaBtn: string;
+    strongRehabBtn: string;
+    weakColdBtn: string;
+  };
+  colonFlow: {
+    stepShortLabels: [string, string, string, string, string];
+    outcomeSubtitle: string;
+    waterReabsorbedLabel: string;
+    bristolLabel: string;
+    butyrateLabel: string;
+    transitHoursLabel: string;
+    barrierLabel: string;
+    polypRiskLabel: string;
+    highFiberBtn: string;
+    lowFiberBtn: string;
+    optimalTransitBtn: string;
+    slowConstipBtn: string;
+    fastDiarrheaBtn: string;
+    lowPolypRiskBtn: string;
+    highPolypRiskBtn: string;
+  };
+  sinusFlow: {
+    stepShortLabels: [string, string, string, string, string];
+    outcomeSubtitle: string;
+    ostiumPatencyLabel: string;
+    nasalResistanceLabel: string;
+    ciliaryBeatLabel: string;
+    sinusPressureLabel: string;
+    calmAirBtn: string;
+    pollenBurstBtn: string;
+    dryColdAirBtn: string;
+    warmSalineBtn: string;
+    noRinseBtn: string;
+    blockageBtn: string;
+  };
+  bladderFlow: {
+    stepShortLabels: [string, string, string, string, string];
+    outcomeSubtitle: string;
+    quickButtons: Record<BladderPresetId, string>;
+  };
+  boneFlow: {
+    stepShortLabels: [string, string, string, string, string];
+    outcomeSubtitle: string;
+    quickButtons: Record<BonePresetId, string>;
+  };
+  muscleFlow: {
+    stepShortLabels: [string, string, string, string, string];
+    outcomeSubtitle: string;
+    quickButtons: Record<MusclePresetId, string>;
+  };
   presetsLabel: string;
   metricsSection: string;
   chartTitleAlveolus: string;
@@ -479,6 +551,12 @@ export interface TranslationBundle {
   chartTitlePancreas: string;
   chartTitlePelvisMale: string;
   chartTitlePelvisFemale: string;
+  chartTitleKnee: string;
+  chartTitleColon: string;
+  chartTitleSinus: string;
+  chartTitleBladder: string;
+  chartTitleBone: string;
+  chartTitleMuscle: string;
   clinicalSections: {
     symptoms: string;
     conditions: string;
@@ -763,6 +841,79 @@ export interface TranslationBundle {
       hbDrop: string;
     };
   };
+  kneeControls: {
+    jointLoadIndex: { label: string; unit: string; hint: string };
+    serumUricAcidUmolL: { label: string; unit: string; hint: string };
+    rehabSupportPct: { label: string; unit: string; hint: string };
+    presets: Record<KneePresetId, string>;
+    metrics: {
+      contactStress: string;
+      cartilage: string;
+      urateSat: string;
+      effusion: string;
+    };
+  };
+  colonControls: {
+    dietaryFiberGrams: { label: string; unit: string; hint: string };
+    transitSpeedPct: { label: string; unit: string; hint: string };
+    mucosaRiskLoadPct: { label: string; unit: string; hint: string };
+    presets: Record<ColonPresetId, string>;
+    metrics: {
+      waterReabsorbed: string;
+      bristolScale: string;
+      butyrateScfa: string;
+      polypRisk: string;
+    };
+  };
+  sinusControls: {
+    allergenIrritantLoad: { label: string; unit: string; hint: string };
+    mucosalDrynessColdPct: { label: string; unit: string; hint: string };
+    salineIrrigationPct: { label: string; unit: string; hint: string };
+    presets: Record<SinusPresetId, string>;
+    metrics: {
+      ostiumPatency: string;
+      nasalResistance: string;
+      ciliaryBeat: string;
+      sinusPressure: string;
+    };
+  };
+  bladderControls: {
+    dailyWaterL: { label: string; unit: string; hint: string };
+    holdingHours: { label: string; unit: string; hint: string };
+    stoneUtiLoadPct: { label: string; unit: string; hint: string };
+    presets: Record<BladderPresetId, string>;
+    metrics: {
+      urineOsmolalityMosm: string;
+      intravesicalPressureCmH2O: string;
+      oxalateSupersatIndex: string;
+      utiRiskPct: string;
+    };
+  };
+  boneControls: {
+    mechanicalLoadPct: { label: string; unit: string; hint: string };
+    calciumVitDSupplyPct: { label: string; unit: string; hint: string };
+    remodelingImbalancePct: { label: string; unit: string; hint: string };
+    presets: Record<BonePresetId, string>;
+    metrics: {
+      bmdTScore: string;
+      compressiveStrengthPct: string;
+      trabecularPorosityPct: string;
+      fractureRiskPct: string;
+    };
+  };
+  muscleControls: {
+    eccentricLoadPct: { label: string; unit: string; hint: string };
+    hydrationElectrolytePct: { label: string; unit: string; hint: string };
+    acuteCareMistakePct: { label: string; unit: string; hint: string };
+    presets: Record<MusclePresetId, string>;
+    metrics: {
+      zLineMicrotearPct: string;
+      edemaIndexPct: string;
+      crampRiskPct: string;
+      recoveryDays: string;
+      supercompScore: string;
+    };
+  };
   bodyAtlas: {
     backToAtlas: string;
     headerBadge: string;
@@ -805,6 +956,12 @@ export interface TranslationBundle {
   pancreasStates: Record<PancreasStateId, ClinicalCardCopy>;
   pelvisMaleStates: Record<PelvisMaleStateId, ClinicalCardCopy>;
   pelvisFemaleStates: Record<PelvisFemaleStateId, ClinicalCardCopy>;
+  kneeStates: Record<KneeStateId, ClinicalCardCopy>;
+  colonStates: Record<ColonStateId, ClinicalCardCopy>;
+  sinusStates: Record<SinusStateId, ClinicalCardCopy>;
+  bladderStates: Record<BladderStateId, ClinicalCardCopy>;
+  boneStates: Record<BoneStateId, ClinicalCardCopy>;
+  muscleStates: Record<MuscleStateId, ClinicalCardCopy>;
 }
 
 export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
@@ -1073,6 +1230,48 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         '正在演示：游离血液受重力汇集于直肠子宫陷凹（道格拉斯窝），压迫直肠引发肛门坠胀感',
         '正在演示：自行服止痛药掩盖剧痛延误就医，休克指数悄然飙升；急诊超声 + hCG 同步排除异位妊娠',
         '正在演示：汇总经前单侧下腹撕裂痛识别、肛门坠胀/头晕冷汗红旗与急诊超声排查流程',
+      ],
+      knee: [
+        "正在演示：股骨髁-胫骨平台光滑透明软骨、C 形楔状半月板与交叉韧带协同减震稳态",
+        "正在演示：反复深蹲/爬楼冲击推高接触应力，挤压磨损半月板与透明软骨（软骨变薄）",
+        "正在演示：血尿酸跨过 420 μmol/L 溶解阈值形成过饱和，滑膜缘析出针状尿酸盐（MSU）结晶",
+        "正在演示：针状结晶引爆滑膜急性充血与关节积液；强健股四头肌、护膝与饮水保暖可显著减负",
+        "正在演示：汇总膝关节减震保护习惯、血尿酸 420 警戒线、日常误区与关节红肿高热/交锁急诊红旗",
+      ],
+      colon: [
+        "正在演示：每天约 1500 mL 液态食糜进入盲肠，结肠袋逐段主动回收钠与约 1350 mL 水分，把稀粥塑形为柔软成形便",
+        "正在演示：膳食纤维躲过小肠消化直抵结肠，喂养共生菌群发酵产丁酸（SCFA），滋养隐窝上皮并加固双层黏液屏障",
+        "正在演示：结肠传输速度决定吸水时间窗——过慢（>65 h）过度抽干致硬结便秘，过快（<10 h）来不及吸水致水样腹泻与脱水",
+        "正在演示：长期低纤维与慢性黏膜刺激可促发腺瘤性息肉，但从息肉到癌变往往历经 5–10 年，使 45 岁起肠镜早筛极具拦截价值",
+        "正在演示：汇总高纤维饮食+饮水运动稳态、便秘/腹泻力学应对、45 岁起结肠镜筛查窗口与便血/排便突变红旗",
+      ],
+      sinus: [
+        "正在演示：三对卷曲鼻甲借丰富静脉海绵体为吸入空气加温加湿，前下鼻中隔利特尔区血管黏膜菲薄",
+        "正在演示：放大呼吸上皮黏液-纤毛扶梯——12–15 Hz 纤毛在水样溶胶层中划动，逆重力推送顶层黏液毯清运灰尘",
+        "正在演示：2–4 mm 窦口鼻道复合体（OMC）遵循泊肃叶 r⁴ 定律，黏膜稍肿即触发引流断崖与上颌窦积液",
+        "正在演示：经鼻咽侧壁咽鼓管解剖路径对比——双侧猛擤易致中耳反流，张嘴前倾 37℃ 等渗盐水轻柔冲洗更安全",
+        "正在演示：汇总过敏性鼻炎、干冷阻塞与急性鼻窦积液机制差异、安全洗鼻动作与单侧血涕/眶周肿胀就医红旗",
+      ],
+      bladder: [
+        "第一步观察正常膀胱：三层交错的逼尿肌与内壁 3D 黏膜皱襞在 100–380 mL 区间保持拉普拉斯低压平台，后下壁光滑的膀胱三角区衔接双侧斜穿抗反流的输尿管口。",
+        "第二步调低饮水量：尿液渗透压迅速升破 950 mOsm/kg，清淡尿液变为深琥珀色，草酸钙过饱和度跨过 1.0 成核线，膀胱底部析出清晰的多面体微结晶。",
+        "第三步拉长憋尿时长并提高菌群负荷：膀胱充盈越过 400 mL 测压曲线拐点，内压陡升、残余尿蓄积，机械冲刷中断使上行菌群沿三角区定植并引发痉挛。",
+        "第四步进入结石嵌顿急诊态：棘状草酸钙结石下移卡死漏斗形膀胱颈/尿道内口，残余尿超 100 mL、内压冲顶，高压随时可能突破抗反流防线逆行上冲肾盂。",
+        "汇总当前工况下的生理结局、循证自护边界、常见误区与明确就医红旗。"
+      ],
+      bone: [
+        "【1/4 稳健重塑】观察股骨近端纵剖：主压与主张骨小梁沿 Wolff 应力轨迹致密互连，红陶破骨与松绿成骨保持动态平衡，T 值正常。",
+        "【2/4 久坐缺维D】下调负重刺激并降低钙与维生素 D 供给：继发 PTH 上调促使净重塑转负，T 值跌入 -1.0 ~ -2.5 骨量减少黄线区间。",
+        "【3/4 绝经后疏松】拉高破骨亢进失衡度：破骨吸收窝扩大，次级横向细骨小梁明显变细淡出，T 值跌破 -2.5 红线，抗压强度按平方律腰斩。",
+        "【4/4 重度高脆性】当力学废用、营养缺口与破骨亢进叠加，松质骨网架空洞化、抗压强度跌至三成以下——提醒及早防跌倒并完成专科骨密度评估。",
+        "汇总当前工况下的生理结局、循证自护边界、常见误区与明确就医红旗。"
+      ],
+      muscle: [
+        "先看全貌：骨骼肌像精密套筒般从肌外膜、肌束逐级抽拉出单根肌原纤维，表面凹凸分明的暗带（A 带）与浅带（I 带）正是肌丝滑行的微观现场。",
+        "拉高离心负荷：下坡跑或大重量慢放时，肌节 Z 线承受极高剪切力并出现金色锯齿微撕裂，右侧曲线清晰显示酸痛在 24–72 小时达峰，与所谓“乳酸残留”无关。",
+        "压低水分与电解质储备：运动终板（NMJ）高频异常放电、肌束强直收紧，直观还原脱水疲劳诱发痛性抽筋的脊髓神经机制。",
+        "最后把急性期误区度推高：对比实线与虚线，伤后 48 小时内误揉热敷会令微血管水肿成倍飙升并显著拖长恢复周期——这就是现代 PEACE & LOVE 指南反复强调急性期严禁猛揉热敷的底层逻辑。",
+        "汇总当前工况下的生理结局、循证自护边界、常见误区与明确就医红旗。"
       ],
     },
     challengeUi: {
@@ -1349,6 +1548,99 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       immediate0hBtn: '立刻急诊 0.5h',
       maskedDelay6hBtn: '吃止痛药拖 6h',
     },
+    kneeFlow: {
+      stepShortLabels: ["软骨半月板", "过载剪切", "420 析晶", "积液与护膝", "果与策"],
+      outcomeSubtitle: "基于你在第 01–04 步调出的关节负荷、血尿酸浓度与肌力/护膝/饮水保暖支持度，综合评估半月板软骨磨损、痛风析晶与滑膜炎风险",
+      contactStressLabel: "关节接触应力",
+      cartilageLabel: "透明软骨厚度",
+      urateSatLabel: "尿酸饱和度",
+      effusionLabel: "关节腔积液量",
+      dailyWalkBtn: "平路步行 32",
+      deepSquatBtn: "深蹲冲击 88",
+      normalUaBtn: "血尿酸正常 340",
+      highUaBtn: "过饱和析晶 580",
+      strongRehabBtn: "强肌保暖 80%",
+      weakColdBtn: "缺肌受凉 18%",
+    },
+    colonFlow: {
+      stepShortLabels: ["吸水塑形", "菌群丁酸", "便秘腹泻", "息肉早筛", "果与策"],
+      outcomeSubtitle: "基于你在第 01–04 步设定的膳食纤维、结肠传输速度与黏膜慢性风险负荷，评估水电解质回收、黏液屏障与肠镜筛查优先级",
+      waterReabsorbedLabel: "日均回吸收水量",
+      bristolLabel: "布里斯托分型",
+      butyrateLabel: "丁酸 SCFA 浓度",
+      transitHoursLabel: "结肠传输时长",
+      barrierLabel: "黏液屏障完整度",
+      polypRiskLabel: "息肉风险评分",
+      highFiberBtn: "高纤维滋养 30g",
+      lowFiberBtn: "低纤维饥饿 10g",
+      optimalTransitBtn: "理想节律 52%",
+      slowConstipBtn: "久坐滞留 20%",
+      fastDiarrheaBtn: "渗透急泻 90%",
+      lowPolypRiskBtn: "低风险稳态 12%",
+      highPolypRiskBtn: "高龄/高负荷 86%",
+    },
+    sinusFlow: {
+      stepShortLabels: ["鼻甲温湿", "纤毛扶梯", "r⁴ 窦口崖", "洗鼻与耳", "果与策"],
+      outcomeSubtitle: "基于你在第 01–04 步调出的过敏/炎症刺激、空气干冷负荷与温热等渗盐水护理，评估窦口通畅率、鼻腔阻力与纤毛清运状态",
+      ostiumPatencyLabel: "OMC 窦口导通率",
+      nasalResistanceLabel: "鼻腔气流阻力",
+      ciliaryBeatLabel: "纤毛摆动频率",
+      sinusPressureLabel: "上颌窦腔气压",
+      calmAirBtn: "清润通畅 15/20",
+      pollenBurstBtn: "花粉刺激 78",
+      dryColdAirBtn: "干冷抽湿 86%",
+      warmSalineBtn: "温盐水护理 85%",
+      noRinseBtn: "缺乏湿化 10%",
+      blockageBtn: "重度堵口 92/78",
+    },
+    bladderFlow: {
+      "stepShortLabels": [
+        "低压储尿",
+        "浓缩析晶",
+        "冲刷失衡",
+        "梗阻痉挛",
+        "果与策"
+      ],
+      "outcomeSubtitle": "查看当前工况下的生理结局、安全自护边界与急诊红旗",
+      "quickButtons": {
+        "normal": "恢复稳态",
+        "low_water_crystals": "模拟少喝水",
+        "holding_uti": "模拟久憋尿",
+        "stone_obstruction": "模拟结石嵌顿"
+      }
+    },
+    boneFlow: {
+      "stepShortLabels": [
+        "力学负荷",
+        "钙维D轴",
+        "破骨成骨",
+        "脆性断崖",
+        "果与策"
+      ],
+      "outcomeSubtitle": "依据当前力学、营养与重塑平衡推演骨微结构状态与防护建议",
+      "quickButtons": {
+        "normal": "恢复均衡重塑",
+        "sedentary_low_vitd": "体验久坐低维D",
+        "postmenopausal_osteoporosis": "模拟绝经后疏松",
+        "severe_fragility": "观察重度脆性"
+      }
+    },
+    muscleFlow: {
+      "stepShortLabels": [
+        "肌节架构",
+        "离心DOMS",
+        "终板抽筋",
+        "水肿处置",
+        "果与策"
+      ],
+      "outcomeSubtitle": "拖动滑块或切换下方场景，观察肌节 Z 线微撕裂、NMJ 放电、水肿曲线与修复周期的实时联动",
+      "quickButtons": {
+        "normal": "切回良性适应",
+        "heavy_doms": "模拟下坡跑 DOMS",
+        "night_exercise_cramp": "模拟疲劳脱水抽筋",
+        "sprain_wrong_massage": "模拟扭伤后误热敷猛揉"
+      }
+    },
     presetsLabel: '典型生理/病理情境',
     metricsSection: '实时稳态读数',
     chartTitleAlveolus: '血红蛋白氧离曲线（Hill 近似）',
@@ -1371,6 +1663,12 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
     chartTitlePancreas: '餐后 4 小时血糖过山车与胰岛素脉冲曲线（对比 7.8 / 3.9 警戒线）',
     chartTitlePelvisMale: '精索扭转“黄金 6 小时”保睾存活率时间窗曲线',
     chartTitlePelvisFemale: '黄体破裂盆腔累计内出血量（mL）与休克指数时间曲线',
+    chartTitleKnee: "血尿酸过饱和析晶曲线（420 μmol/L 溶解阈值与滑膜炎暴发）",
+    chartTitleColon: "结肠传输时长（6–96 h）与水分回吸收 / 布里斯托大便分型曲线",
+    chartTitleSinus: "窦口黏膜水肿与泊肃叶 r⁴ 引流导通曲线（对比 28% 堵塞拐点）",
+    chartTitleBladder: "膀胱测压曲线（Cystometrogram · 容积 vs 内压）",
+    chartTitleBone: "骨密度 T 值 vs 骨骼抗压强度非线性陡降曲线",
+    chartTitleMuscle: "0–120 h 局部水肿与酸痛演变：当前处置（实线）vs 科学 PEACE & LOVE（虚线）",
     clinicalSections: {
       symptoms: '可能外显体征与主观症状',
       conditions: '常见关联情况 / 疾病谱',
@@ -2027,6 +2325,181 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         hbDrop: '血红蛋白降幅',
       },
     },
+    kneeControls: {
+      jointLoadIndex: {
+        label: "关节机械压缩与剪切负荷",
+        unit: "",
+        hint: "32 左右＝平路步行与日常稳态；>80＝频繁深蹲、负重爬楼或急停扭转，胫股接触应力飙破 4.5 MPa",
+      },
+      serumUricAcidUmolL: {
+        label: "血尿酸浓度",
+        unit: "μmol/L",
+        hint: "生理溶解上限约 420 μmol/L；一旦持续超过 420 且叠加受凉、饮酒或高嘌呤大餐，滑膜缘即析出针状尿酸盐结晶",
+      },
+      rehabSupportPct: {
+        label: "股四头肌稳定 / 护膝保暖与饮水",
+        unit: "%",
+        hint: "80%＝腿部肌力分担冲击 + 充足饮水保暖；<25%＝肌肉薄弱、关节受凉脱水，磨损与析晶双重放大",
+      },
+      presets: {
+        daily_protection: "日常减震稳态",
+        squat_overload: "深蹲爬楼过载",
+        acute_gout_flare: "急性痛风析晶",
+        combined_degeneration: "磨损叠加滑膜炎",
+      },
+      metrics: {
+        contactStress: "接触应力",
+        cartilage: "软骨厚度",
+        urateSat: "尿酸饱和度",
+        effusion: "滑膜积液",
+      },
+    },
+    colonControls: {
+      dietaryFiberGrams: {
+        label: "每日膳食纤维与益生元摄入",
+        unit: "g/天",
+        hint: "25–35 g/天＝全谷蔬果豆类喂饱有益菌，稳定产出 15–25 mM 丁酸护黏膜；<12 g＝菌群“挨饿”反向啃噬内层黏液屏障",
+      },
+      transitSpeedPct: {
+        label: "结肠蠕动 / 渗透传输速度",
+        unit: "%",
+        hint: "45%–60%＝理想 24–36 h 窗口（Bristol 4 软香蕉便）；<30%＝滞留超 65 h 过度抽干便秘；>78%＝冲刷 <10 h 引发水样腹泻",
+      },
+      mucosaRiskLoadPct: {
+        label: "慢性黏膜炎症 / 年龄息肉风险负荷",
+        unit: "%",
+        hint: "综合反映年龄 ≥45 岁、长期低纤维高加工红肉、吸烟饮酒或家族史等累积刺激；负荷升高会推动降结肠黏膜腺瘤息肉生长",
+      },
+      presets: {
+        high_fiber_balance: "高纤稳态(Bristol 4)",
+        sedentary_constipation: "久坐低纤慢传输便秘",
+        acute_diarrhea: "急性渗透/感染性腹泻",
+        adenoma_screening: "腺瘤息肉早筛预警",
+      },
+      metrics: {
+        waterReabsorbed: "水分回吸收",
+        bristolScale: "布里斯托分型",
+        butyrateScfa: "丁酸 SCFA",
+        polypRisk: "息肉风险",
+      },
+    },
+    sinusControls: {
+      allergenIrritantLoad: {
+        label: "过敏原 / 病毒黏膜刺激负荷",
+        unit: "",
+        hint: "15 左右＝清静低刺激；>70＝花粉/尘螨 IgE 或急性病毒诱发鼻甲静脉充血与 OMC 黏膜水肿",
+      },
+      mucosalDrynessColdPct: {
+        label: "干冷空气 / 黏膜脱水负荷",
+        unit: "%",
+        hint: "20%＝温润舒适；>75%＝冬季干冷或空调暖气抽干水样溶胶层，纤毛摆频跌破 6 Hz 黏液变稠",
+      },
+      salineIrrigationPct: {
+        label: "温热等渗盐水冲洗与湿化护理",
+        unit: "%",
+        hint: "70%＝保持温润湿化或温和等渗洗鼻，物理冲走过敏原并恢复纤毛水样润滑层",
+      },
+      presets: {
+        clear_airway: "清润通畅稳态",
+        pollen_allergy: "花粉尘螨过敏充血",
+        dry_congestion: "干冷脱水窦口受阻",
+        sinus_ostium_block: "OMC 闭塞窦腔积液",
+      },
+      metrics: {
+        ostiumPatency: "OMC 窦口导通",
+        nasalResistance: "鼻腔阻力",
+        ciliaryBeat: "纤毛摆频",
+        sinusPressure: "鼻窦腔气压",
+      },
+    },
+    bladderControls: {
+      "dailyWaterL": {
+        "label": "每日饮水量",
+        "unit": "L/天",
+        "hint": "正常约 1.8–2.4 L/天；低于 1.0 L 尿液高度浓缩、渗透压与析晶风险急升"
+      },
+      "holdingHours": {
+        "label": "单次憋尿时长",
+        "unit": "小时",
+        "hint": "正常 2.0–3.5 小时排尿一次；超过 5 小时逼尿肌过度牵拉、残余尿与菌群增殖上升"
+      },
+      "stoneUtiLoadPct": {
+        "label": "高草酸/上行菌群负荷",
+        "unit": "%",
+        "hint": "正常 <15%；叠加高草酸高盐饮食或会阴部上行菌群负荷时，结石与膀胱炎风险放大"
+      },
+      "presets": {
+        "normal": "充足饮水规律排尿",
+        "low_water_crystals": "少喝水浓缩析晶",
+        "holding_uti": "久憋尿急性膀胱炎",
+        "stone_obstruction": "结石嵌顿/逆行红旗"
+      },
+      "metrics": {
+        "urineOsmolalityMosm": "尿液渗透压",
+        "intravesicalPressureCmH2O": "膀胱内压",
+        "oxalateSupersatIndex": "草酸钙过饱和度",
+        "utiRiskPct": "上行感染风险"
+      }
+    },
+    boneControls: {
+      "mechanicalLoadPct": {
+        "label": "负重与抗阻力学刺激",
+        "unit": "%",
+        "hint": "正常 55–80%；模拟快走、力量训练对骨小梁的压电与剪切力刺激"
+      },
+      "calciumVitDSupplyPct": {
+        "label": "钙与维生素 D 供给",
+        "unit": "%",
+        "hint": "正常 75–100%；不足时继发 PTH 升高，被动拆骨维持血钙"
+      },
+      "remodelingImbalancePct": {
+        "label": "破骨亢进失衡度",
+        "unit": "%",
+        "hint": "正常 10–25%；反映绝经后雌激素下降、衰老或糖皮质激素所致的 RANKL/OPG 失衡"
+      },
+      "presets": {
+        "normal": "稳健重塑",
+        "sedentary_low_vitd": "久坐缺维D",
+        "postmenopausal_osteoporosis": "绝经后骨质疏松",
+        "severe_fragility": "重度高脆性"
+      },
+      "metrics": {
+        "bmdTScore": "骨密度 T 值",
+        "compressiveStrengthPct": "相对抗压强度",
+        "trabecularPorosityPct": "骨小梁孔隙率",
+        "fractureRiskPct": "10年脆性骨折风险"
+      }
+    },
+    muscleControls: {
+      "eccentricLoadPct": {
+        "label": "离心负荷 / 运动强度突增",
+        "unit": "%",
+        "hint": "正常适度训练 35–60%；下坡跑、大重量慢放或久未运动后突增至 >75% 会显著放大 Z 线剪切力"
+      },
+      "hydrationElectrolytePct": {
+        "label": "水分电解质与恢复储备",
+        "unit": "%",
+        "hint": "正常 75–100%；高温大量出汗、睡眠不足或电解质流失低于 45% 时易触发神经肌肉抽筋"
+      },
+      "acuteCareMistakePct": {
+        "label": "急性期处置误区度",
+        "unit": "%",
+        "hint": "0% = 科学 PEACE & LOVE（保护/抬高/适度加压）；100% = 伤后 48h 内大力揉搓、热敷、涂活血酒或强行拉伸"
+      },
+      "presets": {
+        "normal": "适度训练 · 超量恢复",
+        "heavy_doms": "离心超负荷 · 延迟酸痛",
+        "night_exercise_cramp": "脱水疲劳 · 痛性抽筋",
+        "sprain_wrong_massage": "急性扭伤 + 误揉热敷"
+      },
+      "metrics": {
+        "zLineMicrotearPct": "Z 线微撕裂度",
+        "edemaIndexPct": "微血管水肿指数",
+        "crampRiskPct": "运动终板抽筋风险",
+        "recoveryDays": "预计功能恢复",
+        "supercompScore": "超量恢复效率"
+      }
+    },
     bodyAtlas: {
       backToAtlas: '人体总览',
       headerBadge: '人体解剖挂图',
@@ -2126,6 +2599,42 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         pelvis_female: {
           summary: '女性专属盆腔血管急症：经前期排卵黄体毛细血管极脆，外力撕裂可致腹腔内出血；突发单侧下腹撕裂痛伴肛门坠胀绝不吃止痛药硬忍，立刻急诊超声并排查异位妊娠。',
           triggers: ['经前撕裂剧痛', '肛门坠胀头晕', '急诊超声查hCG'],
+        },
+        knee: {
+          summary: "透明软骨 + C 形楔状半月板 + 交叉韧带的精密减震结构，结合血尿酸 420 μmol/L 过饱和析出针状痛风结晶机制，看懂深蹲爬楼伤膝、痛风滑膜积液与护膝边界。",
+          triggers: ["下蹲爬楼弹响痛", "尿酸 >420 析晶", "红肿滚烫伴发热"],
+        },
+        colon: {
+          summary: "每天把 1500 mL 液态食糜回收 1350 mL 水分塑形排便，更是万亿肠道菌群发酵膳食纤维产丁酸护黏膜的主场；拆解便秘与腹泻的吸水时间力学，以及息肉 5–10 年慢演变下的肠镜早筛窗口。",
+          triggers: ["布里斯托分型", "膳食纤维产丁酸", "45岁肠镜早筛"],
+        },
+        sinus: {
+          summary: "三对卷曲鼻甲加温加湿、12–15 Hz 纤毛逆重力清运与 2–4 mm 窦口鼻道复合体（OMC）泊肃叶 r⁴ 堵塞拐点：看清科学洗鼻、双侧猛擤伤咽鼓管原理与单侧血涕/眶周肿胀红旗。",
+          triggers: ["r⁴ 窦口堵塞", "37℃ 等渗洗鼻", "忌双侧猛擤"],
+        },
+        bladder: {
+          "summary": "以顺应性平台低压储尿，靠规律排尿完成冲刷与排空；少饮水浓缩析晶与长期憋尿会同时撬动结石与上行感染。",
+          "triggers": [
+            "全天饮水偏少",
+            "久坐高频憋尿",
+            "高草酸高盐饮食"
+          ]
+        },
+        bone: {
+          "summary": "骨骼并非死板的支架，而是由力学负荷、钙维D供应与破骨/成骨偶联共同驱动的活体动态重塑网架。",
+          "triggers": [
+            "长期久坐缺负重",
+            "日照不足与钙维D缺口",
+            "绝经后或激素致破骨亢进"
+          ]
+        },
+        muscle: {
+          "summary": "从肌外膜、肌束到肌原纤维与肌节 Z 线，拆解离心负荷微撕裂（DOMS）、抽筋的神经肌肉异常放电，以及急性扭伤误揉热敷为何加重水肿。",
+          "triggers": [
+            "下坡跑或久未练腿后 24–72 小时延迟酸痛",
+            "大量出汗疲劳或夜间小腿突发性痛性抽筋",
+            "运动扭伤拉伤后 48 小时内大力揉搓或热敷"
+          ]
         },
       },
     },
@@ -2976,6 +3485,421 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         ],
         references: '依据：《Guyton & Hall 医学生理学》（第 65 章胰腺外分泌、第 79 章胰岛素与代谢）、人卫版《内科学》与修订版亚特兰大急性胰腺炎分级标准。',
         simplificationNote: '简化说明：耦合餐后 4 小时血糖-胰岛素动力学（含反应性低血糖超调与 HOMA-IR 抵抗）及主胰管-Vater 壶腹流体压力与酶原提前激活模型，呈现内/外分泌双轴因果。',
+      },
+      knee: {
+        shortName: "膝关节",
+        title: "膝关节半月板、透明软骨与痛风结晶",
+        subtitle: "承重精密铰链 · 软骨半月板减震与 420 μmol/L 析晶阈值",
+        unitTag: "UNIT 16 · KNEE JOINT, MENISCUS & GOUT",
+        calloutLabels: {
+          cartilage: "股骨/胫骨透明软骨（光滑低摩擦承重层）",
+          meniscus: "C 形楔状半月板（纤维软骨环向分散压力）",
+          cruciate: "前后交叉韧带 ACL / PCL（防前后错位锁扣）",
+          synovium: "关节囊与滑膜（分泌润滑液 / 炎症积液源）",
+          urateTophi: "针状尿酸盐结晶 MSU（血尿酸 >420 析出）",
+          patellaRef: "侧掀髌骨与股四头肌腱（杠杆发力与卸荷）",
+        },
+        legendItems: [
+          {
+            key: "cartilage",
+            label: "透明软骨 / 滑液润滑循环",
+            color: "#3A6B7C",
+          },
+          {
+            key: "load",
+            label: "机械承重应力与半月板缓冲",
+            color: "#1E3A34",
+          },
+          {
+            key: "urate",
+            label: "尿酸盐针状结晶 / 痛风滑膜炎",
+            color: "#B88220",
+          },
+        ],
+        steps: [
+          {
+            step: "01",
+            title: "精密减震架构：透明软骨、C 形半月板与交叉韧带",
+            body: "膝关节是人体最大、承重结构最精巧的滑膜关节：股骨远端双髁与胫骨平台表面覆有 3.2–3.6 mm 光滑如冰面的透明软骨，其间垫着内外侧两枚楔形 C 状纤维软骨「半月板」。半月板外厚内薄，能把垂直体重转化为环向张力（增大接触面积、把峰值压强压低近一半）；中央呈 X 形交叉的前后交叉韧带（ACL/PCL）与两侧副韧带像缆绳一样锁住关节，防止骨骼错位摩擦。",
+            formula: "接触应力 σ = 负荷 F / 接触面积 A；半月板增大 A → 显著降低软骨峰值压强",
+            takeaway: "透明软骨内部几乎没有血管，全靠关节适度活动时“挤压-回弹”吸收滑液营养——久坐不动与过度猛练同样伤软骨。",
+          },
+          {
+            step: "02",
+            title: "过载剪切与半月板磨损：为什么深蹲扭转最耗软骨",
+            body: "平路步行时膝关节仅承受约 1.5–2 倍体重；但下楼梯、频繁全深蹲或屈膝位急停扭转时，胫股与髌股接触应力可瞬间冲上 4.5–7 MPa。若大腿股四头肌与臀中肌力量薄弱、肌肉来不及吸收冲击，压力便直接硬砸在半月板后角与内侧透明软骨上。长期微裂累积会导致半月板退变撕裂、软骨从 3.5 mm 逐步磨薄至 1.5 mm，出现上下楼隐痛、弹响甚至“卡壳交锁”。",
+            formula: "深蹲/急停扭转 + 肌力不足 → 接触应力 >4.5 MPa → 半月板剪切伤与软骨变薄",
+            takeaway: "省膝不是彻底卧床，而是减少反复全深蹲与硬落地，把股四头肌练强，让肌肉替半月板和软骨扛走冲击！",
+          },
+          {
+            step: "03",
+            title: "血尿酸 420 μmol/L 过饱和线：针状尿酸盐结晶如何析出",
+            body: "正常体温（37℃）下，血液与关节滑液中单钠尿酸盐（MSU）的物理溶解上限约为 420 μmol/L（约 7.0 mg/dL）。当高嘌呤海鲜内脏、果糖甜饮、酒精叠加饮水不足使血尿酸持续跨过 420 μmol/L，滑液便进入“过饱和态”；尤其当夜间或吹空调导致膝关节局部温度略降、或软骨表面已有磨损微裂时，尿酸盐就会在滑膜缘与软骨边缘迅速析出大量尖锐如细针的 MSU 结晶！",
+            formula: "血尿酸 >420 μmol/L + 局部受凉/脱水 → 过饱和析出针状 MSU 结晶",
+            takeaway: "把血尿酸长期稳在溶解阈值以下、保证每日足量白水并避免关节吹风受凉，才能从物理源头阻止针状结晶析出。",
+          },
+          {
+            step: "04",
+            title: "急性痛风滑膜炎与科学护膝：积液肿胀与卸荷逻辑",
+            body: "尖锐的尿酸盐结晶或机械磨损碎屑一旦刺激滑膜内的巨噬细胞，会瞬间激活 NLRP3 炎症小体、释放大量 IL-1β 炎性因子，令滑膜毛细血管剧烈充血渗液——关节腔滑液从正常的 2–4 mL 暴涨至 30–60 mL，出现剧痛、肿胀发亮与皮温升高。日常中，通过静蹲/直腿抬高强化股四头肌、运动时使用合适护膝提供本体感觉稳定、以及足量饮水保暖，能同步降低机械负荷与析晶诱因。",
+            formula: "MSU 结晶 / 软骨碎屑 → 滑膜炎性渗液 (2→50 mL) → 肿胀剧痛；强肌+保暖+饮水 → 双重护膝",
+            takeaway: "护膝的本质是“辅助稳定与保暖”而非替代肌肉；一旦出现单关节突发剧痛红肿伴发热，切勿热敷按摩，需尽快规范就医！",
+          },
+        ],
+        references: "依据：《Guyton & Hall 医学生理学》（嘌呤与尿酸代谢）、人卫版《外科学》骨关节生物力学与《中国高尿酸血症与痛风诊疗指南》科普原则。",
+        simplificationNote: "简化说明：教学级集总参数模型，耦合胫股接触应力-半月板卸荷系数与 420 μmol/L 单钠尿酸盐溶解度阈值、滑膜渗液反应，仅用于机制理解，不替代临床诊疗。",
+      },
+      colon: {
+        shortName: "结直肠",
+        title: "结直肠水分回收、肠道菌群与息肉早筛",
+        subtitle: "生命最后一道回收站 · 丁酸黏液屏障与 5–10 年腺瘤拦截窗",
+        unitTag: "UNIT 18 · COLON, MICROBIOTA & POLYPS",
+        calloutLabels: {
+          haustra: "结肠袋与结肠带（节段分节搅拌推进）",
+          mucosa: "结肠半月襞黏膜（主动吸钠吸水表层）",
+          vessels: "肠系膜边缘血管弓（运走回吸收水分与营养）",
+          mucus: "双层黏液与有益菌群（发酵纤维产丁酸）",
+          bolus: "肠腔食糜/粪柱（随吸水逐步由稀变软成形）",
+          polyp: "有蒂与无蒂腺瘤性息肉（降结肠内镜拦截目标）",
+          crypt: "放大结肠隐窝 Lieberkühn（杯状细胞与双层黏液屏障）",
+        },
+        legendItems: [
+          {
+            key: "water",
+            label: "水分经肠壁向肠系膜静脉回吸收",
+            color: "#3A6B7C",
+          },
+          {
+            key: "scfa",
+            label: "菌群发酵纤维产生丁酸（SCFA）",
+            color: "#E2AB3A",
+          },
+          {
+            key: "polyp",
+            label: "腺瘤性息肉增生 / 筛查警报",
+            color: "#B84A39",
+          },
+        ],
+        steps: [
+          {
+            step: "01",
+            title: "每天 1500 mL → 150 mL：结肠是精密的水电解质回收站",
+            body: "小肠完成营养吸收后，每天仍有约 1500 mL 稀粥状液态食糜经回盲瓣涌入升结肠。结肠壁上的半月襞黏膜与结肠袋像柔和的搅拌干燥室：上皮细胞主动把钠离子泵回血液，氯离子与水分随之经渗透压回流进肠系膜静脉弓。正常 24–36 小时传输窗内，结肠精准收回约 1350 mL 水分，只留 150 mL 水塑造出柔软光滑的布里斯托 4 型（香蕉状）成形便。",
+            formula: "1500 mL 液态食糜 → 主动吸 Na⁺/Cl⁻ + 渗透回吸 ~1350 mL 水 → 150 mL 柔软成形便（Bristol 4）",
+            takeaway: "大便干稀的核心杠杆是“水分回收量”——足够饮水搭配规律如厕节律，才能维持舒适的布里斯托 3.5–4.5 型。",
+          },
+          {
+            step: "02",
+            title: "膳食纤维喂养万亿菌群：丁酸（SCFA）与隐窝双层黏液墙",
+            body: "放大右上角结肠隐窝（Lieberkühn 隐窝）可见：结肠并非无菌管道，而是栖息着万亿共生菌的发酵工坊。人类酶无法消化的蔬菜、全谷与豆类膳食纤维抵达结肠后，被有益厌氧菌发酵产生短链脂肪酸——尤其是丁酸（Butyrate），它直接供应结肠上皮细胞约 70% 的能量，并刺激杯状细胞分泌厚实的“双层黏液屏障”（内层致密无菌隔离墙 + 外层菌群栖息带）。一旦长期不吃纤维，挨饿的菌群被迫反向啃噬宿主黏液层，令黏膜赤裸暴露于慢性炎症！",
+            formula: "膳食纤维 (25–35 g/d) + 共生菌 → 丁酸 SCFA (15–25 mM) → 供能隐窝细胞 + 加厚双层黏液屏障",
+            takeaway: "吃蔬菜、全谷物与豆类不只是“通便”，更是每天给结肠黏液保护墙投喂“丁酸砖瓦”。",
+          },
+          {
+            step: "03",
+            title: "传输时间力学：过慢抽成干球便秘 vs 过快冲出腹泻脱水",
+            body: "结肠吸收水分高度依赖“停留时间”。当久坐、饮水少、低纤维或长期憋便让传输速度跌破 30%（停留 >65 小时），结肠黏膜持续抽水超过 1460 mL，粪块被压榨成布里斯托 1–2 型羊粪干硬球，排便费力甚至划伤肛管；相反，当感染毒素、乳糖/高渗负荷或肠易激让蠕动飙升超过 78%（停留 <10 小时），食糜来不及吸水便倾泻而出，回吸收骤降到 <850 mL 形成水样腹泻，极易快速丢失水分与钠钾电解质！",
+            formula: "停留 >65 h → 回吸水 >1460 mL → 干硬便秘；停留 <10 h → 回吸水 <850 mL → 水样腹泻与电解质流失",
+            takeaway: "便秘靠“水 + 纤维 + 规律晨起胃结肠反射”温和提速；急性腹泻的首要底线是及时补充口服补液盐（ORS）防脱水。",
+          },
+          {
+            step: "04",
+            title: "腺瘤息肉的 5–10 年慢窗口：为什么 45 岁起肠镜早筛最值钱",
+            body: "在长期低纤维、黏液屏障削弱、加工红肉刺激及年龄增长叠加下，结肠隐窝底部的干细胞可能出现增殖失控，向肠腔隆起形成带细茎的“有蒂息肉”或宽基底的“无蒂腺瘤”。绝大多数结直肠癌并非一夜爆发，而是沿着“正常黏膜 → 小腺瘤 → 进展期腺瘤 → 浸润癌”缓慢走过 5–10 年以上！早期息肉几乎毫无痛感，但一旦在常规筛查肠镜下发现即可当场微创切除，直接把癌变链条扼杀在摇篮里。",
+            formula: "正常隐窝 → 腺瘤性息肉（无症状慢潜伏 5–10 年） → 常规肠镜发现即切除 → 阻断癌变路径",
+            takeaway: "别等肚子疼或便血才做检查：一般风险人群从 45 岁起（有直系亲属肠癌史更早）定期做结肠镜，是最具性价比的防癌体检！",
+          },
+        ],
+        references: "依据：《Guyton & Hall 医学生理学》（第 64、66 章结肠运动与水电解质吸收）、人卫版《生理学》消化与吸收章、USPSTF 与中国结直肠癌筛查指南（一般风险 45 岁起筛查）。",
+        simplificationNote: "简化说明：以教学级集总参数模型耦合回盲部 1500 mL/d 食糜水分指数回吸收、布里斯托分型映射、纤维-丁酸-黏液屏障动力学及慢性息肉风险负荷，仅用于生理机制科普，不构成临床诊断或用药处方。",
+      },
+      sinus: {
+        shortName: "鼻腔与鼻窦",
+        title: "鼻腔鼻甲、鼻窦窦口复合体与黏液纤毛清运",
+        subtitle: "上呼吸道温湿滤清站 · 泊肃叶 r⁴ 窦口瓶颈与科学洗鼻",
+        unitTag: "UNIT 21 · NASAL CAVITY & PARANASAL SINUSES",
+        calloutLabels: {
+          frontal: "额窦（眉弓上方含气腔）",
+          ethmoid: "筛窦气房（眶鼻间蜂窝气室）",
+          maxillary: "上颌窦（高位自然开口，靠纤毛逆重力排液）",
+          omc: "窦口鼻道复合体 OMC（2–4 mm 关键瓶颈）",
+          turbinates: "上/中/下鼻甲卷曲结构（加温加湿与阻流阀）",
+          kiesselbach: "利特尔区 Kiesselbach 动脉丛（鼻出血高发区）",
+          eustachian: "咽鼓管咽口（用力双侧擤鼻易向中耳反流）",
+          ciliaInset: "放大黏液-纤毛扶梯（12–15 Hz 双层清运）",
+        },
+        legendItems: [
+          {
+            key: "airway",
+            label: "吸入气流 / 温湿调节路径",
+            color: "#5A99A1",
+          },
+          {
+            key: "mucus",
+            label: "上颌窦黏液积聚 / OMC 引流",
+            color: "#C99636",
+          },
+          {
+            key: "vascular",
+            label: "利特尔动脉丛 / 鼻甲静脉海绵体",
+            color: "#B84A39",
+          },
+        ],
+        steps: [
+          {
+            step: "01",
+            title: "三对卷曲鼻甲：把冰冷干燥空气变成 37℃ 饱和湿润气流",
+            body: "鼻腔绝不是一根光秃秃的直管：两侧壁伸出上、中、下三对像海螺一样向内卷曲的鼻甲（Conchae），将有效黏膜面积放大数倍并激起柔和湍流。下鼻甲内部藏有丰富的静脉海绵体丛，能随冷热刺激或双侧“鼻周期”交替充血微调口径；空气只要经过鼻甲短短几厘米，就能被加热到接近体温、加湿到近 100% 相对湿度并粘附大颗粒灰尘。鼻中隔前下方的 Kiesselbach 动脉丛黏膜极薄，过度干燥或揉抠最易破损出血。",
+            formula: "卷曲鼻甲表面积↑ + 静脉海绵体加温加湿 → 37℃ 饱和湿气保护下呼吸道",
+            takeaway: "冬季干冷或暖气房里尽量保持室内湿度 45%–55%，减少口呼吸与揉抠鼻中隔前下方，能同步保护鼻甲黏膜与利特尔区血管。",
+          },
+          {
+            step: "02",
+            title: "黏液-纤毛扶梯：每秒 12–15 次节律摆动的“逆重力清道夫”",
+            body: "注意看上颌窦的解剖“反直觉”设计：它的自然排水口并不长在窦腔最低的底部，反而开在内侧壁的高处！正因无法靠重力自然流干，整个鼻窦与鼻腔表面铺满由假复层纤毛上皮组成的“黏液-纤毛扶梯”：底层是清亮稀薄的水样溶胶层（Sol），让数亿根纤毛能以 12–15 Hz 自由划水；顶层是带黏性的凝胶毯（Gel），牢牢粘住花粉、粉尘与病原体，沿固定方向逆重力匀速推向窦口再滑入鼻咽部吞咽清除。一旦干冷空气抽干水样层，纤毛就会被厚痰黏住，摆频跌破 6 Hz 陷入瘫痪。",
+            formula: "水样溶胶层（润滑） + 纤毛 12–15 Hz 节律摆动 → 推动顶层黏液毯逆重力清运出窦",
+            takeaway: "护鼻的核心不是“把鼻涕擤干”，而是保住纤毛脚下那层水样润滑液——多饮温水、温湿蒸汽与温热生理盐水可迅速唤醒慢下来的纤毛。",
+          },
+          {
+            step: "03",
+            title: "窦口鼻道复合体（OMC）：泊肃叶 r⁴ 定律下的微毫米堵塞陡崖",
+            body: "额窦、前组筛窦与上颌窦的引流通道共同汇集在中鼻甲外下方一处仅 2–4 毫米宽的狭小立交桥——窦口鼻道复合体（OMC）。根据流体力学泊肃叶定律，管腔通气与引流导通率与半径的四次方（r⁴）成正比：花粉过敏 IgE 诱发组胺渗出或病毒刺激，哪怕只让 OMC 黏膜向内增厚不到一半，有效通气导通率就会断崖暴跌至 28% 以下！窦口一旦封死，早期窦内氧气被吸收形成负压真空胀痛（-6 至 -11 mmHg），继而滞留黏液滋生炎症转为正压脓液蓄积（+10 至 +18 mmHg），低头弯腰时脸颊与眉心胀痛瞬间加重。",
+            formula: "泊肃叶导通率 G ∝ r⁴ → 窦口黏膜轻度肿胀 → 通气引流断崖塌方 → 负压/积液胀痛",
+            takeaway: "过敏季或感冒初期刚出现鼻塞闷胀时，尽早用温热生理盐水冲洗冲走表面过敏原与炎性介质，把水肿压在 r⁴ 陡崖之前最省力。",
+          },
+          {
+            step: "04",
+            title: "科学洗鼻 vs 用力双侧擤鼻：别把高压鼻涕反向冲进咽鼓管",
+            body: "鼻腔最深处的鼻咽侧壁开着通往中耳的咽鼓管咽口。当你双侧同时捏死鼻翼使劲猛擤鼻涕时，鼻咽部瞬间憋出极高正压，不仅排不出已经水肿卡在 OMC 里的黏液，反而像高压水枪一样把带菌分泌物冲进咽鼓管诱发中耳闷胀与渗液！正确护理解法是：低头微张嘴、身体前倾，用接近体温（约 37℃）的等渗生理盐水轻柔单侧流洗，或轮流轻压一侧鼻翼、温和呼气清洁另一侧，严禁用自来水直接灌洗。",
+            formula: "双侧紧捏猛擤 → 鼻咽高压 → 咽鼓管逆流伤中耳；张嘴前倾 + 37℃ 等渗盐水 → 安全减负清运",
+            takeaway: "安全清鼻三守则：张嘴微低头、37℃ 煮沸放凉水/无菌水配等渗生理盐水轻柔冲洗、单侧交替轻擤绝不双侧猛力憋气！",
+          },
+        ],
+        references: "依据：《Guyton & Hall 医学生理学》（第 38 章上呼吸道加温加湿与鼻阻力）、人卫版《生理学》与《耳鼻咽喉头颈外科学》（鼻窦窦口鼻道复合体解剖与黏液纤毛清运）。",
+        simplificationNote: "简化说明：本教学模型以泊肃叶 r⁴ 导通关系、黏液-纤毛摆动频率（Hz）与封闭窦腔气压/积液演化模拟稳态与堵塞拐点，仅用于理解生理物理机制，不作为临床诊断或用药依据。",
+      },
+      bladder: {
+        "shortName": "膀胱",
+        "title": "膀胱顺应性、泌尿结石与上行感染",
+        "subtitle": "从拉普拉斯低压储尿平台到草酸钙过饱和析晶、憋尿细菌增殖与内口结石嵌顿",
+        "unitTag": "UNIT 24 · URINARY BLADDER & LUTS",
+        "calloutLabels": {
+          "detrusorRugae": "逼尿肌壁与黏膜皱襞",
+          "ureteralOrificeRight": "右输尿管开口乳头",
+          "ureteralOrificeLeft": "左输尿管开口乳头",
+          "trigonePlate": "光滑膀胱三角区",
+          "urineMeniscus": "腔内尿液弯月面",
+          "oxalateCrystals": "草酸钙微结晶沉积",
+          "bladderNeckCalculus": "膀胱颈棘状结石",
+          "internalSphincter": "尿道内括约肌（平滑肌）",
+          "externalSphincter": "尿道外括约肌（骨骼肌）"
+        },
+        "legendItems": [
+          {
+            "key": "detrusor",
+            "label": "逼尿肌与黏膜皱襞",
+            "color": "#C2766A"
+          },
+          {
+            "key": "trigone",
+            "label": "光滑膀胱三角区",
+            "color": "#E6B09E"
+          },
+          {
+            "key": "urine",
+            "label": "腔内尿液与过饱和度",
+            "color": "#D9B85B"
+          },
+          {
+            "key": "calculus",
+            "label": "草酸钙微晶 / 颈部结石",
+            "color": "#B87A24"
+          },
+          {
+            "key": "vessels",
+            "label": "膀胱动静脉丛",
+            "color": "#3A6B7C"
+          }
+        ],
+        "steps": [
+          {
+            "step": "01",
+            "title": "逼尿肌顺应性与拉普拉斯低压储尿",
+            "body": "膀胱壁由纵、环、斜三层交错平滑肌（逼尿肌）与富于伸缩性的黏膜皱襞构成。在 100–380 mL 充盈区间内，逼尿肌通过拉普拉斯调节（壁张力与半径同步匹配）维持仅 8–15 cmH₂O 的平坦低压平台，让你不必时刻跑厕所。",
+            "formula": "P = 2T / r （正常平台期 ΔV ↑ 300 mL，ΔP 仅 +4~6 cmH₂O）",
+            "takeaway": "150–250 mL 出现初尿意，350–450 mL 触发强烈排尿反射，超过 500 mL 则进入高压牵拉区。"
+          },
+          {
+            "step": "02",
+            "title": "少饮水浓缩与草酸钙过饱和析晶",
+            "body": "全天饮水不足时，抗利尿激素（ADH）促使肾髓质强力浓缩尿液，渗透压飙升至 900–1180 mOsm/kg。草酸与钙离子活度积越过溶解度极限（相对过饱和指数 >1.0）后，尿液底部先析出多面体微晶，滞留叠加高草酸/高盐饮食则继续聚集成石。",
+            "formula": "RS(CaOx) > 1.0 → 微晶成核；RS > 1.65 → 聚集长大",
+            "takeaway": "尿液颜色持续深琥珀黄，本质是溶质过饱和的直观信号，稀释尿液是打断成核的第一杠杆。"
+          },
+          {
+            "step": "03",
+            "title": "膀胱三角区、机械冲刷与上行感染",
+            "body": "后下壁光滑无皱襞的膀胱三角区衔接双侧斜穿肌壁的输尿管口（壁内抗反流活瓣）与尿道内口。规律排尿像定时高压水流将附着尿道口的菌群冲出；一旦长时间憋尿加上残余尿增加，滞留尿液便成细菌培养基，引发三角区充血痉挛甚至沿输尿管逆行上冲肾盂。",
+            "formula": "定植风险 ∝ 菌群负荷 × 排尿间隔 × 残余尿留存",
+            "takeaway": "憋尿同时伤害两道防线：中断机械冲刷，并令高压破坏输尿管壁内段的单向抗反流机制。"
+          },
+          {
+            "step": "04",
+            "title": "颈部结石嵌顿与括约肌排空梗阻",
+            "body": "当底部聚集的棘状草酸钙结石随尿流滑落并卡入漏斗形膀胱颈/尿道内口时，排尿瞬间中断，逼尿肌对抗出口梗阻发生剧烈等长痉挛，膀胱内压陡升至 45–58 cmH₂O，残余尿骤增至 100 mL 以上；若合并感染逆行，可迅速演变为急诊高热腰痛或急性尿潴留。",
+            "formula": "出口梗阻 → 残余尿 ↑↑ + 内压飙升 + 逆行感染红旗",
+            "takeaway": "突发排尿中断伴下腹胀痛、肉眼血尿或寒战高热腰痛，属于明确急诊红旗，不可硬扛。"
+          }
+        ],
+        "references": "参考：Guyton & Hall《医学生理学》(Ch. 26 排尿与肾脏调节、Ch. 31 尿液浓缩稀释)；人卫《生理学》尿的生成与排出；EAU 泌尿系结石与尿路感染指南（科普机制化呈现）。",
+        "simplificationNote": "本模型为教学用集总参数机理模拟器，将肾脏浓缩、膀胱测压顺应性、结晶过饱和度与菌群冲刷动力学抽象为可交互因果链，不替代临床尿检、超声影像或个体化诊疗。"
+      },
+      bone: {
+        "shortName": "骨骼与重塑",
+        "title": "骨骼重塑与骨质疏松",
+        "subtitle": "从 Wolff 力学轨迹、钙维D-PTH 轴到骨小梁网架断裂的脆性演化",
+        "unitTag": "UNIT 25 · BONE REMODELING & OSTEOPOROSIS",
+        "calloutLabels": {
+          "femoralHeadArc": "股骨头主压应力弓",
+          "trabecularCore": "松质骨小梁 3D 网架",
+          "corticalCalcar": "致密皮质骨与股骨距",
+          "osteoclastSite": "破骨细胞与吸收陷窝",
+          "osteoblastRim": "成骨修复带与类骨质",
+          "marrowSinusoids": "髓腔微血管与血窦"
+        },
+        "legendItems": [
+          {
+            "key": "cortical",
+            "label": "致密皮质骨壳",
+            "color": "#E6DEC8"
+          },
+          {
+            "key": "trabecular",
+            "label": "3D 骨小梁网架",
+            "color": "#EFE7D3"
+          },
+          {
+            "key": "osteoclast",
+            "label": "破骨细胞吸收窝",
+            "color": "#B85A4A"
+          },
+          {
+            "key": "osteoblast",
+            "label": "成骨修复与类骨质",
+            "color": "#4A8B7A"
+          },
+          {
+            "key": "vessels",
+            "label": "骨髓动脉/血窦",
+            "color": "#3A6B7C"
+          }
+        ],
+        "steps": [
+          {
+            "step": "01",
+            "title": "Wolff 定律：力学负荷雕刻骨小梁走向",
+            "body": "股骨近端并非实心死块，而是由外层厚皮质与内部 3D 海绵状骨小梁共同承重。日常步行、跳跃与抗阻训练产生骨小管流体剪切力，唤醒骨细胞抑制硬化素（Sclerostin），定向加固主压与主张应力弓。",
+            "formula": "力学刺激 ↑ → 骨细胞 Sclerostin ↓ → Wnt/β-catenin ↑ → 成骨加固",
+            "takeaway": "骨头「用进废退」：缺乏负重刺激时，即便补再多钙也难以有效沉积到承力骨小梁上。"
+          },
+          {
+            "step": "02",
+            "title": "钙维D-PTH 轴：血钙优先于骨库",
+            "body": "人体必须严守血钙稳定以维持神经肌肉与心肌电活动。当膳食钙摄入或日照合成活性维生素 D（骨化三醇）长期不足，肠道钙吸收下降，甲状旁腺素（PTH）随即代偿升高，被迫激活破骨细胞「拆骨补血钙」。",
+            "formula": "Ca/VitD ↓ → 肠道吸钙 ↓ → 继发 PTH ↑ → 破骨拆骨释钙",
+            "takeaway": "血钙化验正常不等于骨头不缺钙——身体会悄悄拆掉松质骨小梁来填补血钙缺口。"
+          },
+          {
+            "step": "03",
+            "title": "BMU 偶联失衡：破骨挖坑快于成骨填新",
+            "body": "健康骨组织依赖基本多细胞单位（BMU）精准偶联：破骨细胞先在旧骨表面溶出浅吸收陷窝（Howship 陷窝），随后成骨细胞铺设类骨质并矿化。绝经后雌激素骤降或长期糖皮质激素会拉高 RANKL/OPG 比值，令破骨挖坑过深而新骨填补滞后。",
+            "formula": "净骨重塑平衡 = 成骨速率 − 破骨速率（持续 < 0 → 骨量递减）",
+            "takeaway": "破骨与成骨之间只要出现持续赤字，次级横向细骨小梁便会率先变细、穿孔并断裂。"
+          },
+          {
+            "step": "04",
+            "title": "平方律断崖：微小骨量丢失诱发高脆性骨折",
+            "body": "松质骨属于多孔蜂窝固体，依据 Gibson-Ashby 力学平方律，抗压强度近似与表观骨密度的平方成正比。当横向连结小梁断裂、孔隙率突破 78% 且骨密度 T 值跌破 -2.5 SD 时，抗压强度已腰斩大半，轻度跌倒或弯腰提物即可引发髋部或椎体压缩骨折。",
+            "formula": "σ_抗压 ∝ ρ_表观² ；WHO：T ≥ -1.0 正常 | -1.0~-2.5 骨量减少 | ≤ -2.5 骨质疏松",
+            "takeaway": "骨量减少 25%，抗压强度可暴跌近一半——守住骨小梁三维连通性比事后补救更关键。"
+          }
+        ],
+        "references": "Guyton & Hall《医学生理学》第 80 章（甲状旁腺素、降钙素、钙磷代谢、维生素 D 与骨重塑）；WHO DXA 骨密度 T 值分层标准；Wolff 骨力学适应定律与 Gibson-Ashby 多孔固体力学模型。",
+        "simplificationNote": "本模型将慢性骨重塑动态与皮质/松质骨复合结构简化为稳态集总参数方程，用于直观展示力学刺激、钙维D营养与破骨/成骨失衡的因果耦合；不可替代医院双能 X 线骨密度（DXA）检查或专科诊疗。"
+      },
+      muscle: {
+        "shortName": "骨骼肌",
+        "title": "骨骼肌微撕裂、抽筋与急性扭伤",
+        "subtitle": "肌节 Z 线剪切、运动终板高频放电与 PEACE & LOVE 软组织修复",
+        "unitTag": "UNIT 26 · SKELETAL MUSCLE & RECOVERY",
+        "calloutLabels": {
+          "tendonAttachment": "胶原肌腱衔接端",
+          "fascicleBelly": "肌外膜与肌纤维束",
+          "myofibrilCore": "抽出肌原纤维（A带/I带）",
+          "zLineMicrotear": "肌节 Z 线微撕裂区",
+          "edemaZone": "微血管渗出与水肿晕",
+          "motorNerveNmj": "运动神经与运动终板（NMJ）",
+          "capillaryArcade": "伴行微动脉 / 微静脉网"
+        },
+        "legendItems": [
+          {
+            "key": "fascicle",
+            "label": "骨骼肌纤维束",
+            "color": "#B85A4D"
+          },
+          {
+            "key": "zline",
+            "label": "肌节 Z 线微撕裂带",
+            "color": "#D49E3A"
+          },
+          {
+            "key": "nmj",
+            "label": "运动神经终板 (NMJ)",
+            "color": "#D9AE4E"
+          },
+          {
+            "key": "edema",
+            "label": "组织间液水肿渗出",
+            "color": "#C85A48"
+          },
+          {
+            "key": "vessels",
+            "label": "微动脉 / 微静脉袢",
+            "color": "#3A6B7C"
+          }
+        ],
+        "steps": [
+          {
+            "step": "01",
+            "title": "阶梯解剖与肌丝滑行",
+            "body": "骨骼肌由外到内按「肌外膜 → 肌束 → 单根肌纤维 → 肌原纤维 → 肌节」逐级套叠。收缩时，粗肌丝（肌球蛋白，A 带）拉动细肌丝（肌动蛋白，I 带）向中央滑行，牵拉两侧 Z 线彼此靠拢，把化学能转化为机械张力。",
+            "formula": "F_muscle ∝ N_crossbridge × ATP_cycling（粗细肌丝滑行）",
+            "takeaway": "肌肉不是均质橡皮筋，而是成千上万个微米级肌节串联而成的精密传动阵列。"
+          },
+          {
+            "step": "02",
+            "title": "离心超负荷与 24–72h DOMS",
+            "body": "下坡跑、大重量慢放等「离心收缩」时，肌纤维一边发力一边被迫拉长，少数较弱肌节承受超高剪切力，导致 Z 线出现锯齿状微撕裂（Z-line streaming）。随后 24–72 小时内免疫细胞清理碎片并释放炎性介质，引发延迟性肌肉酸痛（DOMS），绝非网传的「乳酸堆积」（乳酸通常在运动后 1 小时内即已清除）。",
+            "formula": "离心张力峰值 > 向心张力 → Z 线微撕裂 → 24–72 h 炎性酸痛峰",
+            "takeaway": "次日才开始越发酸痛的元凶是肌节 Z 线微损伤与修复炎症，不是残留乳酸。"
+          },
+          {
+            "step": "03",
+            "title": "脱水疲劳与运动终板抽筋",
+            "body": "当肌纤维处于严重疲劳、脱水或电解质失衡状态时，感受拉伸的肌梭（Ia 传入）兴奋性异常飙升，而负责刹车保护的高尔基腱器官（Ib 抑制）信号减弱。脊髓 α 运动神经元失去制动后高频持续放电，在运动终板（NMJ）诱发剧烈、不受控的强直痉挛（抽筋）。",
+            "formula": "Ia 兴奋↑ + Ib 抑制↓ → α 运动神经元高频放电 → 痛性痉挛",
+            "takeaway": "抽筋时轻柔、缓慢地反向拉伸受累肌群，可重新激活高尔基腱器官的抑制反射，让痉挛熄火。"
+          },
+          {
+            "step": "04",
+            "title": "急性扭伤水肿：PEACE & LOVE 原则",
+            "body": "急性扭伤或拉伤后 24–48 小时内，局部微血管处于破裂与初步凝血窗口期。若此时大力揉搓、热敷、涂抹活血酒或强行拉伸，会使血管扩张、冲散脆弱血栓，导致二次出血与血肿成倍扩大。现代软组织指南（BJSM 2020）提倡急性期 PEACE（保护、抬高、慎用过早强抗炎、适度加压、科普认知）与亚急性期 LOVE（渐进负荷、积极心态、促进血运与主动锻炼）。",
+            "formula": "早期热敷 / 猛揉 → 微血管扩张 + 血栓破裂 → 渗出水肿↑↑、病程拉长",
+            "takeaway": "伤后头 48 小时先保护、抬高、控肿，把热敷与深层按摩留到肿胀稳定之后。"
+          }
+        ],
+        "references": "Guyton & Hall《医学生理学》Ch. 6 & 7（骨骼肌收缩与神经肌肉传递）；人民卫生出版社《生理学》第 9 版；Dubois & Esculier, Br J Sports Med (2020) Soft-tissue injuries simply need PEACE and LOVE.",
+        "simplificationNote": "本模型为教学级集总参数仿真：将肌节力学微撕裂、间质渗出动力学与脊髓运动神经元兴奋性抽象为连续耦合指标，旨在直观展示生理因果趋势，不用于替代个体临床影像或伤情分级评估。"
       },
       pelvis_male: {
         shortName: '精索睾丸',
@@ -5630,6 +6554,831 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         ],
       },
     },
+    kneeStates: {
+      healthy_cushion: {
+        badge: "稳态 · 减震顺滑且无析晶",
+        title: "透明软骨饱满、半月板完整 · 血尿酸稳在 420 μmol/L 溶解线内",
+        mechanismBrief: "胫股接触应力保持在 1.2–2.4 MPa 生理区间，3.3–3.6 mm 透明软骨与 C 形半月板平稳分担负荷；血尿酸低于 420 μmol/L，滑液清澈（2–4 mL）无针状尿酸盐结晶析出。",
+        symptoms: ["上下楼梯、平路快走顺滑无弹响，屈伸活动范围完整无僵硬", "膝周轮廓清晰，无肿胀、发热或夜间隐痛"],
+        possibleConditions: ["健康膝关节力学与尿酸稳态"],
+        temporaryActions: [
+          "保持规律低冲击运动（平路快走、游泳、骑行）并每周练 2–3 次股四头肌与臀中肌，给软骨持续提供“挤压-回弹”滑液滋养",
+          "每日足量饮白水（常规约 1.5–2 L，心肾受限者遵医嘱），少喝含果糖饮料与酒精，维持血尿酸低于 420 μmol/L",
+          "降温或空调直吹环境注意膝部保暖，维持局部滑液温度与稳定循环",
+        ],
+        redFlags: ["若体检发现无症状血尿酸持续 >420 μmol/L，或运动后反复出现膝关节肿胀积液，应及时咨询风湿免疫科或骨科评估基线风险。"],
+        principleToAction: [
+          {
+            principle: "透明软骨无血管分布，依赖适度周期性压缩与释放把滑液营养泵入软骨基质。",
+            action: "不要为“省膝盖”而长期久坐不动；选择游泳、骑车与平地快走反而能滋养软骨并强健股四头肌。",
+          },
+          {
+            principle: "单钠尿酸盐在 37℃ 生理溶解上限约 420 μmol/L，保持低浓度与温暖环境可阻止结晶成核。",
+            action: "控果糖酒类、多喝白水并做好膝部保暖，从源头杜绝针状结晶在关节边缘沉积。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“关节软骨像汽车刹车片一样用一点少一点，所以平时越少走路越护膝。”",
+            reality: "恰好相反！长期久坐不动会让股四头肌萎缩、软骨得不到滑液营养交换而更快退变；真正伤膝的是肌力薄弱状态下的高冲击猛练与反复全深蹲扭转。",
+          },
+        ],
+      },
+      meniscus_wear: {
+        badge: "警示 · 半月板过载与软骨磨损",
+        title: "高接触应力挤压半月板 · 透明软骨持续变薄并伴力学滑膜刺激",
+        mechanismBrief: "频繁深蹲、负重爬楼或急停扭转叠加强肌支撑不足，将胫股接触应力推破 4.5 MPa；半月板承受过量环向剪切力，透明软骨从 3.5 mm 逐步磨损变薄并诱发轻中度滑膜积液。",
+        symptoms: ["上下楼梯、下蹲起身或久坐后站起时膝内侧/深部酸痛，可伴清脆或闷钝弹响", "长时间爬山或跑跳后膝盖发酸发紧、轻度肿胀，休息后可部分缓解"],
+        possibleConditions: ["半月板退变性磨损或后角撕裂风险", "早期膝骨关节炎（透明软骨磨损）/ 髌股关节疼痛综合征"],
+        temporaryActions: [
+          "立刻减量或暂停深蹲、爬山、连续上下楼梯与急停变向球类运动，给磨损组织喘息窗口",
+          "在无痛角度下进行靠墙静蹲（浅角度）、直腿抬高与坐姿勾脚训练，强化股四头肌来替关节卸荷",
+          "日常行走或运动时可短期佩戴轻中度弹性护膝增加本体感觉稳定与保暖，但切勿 24 小时紧勒替代肌力训练",
+          "若伴运动后微热轻肿，急性期 24–48 小时内可隔毛巾短时冷敷（每次 15 分钟）并抬高患肢",
+        ],
+        redFlags: [
+          "【骨科就诊红旗】：一旦出现关节突然“卡住伸不直/弯不了”（机械交锁）、走路莫名“打软腿”失稳、明显外伤弹响后迅速肿大，或休息数周疼痛仍加重，应尽快至骨科/运动医学科评估（必要时行膝关节 MRI 明确半月板与韧带完整度）。",
+        ],
+        principleToAction: [
+          {
+            principle: "股四头肌与臀中肌是膝关节的“动态减震弹簧”，肌力提升可直接分担 30% 以上冲击载荷。",
+            action: "把直腿抬高与浅角度靠墙静蹲纳入每周康复训练，是比长期依赖护膝更治本的减压路径。",
+          },
+          {
+            principle: "屈膝超过 90° 的深蹲叠加旋转会对半月板后角产生数倍剪切夹挤力。",
+            action: "搬重物或起身时避免膝盖内扣扭转，减少蹲坑、跪姿擦地与负重反复爬楼。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“膝盖磨出弹响和疼痛后，每天拼命爬山、爬楼梯就能把关节‘磨顺滑’。”",
+            reality: "高危误区！透明软骨与半月板内侧白区再生能力极弱，带痛强行爬山爬楼只会加速软骨剥脱与半月板撕裂，必须先减负、练肌力再循序恢复。",
+          },
+        ],
+      },
+      acute_gout: {
+        badge: "警示 · 急性痛风结晶析出与滑膜炎",
+        title: "血尿酸跨过 420 μmol/L 过饱和线 · 针状 MSU 结晶引爆滑膜急性渗液",
+        mechanismBrief: "血尿酸显著超标叠加受凉、饮酒或高嘌呤饮食，使滑液饱和度突破 100%，大量针状单钠尿酸盐结晶在滑膜缘析出，激活 NLRP3 炎症通路引发滑膜充血与 25–45 mL 急性关节积液。",
+        symptoms: ["多在夜间或清晨骤然起病，膝关节在数小时内迅速出现刀割/撕裂样剧痛，甚至轻碰被褥都难以忍受", "关节明显红肿、皮肤紧绷发亮、摸起来明显发烫，屈伸明显受限"],
+        possibleConditions: ["急性痛风性关节炎（单钠尿酸盐结晶诱发滑膜炎）", "需由医生鉴别的假性痛风（焦磷酸钙结晶）或急性化脓性关节炎"],
+        temporaryActions: [
+          "【立即制动 + 抬高患肢】：发作期严禁勉强走路、跑步或做深蹲，避免进一步刺激滑膜",
+          "【严禁热敷、泡脚与用力揉按】：热敷和按摩会扩张充血毛细血管、加剧渗液肿痛；若皮肤完整且无外周血管禁忌，可隔毛巾短时轻柔冷敷缓解灼痛",
+          "充足饮用白水或淡苏打水（心肾功能正常前提下），严格戒酒、戒含果糖饮料及高嘌呤动物内脏/浓肉汤",
+          "尽快前往风湿免疫科或急诊规范评估，切勿自行随意加减降尿酸或止痛方案（血尿酸骤降反而可能诱发溶晶痛加重）",
+        ],
+        redFlags: [
+          "【急诊红旗 · 立即排除化脓性关节炎】：若膝关节红肿滚烫剧痛同时伴有全身高热（>38.5℃）、寒战、皮肤破口感染史或精神萎靡，必须立刻急诊排查致命的急性化脓性关节炎（细菌感染可在 24–48 小时内不可逆毁坏软骨）！",
+        ],
+        principleToAction: [
+          {
+            principle: "痛风发作源于针状结晶引发的剧烈毛细血管充血渗液，而非“寒气堵住了需要热敷散开”。",
+            action: "急性红肿发烫期绝对不能热敷、贴活血膏药或揉搓，应制动抬高、短时冷敷并及时规范就医。",
+          },
+          {
+            principle: "急性期血尿酸可能因炎症应激暂时“假性正常”，且发作期突然剧烈波动血尿酸易诱发溶晶反跳。",
+            action: "不要凭单次发作期化验单就否定痛风，更不要擅自调整用药，务必在专业医生指导下分期管理。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“痛风膝盖红肿剧痛时，用热水泡一泡、拿药酒用力揉一揉就能把结晶揉化消肿。”",
+            reality: "大错特错！热敷和大力揉按会让已经极度充血的滑膜渗出更多积液，把结晶刮伤周围组织，导致肿痛成倍升级。",
+          },
+        ],
+      },
+      severe_synovitis: {
+        badge: "急诊警示 · 重度滑膜积液与复合关节危象",
+        title: "重度机械磨损叠加痛风析晶 · 大量滑膜积液与软骨高危损伤",
+        mechanismBrief: "高接触应力（>5 MPa）与高浓度针状 MSU 结晶双重夹击，滑膜剧烈充血并产生 45–65 mL 大量张力性积液，透明软骨承受机械与炎症酶双重侵蚀，关节活动严重受限。",
+        symptoms: ["膝关节显著肿大紧绷（浮髌征阳性感）、皮温升高、静息状态下亦持续跳痛或胀痛", "伴明显屈伸卡顿、负重剧痛或无法伸直，部分人可伴低热乏力"],
+        possibleConditions: ["重度急性痛风性滑膜炎合并退行性半月板/软骨损伤", "高度需急诊排除：急性化脓性关节炎（感染性关节炎）或关节内骨折/韧带断裂积血"],
+        temporaryActions: [
+          "立刻停止一切负重行走，保持患肢制动并垫高（略高于心脏水平），切勿自行热敷、贴敷刺激膏药或找非专业人员放水/揉按",
+          "尽快前往医院急诊、骨科或风湿免疫科就诊，由医生评估是否需要关节超声、MRI 或无菌关节腔穿刺抽液化验（明确结晶类型并排除细菌感染）",
+          "记录发病前是否有外伤扭伤、发热寒战、皮肤伤口或饮食饮酒诱因，就诊时完整告知医生",
+        ],
+        redFlags: [
+          "【立即急诊红旗】：① 关节剧烈红肿滚烫伴发热（≥38.0–38.5℃）或寒战 → 必须争分夺秒排除化脓性关节炎；② 外伤后突发严重肿胀、完全不能负重或明显机械交锁卡死/错位失稳 → 立即骨科急诊排查韧带/半月板撕裂与骨折！",
+        ],
+        principleToAction: [
+          {
+            principle: "肉眼无法区分无菌性痛风积液与致命的细菌性化脓性关节炎，只有专业查体与必要的无菌关节液检验能确诊。",
+            action: "凡是红肿热痛叠加发热寒战，绝不硬扛或自行吞止痛药退烧，立刻去急诊做规范排查。",
+          },
+          {
+            principle: "软骨已有退变微裂时更容易成为尿酸盐结晶成核的“温床”，两者叠加会成倍加快关节破坏。",
+            action: "急性期消肿稳定后，必须把“减负强肌护膝”与“长期规范控制血尿酸”双轨并进。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“关节肿得像馒头发烫发烧，先吃两天消炎止痛药顶过去，忍一忍肿消了就没事。”",
+            reality: "极其危险！如果背后是细菌感染导致的化脓性关节炎，拖延 48 小时就可能不可逆溶毁软骨甚至引发脓毒症，伴发热时必须立刻急诊！",
+          },
+        ],
+      },
+    },
+    colonStates: {
+      balanced_flora: {
+        badge: "稳态 · 菌群丰沛且排便成形",
+        title: "24–36 h 理想吸水窗 · 丁酸充足与双层黏液屏障完整",
+        mechanismBrief: "每日 25–35 g 膳食纤维维持 15–25 mM 丁酸水平，稳固隐窝杯状细胞双层黏液墙；结肠以适中节律回收约 1350 mL 水分，形成柔软光滑的布里斯托 3.5–4.5 型成形便，黏膜息肉刺激负荷低。",
+        symptoms: ["排便规律顺畅、无需过度屏气用力，大便呈柔软香蕉状（布里斯托 4 型）", "腹部轻快平稳，无持续腹胀绞痛或异常排便习惯突变"],
+        possibleConditions: ["健康结肠水电解质回收与肠道微生态稳态"],
+        temporaryActions: [
+          "保持每日 25–35 g 多样化膳食纤维（深色绿叶菜、燕麦糙米全谷、豆类与菌菇），分餐循序摄入",
+          "保证日常足量饮水与规律步行运动，顺应晨起与餐后天然“胃-结肠反射”，有便意不长期强憋",
+          "年满 45 岁或有结直肠息肉/肿瘤家族史时，即便目前毫无不适也按指南规划基线结肠镜筛查",
+        ],
+        redFlags: ["即便日常排便健康，若 45 岁以上从未做过结肠镜，或有直系亲属早发肠癌史，建议咨询消化科制定筛查计划。"],
+        principleToAction: [
+          {
+            principle: "多种天然植物纤维对应不同共生菌群发酵底物，稳定供给结肠上皮细胞首选燃料丁酸并增厚内层黏液。",
+            action: "每周尽量凑齐 15–20 种蔬果谷豆，比盲目依赖单一昂贵益生菌胶囊更能稳固菌群生态。",
+          },
+          {
+            principle: "进食早餐后胃壁扩张会触发“胃-结肠反射”，引发全结肠集团推进蠕动，是黄金排便窗口。",
+            action: "每天留出固定如厕时间（如早餐后 15 分钟），不带手机久蹲，把排便时长控制在 5 分钟以内。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“必须每天排便一次才算正常，少一天就是宿便中毒。”",
+            reality: "医学上并不存在“宿便毒素”概念！只要排便轻松、性状为布里斯托 3–4 型，从每天 3 次到每周 3 次都属于正常排便节律。",
+          },
+        ],
+      },
+      slow_constipation: {
+        badge: "提醒 · 慢传输干硬便秘 / 黏液偏薄",
+        title: "传输滞留 >65 h 过度抽干水分 · 纤维不足削弱丁酸屏障",
+        mechanismBrief: "低纤维、久坐与蠕动偏慢让食糜在结肠滞留超过 60–80 小时，黏膜过度回收 >1460 mL 水分导致粪便干硬（布里斯托 1–2 型）；同时有益菌缺乏发酵底物，丁酸跌破 8–10 mM，黏液保护层变薄且黏膜受机械摩擦与代谢物接触时间拉长。",
+        symptoms: ["大便干结呈粒状羊粪或凹凸硬块（布里斯托 1–2 型），排便费力、时间过长或有排不尽感", "下腹闷胀不适，长期用力屏气易诱发痔疮出血或肛裂锐痛"],
+        possibleConditions: ["功能性慢传输便秘 / 膳食纤维与水分摄入不足", "排便习惯紊乱（长期憋便致直肠感受器钝化）"],
+        temporaryActions: [
+          "循序增量补纤维 + 同步增量喝水：1–2 周内逐步把膳食纤维抬至 25–30 g/天并保证充足饮水（只吃粗纤维不喝水反而更堵）",
+          "增加每日快走或核心轻活动，如厕时脚下垫个小矮凳抬高膝盖（放松耻骨直肠肌，拉直肛直肠角）",
+          "切勿长期自行滥用含蒽醌类的刺激性泻茶/减肥茶（番泻叶、大黄、芦荟等），避免诱发结肠黑变病与依赖",
+        ],
+        redFlags: ["若中老年人近期突发新发便秘或便秘与腹泻交替、大便变细、伴有便血/黑便、不明原因消瘦或贫血，必须尽早就医做消化科评估与结肠镜检查！"],
+        principleToAction: [
+          {
+            principle: "可溶性纤维（燕麦、奇亚籽、果胶、车前子壳）在肠腔内像海绵锁水软化粪块，不溶性纤维增加体积温和触发牵张蠕动。",
+            action: "逐步增加蔬果、燕麦、豆类并每餐配足温水，比喝刺激性“排毒通便茶”更安全且治本。",
+          },
+          {
+            principle: "长期靠刺激性蒽醌泻药强行鞭打肠神经，不仅造成结肠黏膜色素沉着（黑变病），还会让自主蠕动越来越懒。",
+            action: "若生活方式调整数周仍顽固排便困难，应到消化内科评估病因并在医生指导下规范处理，不盲目长期网购泻茶。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“便秘猛吃干杂粮和网红清肠茶就能立刻把肠道洗干净。”",
+            reality: "缺水时猛吞粗纤维会加重胀气干堵；而许多网红清肠茶暗含番泻叶等刺激性成分，短期拉空、长期伤肠神经导致越喝越便秘！",
+          },
+        ],
+      },
+      osmotic_diarrhea: {
+        badge: "警示 · 传输过快水样腹泻与脱水风险",
+        title: "停留 <10 h 来不及回吸收水分 · 电解质与液体快速流失",
+        mechanismBrief: "高渗溶质牵拉、肠道感染毒素或强烈痉挛推进将结肠传输压缩至 6–10 小时以内，黏膜仅来得及收回 <850 mL 水分，超过 650–900 mL 含钠、钾、碳酸氢根的肠液随水样便（布里斯托 6–7 型）急速流失，并冲刷稀释黏液层。",
+        symptoms: ["排便次数骤增、稀糊或纯水样便（布里斯托 6–7 型），常伴阵发性脐周或下腹绞痛、肠鸣音亢进", "口渴眼干、尿量明显减少且尿色加深、起身头晕乏力（脱水与电解质紊乱信号）"],
+        possibleConditions: ["急性感染性肠炎 / 食物不洁所致分泌性或渗透性腹泻", "乳糖或高渗糖醇不耐受 / 肠易激综合征腹泻型（需结合持续时间由医生鉴别）"],
+        temporaryActions: [
+          "把“补水补电解质”放第一位：少量多次啜饮标准口服补液盐（ORS），维持钠-葡萄糖协同转运补水，比只喝白开水更防低钾低钠",
+          "急性期暂避生冷油腻、高糖果汁、咖啡酒精及高乳糖奶制品，过渡选择清淡易消化的米汤、软面与低脂蛋白",
+          "切勿在伴有高热、黏液脓血便时盲目自行吞服强力止泻药“强行锁死肠道”，以免毒素滞留加重病情",
+        ],
+        redFlags: [
+          "出现高热（>38.5℃）、大便带血或黏液脓血、剧烈持续腹痛、明显脱水（少尿/无尿、口唇极干、精神萎靡或站立晕厥），或水样腹泻超过 48 小时未缓解（儿童/老人更快），立即急诊就医！",
+        ],
+        principleToAction: [
+          {
+            principle: "即便在腹泻时，小肠与近端结肠的 SGLT1 钠-葡萄糖共转运体依然畅通——适量葡萄糖 + 钠盐能高效拉动水分回吸收。",
+            action: "家备标准口服补液盐（ORS III），每次稀便后小口慢饮补液，远比硬扛或猛灌高糖汽水安全。",
+          },
+          {
+            principle: "高热脓血便往往提示侵袭性病原菌感染，强行用药物抑制肠蠕动会让毒素与细菌滞留黏膜引发中毒性巨结肠风险。",
+            action: "看到发热、脓血便或剧烈腹痛直接去医院查大便常规与血象，由医生判断是否需要针对性治疗。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“拉肚子就要立刻彻底禁食禁水，把肚子饿空就不拉了。”",
+            reality: "大错特错！水样腹泻最致命的是脱水与电解质塌方，盲目断水会加速休克与急性肾损伤，应尽早少量多次补充口服补液盐。",
+          },
+        ],
+      },
+      polyp_warning: {
+        badge: "高优筛查 · 腺瘤性息肉风险预警",
+        title: "黏液屏障受损叠加高风险负荷 · 抓住 5–10 年肠镜拦截窗口",
+        mechanismBrief: "低丁酸导致双层黏液墙变薄，叠加年龄增长、慢性黏膜炎症或家族易感等高负荷，使隐窝上皮增生失衡形成有蒂或无蒂腺瘤性息肉。腺瘤早期常完全无症状，但在进展为浸润癌前存在长达数年的宝贵内镜可切除窗口。",
+        symptoms: ["早期腺瘤性息肉绝大多数毫无痛感或异常感觉（这正是容易错过的最大陷阱）", "部分较大息肉或进展期病变可表现为隐匿性粪便潜血阳性、暗红/鲜红便血、大便变细或持续排便习惯改变"],
+        possibleConditions: ["结直肠腺瘤性息肉 / 锯齿状病变筛查高关注窗口", "需经结肠镜明确性质的慢性消化道出血或肠道占位排查"],
+        temporaryActions: [
+          "不要靠“没肚子疼”自我安慰：及时预约消化内科评估并安排高质量结肠镜检查（可直视全结肠并在发现息肉时微创处理）",
+          "日常持续减负：把膳食纤维提升至 25–35 g/天，显著减少加工肉制品（培根、火腿、香肠）与过量红肉，戒烟限酒并控制腰围",
+          "留意任何持续超过 2–4 周的排便习惯变化（如原来规律突然反复便秘/腹泻交替或便条变细），记录变化供医生参考",
+        ],
+        redFlags: [
+          "出现便血（暗红血、血便混合或黑便）、持续数周排便习惯突变或里急后重、不明原因体重下降或体检新发缺铁性贫血，以及一般风险年龄 ≥45 岁尚未筛查者，务必尽早就医安排消化科与结肠镜评估！",
+        ],
+        principleToAction: [
+          {
+            principle: "绝大多数结直肠癌由良性腺瘤历经 5–10 年逐步积累突变而来，结肠镜是少数兼具“精准早发现 + 当场切除阻断”双重价值的检查。",
+            action: "把 45 岁首次结肠镜（有家族史者通常提前至 40 岁或比亲属发病早 10 年）写入人生体检清单，别等症状出现才行动。",
+          },
+          {
+            principle: "便血绝不等于“肯定只是痔疮”：直肠或降结肠息肉/肿瘤出血常被误当成老痔疮一拖数年。",
+            action: "凡是反复便血、暗红血或黏液血便，哪怕既往有痔疮病史，也应由消化科或肛肠科医生面诊并评估是否需行肠镜排除上位病变。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“我吃得香睡得好、肚子从不疼，根本没必要受罪做肠镜；或者大便带血肯定是上火长痔疮。”",
+            reality: "早期腺瘤和早期肠癌大多不痛不痒！等痛到难忍或明显梗阻往往已错过最佳拦截期；现代无痛结肠镜安全成熟，一次高质量筛查可换来数年安心。",
+          },
+        ],
+      },
+    },
+    sinusStates: {
+      clear_drainage: {
+        badge: "稳态 · 鼻腔温润且窦口通畅",
+        title: "鼻甲温和调温加湿 · 纤毛 12–15 Hz 高效逆重力清运",
+        mechanismBrief: "鼻甲海绵体保持轻盈张力（阻力 0.15–0.30 kPa/L/s），OMC 窦口导通率稳居 82% 以上；充足的水样溶胶层让纤毛持续以 12–15 Hz 将上颌窦与额窦的微薄黏液逆重力排入鼻咽部，窦腔与外界大气压保持平衡。",
+        symptoms: ["双侧鼻腔呼吸轻快顺畅（允许存在轻度左右交替的正常“鼻周期”）", "头面眉心与颧骨区清爽无压迫感，嗅觉灵敏，无频繁清嗓或倒流异物感"],
+        possibleConditions: ["健康上呼吸道温湿滤清与鼻窦引流稳态"],
+        temporaryActions: [
+          "室内干燥或开空调/暖气时将相对湿度维持在 45%–55%，减少干冷空气直接抽干纤毛水样层",
+          "花粉季或雾霾外出归来可用 37℃ 医用等渗生理盐水轻柔洗鼻，物理冲掉附着在鼻甲表面的刺激物",
+          "日常单侧交替温和擤鼻，避免用手抠挖鼻中隔前下方利特尔区黏膜",
+        ],
+        redFlags: ["若平时一贯通畅却突然出现单侧进行性鼻塞或涕中带血，仍建议及时到耳鼻咽喉科做鼻内镜检查。"],
+        principleToAction: [
+          {
+            principle: "纤毛只能在稀薄水样溶胶层中保持 12–15 Hz 节律摆动，脱水后黏液黏度剧增会让清运速度骤降。",
+            action: "换季干燥时比起等鼻塞再折腾，提前做好室内加湿、规律饮水与温和盐水喷雾护湿最有效。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“晚上侧睡时下面那侧鼻孔有点堵、白天偶尔轮流单侧微堵，说明我得了严重鼻炎。”",
+            reality: "不一定！健康人本身就存在受自主神经调节的“生理性鼻周期”——左右下鼻甲静脉海绵体每 2–6 小时交替轻度充血轮班休息，侧卧时受重力影响下方微胀也属常见生理现象。",
+          },
+        ],
+      },
+      allergic_rhinitis: {
+        badge: "提醒 · 过敏/炎症性鼻甲充血水肿",
+        title: "鼻甲海绵体血管扩张 · 阻力飙升但 OMC 尚未完全封死",
+        mechanismBrief: "花粉、尘螨等刺激物触发黏膜肥大细胞释放组胺与炎性介质，下鼻甲静脉海绵体迅速充血膨胀、杯状细胞分泌大量清水样涕，鼻腔阻力升至正常 2–3 倍；此时 OMC 窦口已明显缩窄，但纤毛仍保有部分摆动能力。",
+        symptoms: ["阵发性连打喷嚏、鼻痒眼痒、大量清水样鼻涕及明显交替性或双侧鼻塞", "鼻音加重、夜间不自觉张口呼吸导致晨起咽干，眉间或鼻梁偶有轻微发闷"],
+        possibleConditions: ["过敏性鼻炎急性暴露期反应（机理示意）", "早期病毒性上呼吸道黏膜充血水肿（机理示意）"],
+        temporaryActions: [
+          "远离已知花粉/尘螨/宠物皮屑等明确触发源，花粉高峰时段外出佩戴贴合口罩并回家后及时冲洗颜面与鼻腔",
+          "用 37℃ 无菌/煮沸放凉水配制的等渗生理盐水张嘴前倾轻柔冲洗，物理冲走黏膜表面过敏原与分泌物",
+          "避免双侧同时捏死鼻翼猛擤，也不要自行长期频繁滥用不明强效缩血管滴鼻液（以免诱发反跳性充血）",
+        ],
+        redFlags: ["若伴随喘息胸闷、喉头紧缩感或声音嘶哑，或症状持续影响睡眠与日常工作，应尽快就医由耳鼻喉/变态反应科规范评估。"],
+        principleToAction: [
+          {
+            principle: "过敏原停留在黏液凝胶毯上会持续激活肥大细胞释放组胺，延长鼻甲水肿时间。",
+            action: "高粉尘或花粉暴露后 1–2 小时内做一次温热等渗盐水洗鼻，就像给黏膜“物理冲澡”，能直接截断持续刺激源。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“洗鼻时用矿泉水或自来水加点家用食用盐冲一冲就行，越咸越杀菌。”",
+            reality: "极其危险且伤黏膜！生自来水存在微生物污染风险，高渗浓盐或无碘/含碘食盐杂质会直接让纤毛脱水停摆并刺痛黏膜；务必使用医用等渗生理盐水或专配洗鼻盐 + 煮沸放凉水/无菌水（约 37℃）。",
+          },
+        ],
+      },
+      ostium_blockage: {
+        badge: "警示 · 干冷停纤与 OMC 窦口受阻",
+        title: "纤毛跌破 6 Hz 停摆 · 窦口逼近 r⁴ 塌方引发负压闷胀",
+        mechanismBrief: "持续干冷脱水或未控炎症让纤毛底层水样溶胶层干涸，摆动频率跌破 6 Hz，黏液变稠结痂并堵塞狭窄的 2–4 mm 窦口鼻道复合体（OMC 导通率跌破 28%）；封闭鼻窦内氧气逐渐被黏膜吸收，形成 -6 至 -11 mmHg 负压真空牵拉痛。",
+        symptoms: ["顽固鼻塞伴鼻涕变稠难擤、鼻腔干灼甚至前下鼻中隔（利特尔区）轻度渗血结痂", "额头、眼眶内侧或脸颊隐隐真空闷胀感，伴后鼻滴漏（感觉黏液倒流咽喉反复清嗓）"],
+        possibleConditions: ["窦口鼻道复合体（OMC）机械性通气受阻与真空性窦闷", "干冷环境继发黏液-纤毛清运障碍（机理示意）"],
+        temporaryActions: [
+          "立刻改善环境湿度（45%–55%）并多喝温水，配合温热蒸汽吸入或 37℃ 温热等渗盐水轻柔洗鼻，先软化稠涕、恢复纤毛水样层",
+          "如鼻塞极重洗鼻水流无法顺畅从对侧流出，切忌用力硬挤洗鼻瓶（高压可能把水压入咽鼓管导致耳痛耳闷！）",
+          "单侧交替轻柔清鼻；若数日无改善或面颊压痛逐渐加重，及时至耳鼻咽喉科门诊评估",
+        ],
+        redFlags: ["若出现耳痛耳鸣听力下降、持续超过 10 天不缓解，或原本好转后症状突然“二次加重”，提示可能进展为继发感染，需及时就诊。"],
+        principleToAction: [
+          {
+            principle: "鼻窦阻塞时用力挤压洗鼻瓶或双侧猛擤，会把鼻咽部正压直接传导至开放的咽鼓管咽口。",
+            action: "洗鼻全程微张嘴呼吸、身体前倾、轻捏缓流；若一侧完全不通，宁可暂停挤压改用温和喷雾湿润，绝不蛮力硬冲。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“鼻涕卡在里面擤不出来，就该捏紧两边鼻孔使出吃奶的劲一口气擤干净。”",
+            reality: "大错特错！双侧紧捏猛擤瞬间飙升的鼻咽高压不仅排不出 OMC 深处的肿胀黏液，还极易将分泌物反向顶进咽鼓管诱发中耳积液或鼓膜胀痛。",
+          },
+        ],
+      },
+      acute_sinusitis: {
+        badge: "高风险警示 · OMC 闭塞与窦腔高压积液",
+        title: "窦口完全封死 · 积液正压蓄积（低头胀痛加重）与急诊红旗排查",
+        mechanismBrief: "重度黏膜水肿与瘫痪纤毛令 2–4 mm 窦口鼻道复合体近乎完全闭塞（导通率 <20%），上颌窦与额窦内无法逆重力排出的分泌物持续滞留并转为炎症渗液蓄积，窦腔转为显著正压（+10 至 +18 mmHg），重力叠加下低头前倾时面部压痛剧增。",
+        symptoms: ["持续顽固鼻塞、黄绿浓稠脓涕或明显后鼻滴漏、嗅觉显著减退", "脸颊、上排磨牙区或眉心额部明显搏动性胀痛/压痛，且在低头弯腰或用力咳嗽时疼痛显著加剧，可伴发热乏力"],
+        possibleConditions: ["急性鼻窦炎 / 窦口梗阻性窦腔积液（需由医生面诊鉴别病毒性与细菌性，本工具不做个体诊断或用药指导）"],
+        temporaryActions: [
+          "尽快前往耳鼻咽喉科规范面诊，由医生结合病程、查体及必要时鼻内镜/影像评估制定处理方案，切勿自行随意购服或停用处方药物",
+          "居家期间保持充分休息、多饮温水、抬高床头睡眠，并在通气允许前提下仅作轻柔温湿化护理；严禁暴力挤按面部或猛力双侧擤鼻",
+          "密切观察体温、单侧涕血及眼周与神经症状，一旦触及下方任意红旗立刻急诊",
+        ],
+        redFlags: [
+          "【明确就医/急诊红旗】：① 眼眶周围红肿、眼球突出、复视或视力骤降（警惕眶内并发症）；② 持续高热、剧烈难以忍受的头痛、颈部僵硬或意识模糊（警惕颅内蔓延）；③ 持续单侧鼻塞伴反复单侧血性鼻涕或面部麻木；④ 症状持续 >10 天未好转或好转后突然“双相恶化”——务必立即就医！",
+        ],
+        principleToAction: [
+          {
+            principle: "鼻窦与眼眶仅隔一层纸般薄的纸样板（筛骨眶板），上方紧邻前颅底，高压化脓感染存在向眶内或颅内扩散的解剖通道。",
+            action: "一旦出现眼睑眶周红肿、看东西重影视力模糊或剧烈头痛高热，绝不按普通感冒硬扛，必须立刻急诊耳鼻喉/眼科联合评估！",
+          },
+          {
+            principle: "良性感染多为双侧对称波动，而单侧进行性鼻塞伴反复单侧血涕需警惕结构性病变或占位。",
+            action: "遇到“单侧反复带血鼻涕”别简单当上火拖延，及时做一次无创鼻内镜排查最稳妥。",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "“只要流出黄绿浓鼻涕就肯定需要马上自己吃抗生素，而且吃两天不痛就停药。”",
+            reality: "误区！普通病毒性感冒中后期白细胞碎片也会让鼻涕短时变黄变稠，并不等同于细菌感染；是否需要药物干预必须由医生综合病程（如持续 >10 天或双相恶化）与体征判断，切忌自行滥用药物。",
+          },
+        ],
+      },
+    },
+    bladderStates: {
+      "normal_voiding": {
+        "badge": "顺应性稳态",
+        "title": "充足饮水规律排尿 · 低压顺应性平台稳态",
+        "mechanismBrief": "尿液渗透压维持在 400–600 mOsm/kg 的清淡淡黄区间，草酸钙处于未饱和溶解态；每 2–3.5 小时规律排空使膀胱始终工作在拉普拉斯低压平台（<15 cmH₂O），残余尿极少且机械冲刷持续阻断菌群定植。",
+        "symptoms": [
+          "尿色淡黄清亮，无刺鼻浓缩气味",
+          "白天排尿间隔规律，排尿顺畅无痛、无明显尿后滴沥",
+          "下腹轻松，无胀满坠痛感"
+        ],
+        "possibleConditions": [
+          "生理性健康储尿与排尿节律"
+        ],
+        "temporaryActions": [
+          "保持全天均匀分次饮水（约 1.8–2.4 L，运动出汗时同步补足）",
+          "有明确尿意后尽量在 20–30 分钟内排空，不把膀胱当成长期水库",
+          "维持日常蔬果与适度钙摄入，避免空腹过量摄入高草酸浓茶或高盐零食"
+        ],
+        "redFlags": [
+          "若无明显诱因出现无痛性肉眼血尿、排尿困难加重，仍应及时前往泌尿外科评估"
+        ],
+        "principleToAction": [
+          {
+            "principle": "尿液稀释直接降低草酸钙离子活度积，使其远离过饱和成核区",
+            "action": "以尿色呈清淡浅稻草黄作为日常补水是否到位的直观反馈"
+          },
+          {
+            "principle": "定时排空利用尿流剪切力清除尿道远端附着菌群",
+            "action": "久坐办公或长途通勤前先排空，每 2–3 小时起身活动并如厕"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "不渴就不需要喝水，渴了再猛灌一大杯就行",
+            "reality": "口渴感滞后于血浆与尿液渗透压上升，长期少饮、偶发猛灌难以持续保持低过饱和度，分次规律饮水更护尿路。"
+          }
+        ]
+      },
+      "concentrated_crystals": {
+        "badge": "浓缩析晶预警",
+        "title": "饮水不足浓缩析晶 · 草酸钙过饱和预警",
+        "mechanismBrief": "饮水偏少使肾脏在 ADH 驱动下大幅回吸收水分，尿液渗透压突破 850–1000 mOsm/kg，草酸钙相对过饱和度越过 1.0 临界线。膀胱腔底部已开始析出多面体微晶沉积，此时虽尚未堵死出口，但已进入结石成核与黏膜刺激窗口。",
+        "symptoms": [
+          "尿色持续呈深黄或琥珀色，单次尿量偏少、气味偏重",
+          "偶感尿道轻微灼热或排尿末轻度不适",
+          "久坐少动后偶有隐约下腹沉重感"
+        ],
+        "possibleConditions": [
+          "生理性尿液过度浓缩与结晶尿",
+          "泌尿系微结晶沉积 / 早期草酸钙结石形成高风险态"
+        ],
+        "temporaryActions": [
+          "接下来 4–6 小时分次温和补水，逐步将尿色回调至淡黄色",
+          "当日减少浓茶、菠菜、坚果、高盐腌制食品的集中叠加摄入",
+          "避免继续长时间憋尿，让已析出的微晶尽早随稀释尿流冲刷排出"
+        ],
+        "redFlags": [
+          "若出现突发腰背部或下腹刀割样绞痛并向会阴放射，提示结石可能已进入输尿管引起急性梗阻",
+          "若伴随肉眼血尿、持续排尿刺痛或发热，需尽快就医查尿常规与泌尿系超声"
+        ],
+        "principleToAction": [
+          {
+            "principle": "尿量每提升 50%，草酸钙离子浓度积呈平方级下降",
+            "action": "把饮水目标拆解到早、午、下午三个时段，避免全天“零水份”工作"
+          },
+          {
+            "principle": "夜间睡眠排尿间隔长，是尿液浓缩析晶的高峰窗口",
+            "action": "睡前 1 小时小口补水，晨起后第一时间补足温水并排空晨尿"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "预防草酸钙结石必须彻底戒掉牛奶等含钙食物",
+            "reality": "饮食中适量的钙反而在肠道内与草酸结合随粪便排出，减少草酸吸收入血；过度低钙饮食反而会让尿草酸升高。"
+          }
+        ]
+      },
+      "acute_cystitis_spasm": {
+        "badge": "感染与痉挛警示",
+        "title": "长期憋尿叠加菌群上行 · 急性膀胱炎与逼尿肌激惹",
+        "mechanismBrief": "超过 5–6 小时的单次憋尿将膀胱推过 400 mL 排尿反射拐点，逼尿肌长期过度牵拉导致排空乏力、残余尿显著增加。机械冲刷中断后，上行大肠杆菌等菌群在滞留尿液中指数增殖并侵袭膀胱三角区黏膜，引发黏膜充血水肿与逼尿肌高频反射性痉挛。",
+        "symptoms": [
+          "典型膀胱刺激征：尿频、尿急、排尿灼痛或终末刺痛",
+          "刚排完仍觉尿意未尽（残余尿感与三角区激惹）",
+          "耻骨上方小腹坠胀隐痛，尿液可能浑浊或带异味"
+        ],
+        "possibleConditions": [
+          "急性下尿路感染（急性膀胱炎）",
+          "逼尿肌过度牵拉后排空障碍与膀胱激惹痉挛"
+        ],
+        "temporaryActions": [
+          "立刻停止继续憋尿，保持充足温和饮水以恢复尿流冲刷",
+          "注意休息与会阴部清洁卫生，避免饮酒、咖啡因与辛辣食物加重三角区黏膜刺激",
+          "尽早前往医院完成尿常规等基础检查，由医生评估是否需要规范抗感染处理，切勿自行随意停药或混用旧药"
+        ],
+        "redFlags": [
+          "出现体温 ≥38℃、寒战、单侧或双侧腰肋部叩击痛，警惕感染已沿输尿管上行累及肾盂（急性肾盂肾炎）",
+          "伴有恶心呕吐、肉眼鲜红血尿，或孕期/基础肾病患者出现尿路刺激征，应立即就医"
+        ],
+        "principleToAction": [
+          {
+            "principle": "残余尿超过 40–50 mL 会让膀胱内始终残留高浓度菌群母液",
+            "action": "排尿时放松盆底肌避免仓促夹断，并彻底告别长时间久坐憋尿"
+          },
+          {
+            "principle": "膀胱三角区神经末梢极其密集，轻微充血即可触发强烈尿意",
+            "action": "症状期远离酒精与浓咖啡，以足量温水稀释尿液降低对炎性黏膜的化学刺激"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "尿痛怕上厕所，所以干脆少喝水就能少痛几次",
+            "reality": "越少喝水，尿液越浓缩、菌群密度越高、排尿冲刷越少，反而让黏膜烧灼感更剧烈且加速上行感染。"
+          }
+        ]
+      },
+      "stone_obstruction_pyelo": {
+        "badge": "急诊梗阻红旗",
+        "title": "结石嵌顿内口 / 逆行感染红旗 · 尿潴留与肾盂上行风险",
+        "mechanismBrief": "高度过饱和尿液生成的棘状草酸钙结石已下移嵌顿于膀胱颈/尿道内口，机械性阻断排尿通道。逼尿肌剧烈对抗痉挛使膀胱内压飙升至 45–58 cmH₂O，残余尿突破 100 mL；高压不仅压迫膀胱壁血供，更可突破输尿管壁内抗反流活瓣，将带菌尿液逆行推向肾盂。",
+        "symptoms": [
+          "排尿突然中断、点滴难出甚至完全无法排尿（急性尿潴留）",
+          "下腹部膨隆剧痛、排尿极度窘迫伴会阴放射痛或肉眼血尿",
+          "若合并逆行感染：寒战高热、单侧或双侧腰背部剧烈胀痛与乏力"
+        ],
+        "possibleConditions": [
+          "膀胱出口结石急性嵌顿 / 急性尿潴留",
+          "梗阻性上行尿路感染 / 急性肾盂肾炎风险"
+        ],
+        "temporaryActions": [
+          "停止任何强行屏气猛用力排尿或自行热敷按压膨隆下腹的尝试",
+          "不要在完全无法排尿（尿潴留）的情况下继续大量猛灌水，以免膀胱内压进一步危险升高",
+          "立即前往医院急诊科或泌尿外科，优先接受影像定位、急诊解除梗阻引流与规范抗感染评估"
+        ],
+        "redFlags": [
+          "超过数小时完全无法排尿且下腹膨隆剧痛（急性尿潴留急症）",
+          "合并高热寒战、明显腰痛、心率加快、头晕冷汗或血压偏低（警惕尿源性脓毒症红旗）",
+          "持续大量鲜红血尿伴血块堵塞尿道"
+        ],
+        "principleToAction": [
+          {
+            "principle": "完全性机械梗阻下继续大量进水只会推高拉普拉斯壁张力与肾盂逆行压",
+            "action": "一旦排尿中断伴下腹胀痛无法排出，首要目标是急诊解除机械梗阻而非硬喝水冲石"
+          },
+          {
+            "principle": "梗阻叠加细菌定植是尿源性感染迅速恶化的高危组合",
+            "action": "出现发热或腰痛立即急诊，绝不拖延观察"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "结石卡住尿不出来时，多跳绳、猛喝水就能把石头硬冲出来",
+            "reality": "仅在无完全梗阻且医生评估大小位置合适的小结石才可配合补水观察；已经嵌顿致尿潴留或伴有发热时，盲目猛喝水会急剧加重膀胱高压与肾盂反流风险。"
+          }
+        ]
+      }
+    },
+    boneStates: {
+      "robust_remodeling": {
+        "badge": "动态平衡",
+        "title": "稳健骨重塑 · 致密承力骨小梁网架",
+        "mechanismBrief": "成骨修复与破骨更新紧密偶联，主压与主张骨小梁及横向细支撑梁完整连通，孔隙率处于健康区间（约 58–68%），皮质骨壳厚实，抗压储备充足。",
+        "symptoms": [
+          "日常负重活动、下蹲与上下楼梯无骨骼深部酸痛",
+          "身姿挺拔，无明显身高缩短或轻微外力骨痛"
+        ],
+        "possibleConditions": [
+          "健康青年/壮年峰值骨量维持期",
+          "规律负重运动且钙与维生素 D 供给达标的稳态骨骼"
+        ],
+        "temporaryActions": [
+          "保持每周 2–3 次抗阻力量训练（深蹲、提踵、弹力带或哑铃）叠加日常快走",
+          "每日均衡摄入奶制品、深绿叶菜与豆制品等膳食钙，并安排适度户外温和日照",
+          "避免长期过量饮酒、吸烟及高盐饮食造成的尿钙流失"
+        ],
+        "redFlags": [
+          "若存在长期口服糖皮质激素、早发绝经或家族髋部骨折史，即便无症状也应提前关注骨量基线"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Wolff 定律：间歇性高应变力学负荷抑制骨细胞硬化素，最能触发新骨沉积",
+            "action": "相比单纯散步，加入适度抗阻与下肢负重练习能更直接加固股骨颈与脊柱骨小梁"
+          },
+          {
+            "principle": "峰值骨量决定后半生「骨本」起点，成骨窗口随年龄自然收窄",
+            "action": "在年轻及中年阶段通过运动与均衡营养把骨库蓄满，比老年阶段被动追补更高效"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "喝浓骨头汤能高效补钙壮骨",
+            "reality": "骨头里的钙以难溶羟基磷灰石形式存在，久炖释放的游离钙极少，喝下去的主要是脂肪和嘌呤；奶制品、豆腐和深绿叶菜才是可靠钙源。"
+          }
+        ]
+      },
+      "osteopenia_warning": {
+        "badge": "骨量减少",
+        "title": "骨量减少（T 值 -1.0 ~ -2.5）· 负重或钙维D缺口",
+        "mechanismBrief": "长期久坐缺乏力学刺激或钙与维生素 D 供给不足，导致成骨放缓并诱发轻度继发 PTH 升高；净重塑出现负赤字，次级横向细骨小梁开始变细，抗压强度已呈现平方律早降。",
+        "symptoms": [
+          "通常无明显疼痛（骨量流失早期高度静默）",
+          "久站或提重物后偶感腰背容易疲劳酸胀"
+        ],
+        "possibleConditions": [
+          "WHO 骨量减少阶段（Osteopenia，T 值 -1.0 至 -2.5 SD）",
+          "长期室内办公伴维生素 D 缺乏或废用性骨量下降"
+        ],
+        "temporaryActions": [
+          "循序渐进启动负重有氧与下肢/核心抗阻训练，重建骨小梁力学信号",
+          "核查膳食钙与日照时长，必要时在专业评估下检测血清 25(OH)D 水平",
+          "在体检中建立双能 X 线（DXA）骨密度基线，跟踪年度变化趋势"
+        ],
+        "redFlags": [
+          "若轻微滑倒即发生手腕或踝部骨折，提示骨微结构已弱于预期，应及时到骨科或内分泌科评估"
+        ],
+        "principleToAction": [
+          {
+            "principle": "骨量减少阶段横向骨小梁尚未广泛断裂，此时结构仍具较高可逆修复潜力",
+            "action": "尽早把负重刺激与钙维D补足到位，趁网架节点还在，阻止其滑向不可逆穿孔"
+          },
+          {
+            "principle": "维生素 D 决定肠道钙主动转运效率，缺维D时单补钙吸收受限",
+            "action": "将合理户外日照与膳食钙同步配合，避免单一猛吞钙片却吸收不良"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "抽血查血钙正常，就说明肯定不缺钙、不会骨质疏松",
+            "reality": "甲状旁腺素会不惜拆解骨小梁来死守血钙浓度；血钙正常往往只是「拆东墙补西墙」的结果，不能反映骨骼真实的矿物质储备。"
+          }
+        ]
+      },
+      "osteoporosis_thinning": {
+        "badge": "骨质疏松",
+        "title": "骨质疏松（T 值 ≤ -2.5）· 骨小梁变细断裂",
+        "mechanismBrief": "RANKL/OPG 失衡与破骨亢进叠加营养/负荷不足，破骨吸收速率显著压倒成骨修复；次级横向细骨小梁大量穿孔断裂，孔隙率超过 78%，股骨颈与椎体松质骨呈现稀疏空洞，抗压强度大幅跌落。",
+        "symptoms": [
+          "腰背弥漫性隐痛，翻身、久坐起立或负重时加重",
+          "身高较年轻时逐渐变矮或出现轻度驼背趋势",
+          "平地滑倒等低能量外力下骨折风险显著攀升"
+        ],
+        "possibleConditions": [
+          "原发性骨质疏松症（如绝经后高转换型或老年性骨质疏松）",
+          "继发性骨质疏松（长期糖皮质激素、甲亢或慢性吸收不良相关）"
+        ],
+        "temporaryActions": [
+          "尽快预约骨科或内分泌代谢科完成规范 DXA 骨密度与骨转换标志物评估",
+          "居家防跌倒改造：清理地面杂物与松动地毯、浴室加装防滑垫与扶手、保持夜间照明",
+          "在专业指导下进行低冲击平衡与核心肌力练习，避免剧烈弯腰扭转或突然提举重物"
+        ],
+        "redFlags": [
+          "突然出现剧烈腰背部局限性压痛、翻身困难或身高骤降，警惕胸腰椎压缩性骨折，需尽快就医影像检查",
+          "跌倒后髋部/腹股沟剧痛或无法负重站立，切勿强行起身，立即呼叫急救"
+        ],
+        "principleToAction": [
+          {
+            "principle": "骨小梁穿孔断裂后抗压强度按密度平方下跌，单纯靠喝奶或散步往往难以逆转重度破骨亢进",
+            "action": "在生活防护基础上及时寻求专科系统评估，由医生决定是否需要规范的抗骨质疏松干预方案"
+          },
+          {
+            "principle": "脆性骨折的直接扳机往往是一次居家跌倒，而非骨骼自发碎裂",
+            "action": "加强下肢肌力与平衡训练、改善家居防滑与照明，可直接切断骨折的最后一道触发链"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "查出骨质疏松就应该彻底卧床静养、什么都不动",
+            "reality": "完全卧床会触发废用性骨吸收加速，同时令肌肉萎缩、平衡变差，反而大幅提高起身跌倒和骨折风险；科学路径是在防跌倒前提下做安全可控的肌力与平衡锻炼。"
+          }
+        ]
+      },
+      "fragility_fracture_risk": {
+        "badge": "高脆性红旗",
+        "title": "重度疏松高脆性 · 轻外力即发髋部/椎体骨折风险",
+        "mechanismBrief": "极度破骨亢进叠加严重力学废用与钙维D匮乏，皮质骨内壁变薄且内部松质骨小梁网架大面积断裂空洞化（孔隙率 > 85%），T 值跌破 -3.2 SD，抗压强度骤降至正常值的三成以下。",
+        "symptoms": [
+          "日常弯腰、剧烈咳嗽、坐车颠簸或轻微磕碰即可诱发新发骨痛",
+          "明显身高缩短（> 3–4 cm）、脊柱后凸或既往已发生过低能量脆性骨折"
+        ],
+        "possibleConditions": [
+          "重度骨质疏松症伴极高脆性骨折风险",
+          "需排查多发性椎体压缩骨折或潜在继发性代谢性骨病"
+        ],
+        "temporaryActions": [
+          "立即避免弯腰搬重物、深幅前屈扭腰、登高或湿滑地面独行",
+          "尽快由家属陪同前往医院骨科/内分泌专科进行系统骨骼与跌倒风险评估",
+          "全面落实居家防滑、床边扶手、穿防滑包跟鞋，并核查易致头晕跌倒的日常因素"
+        ],
+        "redFlags": [
+          "任何跌倒后出现髋部剧痛、下肢缩短外旋或无法站立，高度警惕股骨颈/转子间骨折，立即呼叫 120 就诊",
+          "无明显外伤突发剧烈背痛伴下肢麻木无力，必须立即急诊排查椎体压缩骨折及神经受压"
+        ],
+        "principleToAction": [
+          {
+            "principle": "当骨小梁失去横向支撑、长细比剧增时，受压易发生欧拉屈曲失稳（脆性塌陷）",
+            "action": "减少脊柱前屈剪切载荷（改用屈膝直背拾物）并优先完成专科医疗介入与防跌倒保护"
+          },
+          {
+            "principle": "首次脆性骨折后 1–2 年内再次发生髋部或椎体骨折的风险显著升高",
+            "action": "绝不能只处理骨折本身，必须同步启动长期规范的骨代谢随访与防跌倒康复管理"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "年纪大了驼背、腰疼、变矮都是自然衰老现象，不用管",
+            "reality": "明显变矮和驼背往往是多个无症状或轻症状椎体压缩性骨折累积的结果，是重度骨质疏松的明确预警信号，及时干预可显著降低后续致残性髋部骨折风险。"
+          }
+        ]
+      }
+    },
+    muscleStates: {
+      "adaptive_remodeling": {
+        "badge": "良性适应",
+        "title": "良性刺激 · 肌纤维微适应与超量恢复",
+        "mechanismBrief": "适度离心与向心张力仅在少数肌节造成轻微可控的结构微扰，水分与电解质储备充足，卫星细胞与蛋白质合成平稳推进，肌肉在 1–2 天内完成修复并向更强承载力重塑。",
+        "symptoms": [
+          "运动后肌肉轻微发紧或温和泵感，无明显压痛或肿胀",
+          "关节活动度正常，次日日常上下楼与抬臂顺畅",
+          "充分睡眠与补水后 24–48 小时内力量感回升"
+        ],
+        "possibleConditions": [
+          "循序渐进力量或耐力训练后的正常肌纤维适应",
+          "低度可控机械张力触发的良性超量恢复过程"
+        ],
+        "temporaryActions": [
+          "运动后补充足量水分与均衡蛋白质/碳水，支持肌蛋白合成",
+          "保证 7–9 小时高质量睡眠，给夜间修复窗口留足余量",
+          "下次训练遵循每周增量不超过 10–15% 的渐进负荷节奏"
+        ],
+        "redFlags": [
+          "若出现突发局部尖锐撕裂痛或可闻及“啪”声，应立即停止负重",
+          "若某侧肢体出现不明原因持续肿胀、发红发热或压痛加重，及时线下评估"
+        ],
+        "principleToAction": [
+          {
+            "principle": "肌节承受适度机械张力且未引发过度渗出",
+            "action": "保持当前循序渐进的训练量与充足间隔，无需追求练到寸步难行"
+          },
+          {
+            "principle": "水分与电解质稳定维持运动终板正常电位阈值",
+            "action": "规律饮水与热身，即可将抽筋风险维持在极低区间"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "“练完第二天不酸就等于白练了”",
+            "reality": "酸痛强度并不等价于增肌或体能提升；过度微撕裂反而拉长恢复期、打断连续训练。"
+          }
+        ]
+      },
+      "doms_microtear": {
+        "badge": "延迟酸痛",
+        "title": "离心负荷后 DOMS · Z 线微撕裂与 24–72h 延迟酸痛",
+        "mechanismBrief": "大强度或久未接触的离心负荷使部分肌节 Z 线出现明显锯齿状微撕裂，局部巨噬细胞与温和炎性渗出在 24–72 小时达到峰值，刺激游离神经末梢产生深层酸胀与压痛。",
+        "symptoms": [
+          "运动当下感觉尚可，12–24 小时后酸痛明显抬头，48 小时左右达峰",
+          "受累肌腹按压发硬、轻度肿胀，下楼梯或伸展时酸胀加剧",
+          "短期最大肌力与爆发力可下降 15–30%，通常 3–5 天逐步回落"
+        ],
+        "possibleConditions": [
+          "典型延迟性肌肉酸痛（DOMS，如久未跑步后下坡跑或突增大重量深蹲）",
+          "轻度 I 级肌肉过度使用性微损伤"
+        ],
+        "temporaryActions": [
+          "采用低强度主动恢复（散步、轻松骑行等）温和促进局部血流与代谢清除",
+          "保证补水、足量优质蛋白与睡眠；可配合轻柔拉伸，避免咬牙强行暴拉",
+          "避开高负荷大重量重复冲击同一肌群，待压痛明显缓解后再渐进加量"
+        ],
+        "redFlags": [
+          "尿液呈浓茶色、可乐色或尿量骤减（高度警惕横纹肌溶解，须立刻急诊就医）",
+          "酸痛超过 5–7 天仍持续恶化，或肢体肿胀发硬如石、远端麻木发凉"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Z 线微撕裂诱发的是 24–72h 延迟性修复炎症，而非乳酸残留",
+            "action": "不必试图靠剧烈搓揉“排酸”，温和低负荷活动与充分休息更利于修复"
+          },
+          {
+            "principle": "反复效应（Repeated Bout Effect）会让肌节逐步适应离心剪切",
+            "action": "恢复后以略低起点循序渐进重复同类动作，下次酸痛会显著减轻"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "“第二天腿酸是乳酸堆在肌肉里，用力拍打滚泡沫轴能把乳酸排掉”",
+            "reality": "血乳酸一般在停止运动后 1 小时左右即恢复基线；对明显微撕裂肌腹暴力按压反而可能加重微血管渗出。"
+          }
+        ]
+      },
+      "neurogenic_cramp": {
+        "badge": "痉挛警示",
+        "title": "疲劳脱水失衡 · 运动神经元高频放电痛性抽筋",
+        "mechanismBrief": "水分与电解质储备显著跌落叠加肌肉疲劳，导致肌梭兴奋性亢进、高尔基腱器官（Ib）抑制反射失灵，脊髓 α 运动神经元在运动终板（NMJ）持续高频放电，触发肌束剧烈强直痉挛。",
+        "symptoms": [
+          "小腿腓肠肌、足底或腘绳肌突发剧烈挛缩绞痛，触之硬结隆起",
+          "受累关节被迫锁死（如脚尖不受控下绷），持续数秒至数分钟",
+          "痉挛缓解后局部常遗留数小时至 1–2 天的发紧与压痛"
+        ],
+        "possibleConditions": [
+          "运动相关性肌肉痉挛（EAMC）",
+          "出汗后水电解质失衡或夜间疲劳性小腿抽筋"
+        ],
+        "temporaryActions": [
+          "立刻停止当前动作，对抽筋肌群做缓慢、温和、持续 20–30 秒的反向静态拉伸（如小腿抽筋时缓慢勾脚背）",
+          "痉挛松解后分次小口补充含适量钠钾电解质的饮品与水分，暂停剧烈发力",
+          "轻柔放松周围肌群并注意保暖，排查近期训练超负荷与睡眠不足"
+        ],
+        "redFlags": [
+          "伴随头晕、恶心、意识模糊、无汗高热（警惕热射病或严重电解质紊乱，立即就医）",
+          "无明显诱因频繁反复抽筋，或伴随单侧小腿持续红肿发热、肢体无力麻木"
+        ],
+        "principleToAction": [
+          {
+            "principle": "缓慢反向拉伸能拉动肌腱张力感受器（高尔基腱器官），重启脊髓 Ib 抑制刹车",
+            "action": "抽筋时不要硬扛或猛甩腿，稳住呼吸缓慢反向拉伸直至硬结松开"
+          },
+          {
+            "principle": "脱水与神经肌肉疲劳共同拉低 α 运动神经元放电阈值",
+            "action": "高温长时运动前中后分段补液补电解质，并控制单次力竭负荷"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "“抽筋全都是因为缺钙，赶紧狂吃钙片就能防住”",
+            "reality": "运动与夜间常见抽筋更常由神经肌肉疲劳、脱水及钠钾体液失衡诱发；盲目过量补钙并不能解决脊髓反射失衡。"
+          }
+        ]
+      },
+      "acute_sprain_hematoma": {
+        "badge": "急症警示",
+        "title": "急性扭伤拉伤或误揉热敷加重 · 血肿水肿恶化与就医红旗",
+        "mechanismBrief": "高强度剪切撕裂叠加伤后 24–48 小时内的错误热敷、大力揉搓、活血酒外擦或强行拉伸，使破裂毛细血管剧烈扩张、脆弱凝血栓脱落，间质水肿与皮下血肿成倍扩大，显著拖长修复周期并增加粘连风险。",
+        "symptoms": [
+          "局部明显肿胀膨隆、皮肤紧绷发亮，甚至迅速出现青紫瘀斑",
+          "静息时仍有搏动性胀痛，患肢难以承重或无法正常弯曲发力",
+          "误行热敷或重手揉按后，次日肿痛反而进一步升级"
+        ],
+        "possibleConditions": [
+          "II–III 级急性肌肉拉伤或关节韧带扭伤合并局部血肿",
+          "急性期不当热敷、推拿或涂抹活血酒诱发的继发性出血与水肿加重"
+        ],
+        "temporaryActions": [
+          "立即停止热敷、涂擦活血酒、大力揉搓与强行测试活动度",
+          "落实急性期 PEACE：制动保护伤处（P）、将患肢温和抬高过心脏水平（E）、舒适不发麻的弹性适度加压包扎（C）",
+          "切勿自行强行负重行走或盲目“正骨复位”，尽快前往正规医院骨科或运动医学科评估"
+        ],
+        "redFlags": [
+          "受伤瞬间听到清晰弹响或撕裂感，随后关节不稳、完全无法承重或摸到肌腹凹陷断端",
+          "肿胀剧烈且皮肤极度紧绷发硬、远端脚趾/手指发麻发紫发凉（警惕骨筋膜室综合征或血管神经受压，立即急诊）",
+          "伴明显畸形、骨擦感或剧烈骨性压痛（需影像排查骨折或肌腱完全断裂）"
+        ],
+        "principleToAction": [
+          {
+            "principle": "伤后 24–48h 破裂微血管依赖温和止血与纤维蛋白网稳定，热与外力搓揉会二次冲破血管",
+            "action": "头 48 小时坚决守住保护、抬高、控肿底线，杜绝“揉散淤血”误区"
+          },
+          {
+            "principle": "PEACE & LOVE 强调亚急性期在无痛或微痛范围内循序加载（L），重塑胶原排列",
+            "action": "排除严重断裂且急性肿胀消退后，在专业康复指导下逐步恢复关节活动与渐进负荷"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "“扭伤拉伤越肿越要趁热用红花油/药酒使劲揉开，不然淤血散不掉”",
+            "reality": "急性期皮下微血管仍在渗血，大力揉搓与热性药酒会扩张血管、撕开刚形成的血痂，让小肿包揉成大血肿。"
+          }
+        ]
+      }
+    },
   },
   en: {
     brandTitle: 'NH MNK',
@@ -5897,6 +7646,48 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         'Demo: Painkillers mask pain while Shock Index climbs; ER pelvic ultrasound + hCG simultaneously rule out ectopic pregnancy',
         'Demo: Synthesizing tearing unilateral pain, rectal fullness/dizziness red flags & urgent ER ultrasound workflow',
       ],
+      knee: [
+        "Showing: Smooth femoral/tibial hyaline cartilage, C-shaped wedge menisci & criss-crossing cruciate ligaments in balanced shock absorption",
+        "Showing: Repeated deep squats/stair impact spiking contact stress, compressing menisci & thinning hyaline cartilage",
+        "Showing: Serum uric acid crossing the 420 μmol/L solubility line into supersaturation, precipitating needle-like MSU crystals along the synovium",
+        "Showing: MSU needles triggering acute synovial hyperemia & fluid effusion; quadriceps support, hydration & warmth blunt both triggers",
+        "Showing: Joint-protection habits, 420 μmol/L urate threshold, common myths & red flags for septic arthritis or mechanical locking",
+      ],
+      colon: [
+        "Showing: ~1500 mL/day liquid chyme enters the cecum; haustral segments actively absorb Na+ and ~1350 mL water to form soft Bristol-4 stool",
+        "Showing: Dietary fiber reaches the colon undigested, feeding commensal microbiota to produce butyrate (SCFA) that fuels crypts and thickens the dual mucus barrier",
+        "Showing: Transit time governs water absorption—too slow (>65 h) over-dries stool into hard constipation; too fast (<10 h) causes watery diarrhea & fluid loss",
+        "Showing: Chronic mucosal risk & low fiber promote adenomatous polyps, yet progression to cancer typically takes 5–10 years—making age-45+ colonoscopy uniquely high-value",
+        "Showing: Summary of high-fiber hydration balance, constipation vs diarrhea mechanics, age-45+ colonoscopy screening window, and hematochezia/bowel-change red flags",
+      ],
+      sinus: [
+        "Showing: Three scrolled turbinates warm & humidify inspired air via venous erectile tissue while anterior septal Kiesselbach vessels sit thinly exposed",
+        "Showing: Magnified respiratory mucociliary escalator beating at 12–15 Hz in the watery sol layer to sweep trapped pollen uphill against gravity",
+        "Showing: Narrow 2–4 mm Ostiomeatal Complex (OMC) obeying Poiseuille's r⁴ law—modest mucosal edema triggers an abrupt drainage cliff and maxillary fluid stasis",
+        "Showing: Posterior nasopharyngeal Eustachian tube opening—why forceful bilateral nose blowing risks middle-ear reflux vs. gentle open-mouth 37°C isotonic saline care",
+        "Showing: Synthesis of allergic congestion, dry-air ciliary slowdown, ostium blockage pressure, safe saline technique, and urgent red flags",
+      ],
+      bladder: [
+        "Step 1 inspects baseline bladder storage: interlaced detrusor fibers and 3D mucosal rugae maintain a flat Laplace compliance plateau across 100–380 mL, with the smooth trigone framing both anti-reflux ureteral orifices.",
+        "Step 2 reduces daily water intake: urine osmolality rises past 950 mOsm/kg, amber concentration deepens, and polyhedral calcium oxalate micro-crystals nucleate across the floor.",
+        "Step 3 combines prolonged holding and bacterial load: volume crosses the 400 mL cystometrogram knee, residual urine accumulates, and washout failure triggers ascending trigone irritation.",
+        "Step 4 enters the emergency obstruction state: the spiculated calculus wedges into the internal urethral orifice, driving pressure spikes, retention, and ascending reflux red flags.",
+        "Synthesize the current physiological outcome, evidence-based self-care boundaries, common myths, and urgent red flags."
+      ],
+      bone: [
+        "[1/4 Robust Remodeling] Inspect the proximal femur cutaway: Wolff compressive and tensile trabeculae interlock cleanly, osteoclasts and osteoblasts stay balanced, and T-score is normal.",
+        "[2/4 Sedentary & Low VitD] Lower mechanical load and calcium/VitD supply: secondary PTH pushes net remodeling negative, pulling T-score into the -1.0..-2.5 osteopenia band.",
+        "[3/4 Postmenopausal Osteoporosis] Raise osteoclast imbalance: resorption lacunae expand, fragile transverse struts thin and fade, T-score crosses -2.5 SD, and strength drops quadratically.",
+        "[4/4 Severe Fragility] Unloading, mineral depletion, and hyper-resorption hollow the spongy core below 30% compressive strength—highlighting fall protection and timely DXA care.",
+        "Synthesize the current physiological outcome, evidence-based self-care boundaries, common myths, and urgent red flags."
+      ],
+      muscle: [
+        "Start with the telescoping architecture: from epimysium and fascicles out to a single myofibril, sculpted dark A-bands and recessed light I-bands reveal the sliding-filament engine.",
+        "Raise eccentric load: downhill running or heavy slow lowering shears sarcomere Z-lines into jagged microtears, driving the 24–72 h DOMS curve peak—independent of lactic acid.",
+        "Drop hydration and electrolyte reserve: spinal alpha-motor firing surges at the neuromuscular junction (NMJ), locking fascicles into painful neurogenic cramping.",
+        "Now increase acute care mistakes: comparing the solid vs. dashed curve shows how early heat or vigorous rubbing multiplies microvascular edema and drags out recovery—demonstrating why PEACE & LOVE bans aggressive early massage.",
+        "Synthesize the current physiological outcome, evidence-based self-care boundaries, common myths, and urgent red flags."
+      ],
     },
     challengeUi: {
       buttonLabel: 'Clinical Quiz',
@@ -6152,6 +7943,99 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
       immediate0hBtn: 'Immediate ER 0.5h',
       maskedDelay6hBtn: 'Masked w/ Pills 6h',
     },
+    kneeFlow: {
+      stepShortLabels: ["Meniscus Pad", "Shear Load", "420 Crystals", "Effusion & Rehab", "Outcome"],
+      outcomeSubtitle: "Synthesizes mechanical joint load, serum uric acid, and quadriceps/hydration/warmth support from Steps 01–04 into cartilage wear, crystal gout, and synovitis risk",
+      contactStressLabel: "Contact Stress",
+      cartilageLabel: "Cartilage Thickness",
+      urateSatLabel: "Urate Saturation",
+      effusionLabel: "Synovial Effusion",
+      dailyWalkBtn: "Level Walk 32",
+      deepSquatBtn: "Deep Squat 88",
+      normalUaBtn: "Normal UA 340",
+      highUaBtn: "Crystal Surge 580",
+      strongRehabBtn: "Strong Quad 80%",
+      weakColdBtn: "Weak / Cold 18%",
+    },
+    colonFlow: {
+      stepShortLabels: ["Water Recovery", "SCFA Barrier", "Transit Balance", "Polyp Screen", "Outcomes"],
+      outcomeSubtitle: "Based on your Steps 01–04 fiber intake, colonic transit speed, and mucosal risk load, review fluid balance, mucus integrity, and screening priority",
+      waterReabsorbedLabel: "Water Reabsorbed",
+      bristolLabel: "Bristol Stool Scale",
+      butyrateLabel: "Butyrate (SCFA)",
+      transitHoursLabel: "Transit Time",
+      barrierLabel: "Mucus Barrier",
+      polypRiskLabel: "Polyp Risk Score",
+      highFiberBtn: "High Fiber 30g",
+      lowFiberBtn: "Low Fiber 10g",
+      optimalTransitBtn: "Optimal 52%",
+      slowConstipBtn: "Sluggish 20%",
+      fastDiarrheaBtn: "Rapid Rush 90%",
+      lowPolypRiskBtn: "Low Risk 12%",
+      highPolypRiskBtn: "High Load 86%",
+    },
+    sinusFlow: {
+      stepShortLabels: ["Turbinates", "Cilia Sweep", "r⁴ OMC Cliff", "Safe Rinse", "Action"],
+      outcomeSubtitle: "Evaluating ostium patency, nasal airflow resistance, ciliary beat frequency, and sinus pressure from your Steps 01–04 parameters",
+      ostiumPatencyLabel: "OMC Ostium Patency",
+      nasalResistanceLabel: "Nasal Resistance",
+      ciliaryBeatLabel: "Ciliary Beat Freq",
+      sinusPressureLabel: "Sinus Pressure",
+      calmAirBtn: "Clear & Humid 15/20",
+      pollenBurstBtn: "Pollen Load 78",
+      dryColdAirBtn: "Dry Cold Air 86%",
+      warmSalineBtn: "Saline Care 85%",
+      noRinseBtn: "Low Moisture 10%",
+      blockageBtn: "OMC Block 92/78",
+    },
+    bladderFlow: {
+      "stepShortLabels": [
+        "Compliance",
+        "Crystals",
+        "Washout",
+        "Impaction",
+        "Outcome & Action"
+      ],
+      "outcomeSubtitle": "Review physiological state, evidence-based self-care boundaries, and urgent red flags",
+      "quickButtons": {
+        "normal": "Reset Baseline",
+        "low_water_crystals": "Low Water",
+        "holding_uti": "Long Holding",
+        "stone_obstruction": "Neck Impaction"
+      }
+    },
+    boneFlow: {
+      "stepShortLabels": [
+        "Wolff Load",
+        "Ca/VitD Axis",
+        "BMU Balance",
+        "Strength Cliff",
+        "Outcome & Action"
+      ],
+      "outcomeSubtitle": "Inferred micro-architectural status and practical bone-protection priorities",
+      "quickButtons": {
+        "normal": "Restore Balanced Turnover",
+        "sedentary_low_vitd": "Simulate Low Load & VitD",
+        "postmenopausal_osteoporosis": "Simulate Osteoporosis",
+        "severe_fragility": "Inspect Severe Fragility"
+      }
+    },
+    muscleFlow: {
+      "stepShortLabels": [
+        "Sarcomere",
+        "DOMS",
+        "NMJ Cramp",
+        "Edema Care",
+        "Action"
+      ],
+      "outcomeSubtitle": "Adjust parameters or switch scenarios to compare Z-line strain, NMJ firing, and the 0–120 h recovery curve",
+      "quickButtons": {
+        "normal": "Adaptive Remodeling",
+        "heavy_doms": "Downhill DOMS",
+        "night_exercise_cramp": "Fatigue Cramp",
+        "sprain_wrong_massage": "Wrong Heat & Rub"
+      }
+    },
     gallbladderFlow: {
       stepShortLabels: ['Concentrate', 'Fat & CCK', 'Fasting Stones', 'Neck Colic', 'Outcome'],
       outcomeSubtitle: 'Synthesizes fasting interval, meal fat load, and stone burden from Steps 01–04 into CSI supersaturation, neck impaction colic, and cholangitis triage',
@@ -6194,6 +8078,12 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
     chartTitlePancreas: '4-Hour Postprandial Glucose Rollercoaster & Insulin Pulse Curve',
     chartTitlePelvisMale: 'Testicular Torsion 6-Hour Golden Salvage Window Curve',
     chartTitlePelvisFemale: 'Luteal Rupture Cumulative Hemoperitoneum (mL) & Shock Index Curve',
+    chartTitleKnee: "Serum Uric Acid Supersaturation Curve (420 μmol/L Threshold & Synovitis Flare)",
+    chartTitleColon: "Colonic Transit Time (6–96 h) vs Water Reabsorption & Bristol Stool Scale",
+    chartTitleSinus: "OMC Mucosal Edema vs. Poiseuille r⁴ Conductance & Clearance Curve (28% Cliff)",
+    chartTitleBladder: "Cystometrogram (Bladder Volume vs. Intravesical Pressure)",
+    chartTitleBone: "BMD T-Score vs. Bone Compressive Strength Nonlinear Drop-Off",
+    chartTitleMuscle: "0–120 h Local Edema & Soreness Course: Current Care (Solid) vs. PEACE & LOVE (Dashed)",
     clinicalSections: {
       symptoms: 'Visible Signs & Subjective Symptoms',
       conditions: 'Associated Conditions / Mechanisms',
@@ -6850,6 +8740,181 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         stoneSize: 'Stone Diameter',
       },
     },
+    kneeControls: {
+      jointLoadIndex: {
+        label: "Mechanical Compressive & Shear Load",
+        unit: "",
+        hint: "~32 = level walking; >80 = deep squats, heavy stair impact, or twisting pivots spiking stress past 4.5 MPa",
+      },
+      serumUricAcidUmolL: {
+        label: "Serum Uric Acid Concentration",
+        unit: "μmol/L",
+        hint: "Physiological solubility ceiling is ~420 μmol/L (~7.0 mg/dL); exceeding it—especially with cooling or dehydration—precipitates MSU needles",
+      },
+      rehabSupportPct: {
+        label: "Quad Support, Warmth & Hydration",
+        unit: "%",
+        hint: "80% = strong thigh muscles offloading shock + good warmth/hydration; <25% = weak support & cold joint accelerating wear and crystals",
+      },
+      presets: {
+        daily_protection: "Balanced Cushion",
+        squat_overload: "Squat Overload",
+        acute_gout_flare: "Acute Gout Flare",
+        combined_degeneration: "Combined Synovitis",
+      },
+      metrics: {
+        contactStress: "Contact Stress",
+        cartilage: "Cartilage",
+        urateSat: "Urate Sat.",
+        effusion: "Effusion",
+      },
+    },
+    colonControls: {
+      dietaryFiberGrams: {
+        label: "Daily Dietary Fiber & Prebiotics",
+        unit: "g/d",
+        hint: "25–35 g/d feeds commensal microbes to generate 15–25 mM butyrate & thick mucin; <12 g starves flora, eroding the inner mucus barrier",
+      },
+      transitSpeedPct: {
+        label: "Colonic Motility / Osmotic Transit Speed",
+        unit: "%",
+        hint: "45–60% = optimal 24–36 h window (Bristol 4); <30% = sluggish >65 h dry constipation; >78% = <10 h watery diarrhea & fluid loss",
+      },
+      mucosaRiskLoadPct: {
+        label: "Chronic Inflammation / Age Polyp Risk Load",
+        unit: "%",
+        hint: "Reflects cumulative age >=45, chronic mucosal irritation, processed meat/smoking/alcohol or family risk driving descending colon adenomas",
+      },
+      presets: {
+        high_fiber_balance: "High-Fiber Balance (Bristol 4)",
+        sedentary_constipation: "Sedentary Slow Constipation",
+        acute_diarrhea: "Acute Osmotic/Rapid Diarrhea",
+        adenoma_screening: "Adenoma Screening Warning",
+      },
+      metrics: {
+        waterReabsorbed: "Water Reabsorbed",
+        bristolScale: "Bristol Scale",
+        butyrateScfa: "Butyrate SCFA",
+        polypRisk: "Polyp Risk",
+      },
+    },
+    sinusControls: {
+      allergenIrritantLoad: {
+        label: "Allergen / Viral Irritant Load",
+        unit: "",
+        hint: "~15 = calm baseline; >70 = pollen/dust-mite IgE or viral mucosal trigger driving turbinate & OMC swelling",
+      },
+      mucosalDrynessColdPct: {
+        label: "Dry / Cold Air Dehydration Burden",
+        unit: "%",
+        hint: "20% = comfortable humidity; >75% = dry cold air desiccates the periciliary sol layer and slows cilia below 6 Hz",
+      },
+      salineIrrigationPct: {
+        label: "Warm Isotonic Saline & Humidification Care",
+        unit: "%",
+        hint: "70% = steady humidification or gentle lukewarm isotonic saline irrigation washing irritants and hydrating cilia",
+      },
+      presets: {
+        clear_airway: "Clear Warm Drainage",
+        pollen_allergy: "Pollen Allergy Congestion",
+        dry_congestion: "Dry-Air Ciliary Block",
+        sinus_ostium_block: "OMC Occlusion & Fluid",
+      },
+      metrics: {
+        ostiumPatency: "OMC Patency",
+        nasalResistance: "Airway Resistance",
+        ciliaryBeat: "Ciliary Beat",
+        sinusPressure: "Sinus Pressure",
+      },
+    },
+    bladderControls: {
+      "dailyWaterL": {
+        "label": "Daily Water Intake",
+        "unit": "L/day",
+        "hint": "Typical 1.8–2.4 L/day; below 1.0 L markedly concentrates urine and accelerates crystal nucleation"
+      },
+      "holdingHours": {
+        "label": "Single-Void Holding Time",
+        "unit": "h",
+        "hint": "Typical 2.0–3.5 h; holding past 5 h over-stretches the detrusor, elevating residual urine and bacterial growth"
+      },
+      "stoneUtiLoadPct": {
+        "label": "Oxalate / Ascending Bacterial Load",
+        "unit": "%",
+        "hint": "Normal <15%; elevated dietary oxalate/salt or perineal uropathogen load compounds stone and UTI risk"
+      },
+      "presets": {
+        "normal": "Hydrated Regular Voiding",
+        "low_water_crystals": "Low-Water Crystalluria",
+        "holding_uti": "Holding & Acute Cystitis",
+        "stone_obstruction": "Neck Impaction Red Flag"
+      },
+      "metrics": {
+        "urineOsmolalityMosm": "Urine Osmolality",
+        "intravesicalPressureCmH2O": "Intravesical Pressure",
+        "oxalateSupersatIndex": "Oxalate Supersaturation",
+        "utiRiskPct": "Ascending UTI Risk"
+      }
+    },
+    boneControls: {
+      "mechanicalLoadPct": {
+        "label": "Weight-Bearing Load Stimulus",
+        "unit": "%",
+        "hint": "Normal 55–80%; represents walking and resistance loading that suppresses sclerostin"
+      },
+      "calciumVitDSupplyPct": {
+        "label": "Calcium & Vitamin D Supply",
+        "unit": "%",
+        "hint": "Normal 75–100%; deficiency triggers secondary PTH elevation and compensatory resorption"
+      },
+      "remodelingImbalancePct": {
+        "label": "Osteoclast Hyper-Resorption",
+        "unit": "%",
+        "hint": "Normal 10–25%; reflects postmenopausal estrogen drop, aging, or steroid-driven RANKL/OPG imbalance"
+      },
+      "presets": {
+        "normal": "Robust Remodeling",
+        "sedentary_low_vitd": "Sedentary & Low VitD",
+        "postmenopausal_osteoporosis": "Postmenopausal Osteoporosis",
+        "severe_fragility": "Severe Fragility"
+      },
+      "metrics": {
+        "bmdTScore": "BMD T-Score",
+        "compressiveStrengthPct": "Compressive Strength",
+        "trabecularPorosityPct": "Trabecular Porosity",
+        "fractureRiskPct": "10-Yr Fracture Risk"
+      }
+    },
+    muscleControls: {
+      "eccentricLoadPct": {
+        "label": "Eccentric Load / Intensity Surge",
+        "unit": "%",
+        "hint": "Moderate training 35–60%; sudden downhill running or heavy slow eccentrics >75% amplify Z-line shear"
+      },
+      "hydrationElectrolytePct": {
+        "label": "Hydration & Electrolyte Reserve",
+        "unit": "%",
+        "hint": "Normal 75–100%; heavy sweating, fatigue, or depletion below 45% destabilizes spinal motor thresholds"
+      },
+      "acuteCareMistakePct": {
+        "label": "Acute-Phase Care Mistake Index",
+        "unit": "%",
+        "hint": "0% = PEACE & LOVE (protect/elevate/compress); 100% = vigorous rubbing, heat packs, alcohol rubs, or forced stretch within 48 h"
+      },
+      "presets": {
+        "normal": "Adaptive Training · Supercomp",
+        "heavy_doms": "Eccentric Overload · DOMS",
+        "night_exercise_cramp": "Dehydration · Painful Cramp",
+        "sprain_wrong_massage": "Acute Sprain + Early Heat/Rub"
+      },
+      "metrics": {
+        "zLineMicrotearPct": "Z-Line Microtear",
+        "edemaIndexPct": "Microvascular Edema",
+        "crampRiskPct": "NMJ Cramp Risk",
+        "recoveryDays": "Est. Recovery",
+        "supercompScore": "Supercomp Efficiency"
+      }
+    },
     bodyAtlas: {
       backToAtlas: 'Body Atlas',
       headerBadge: 'Anatomical Atlas',
@@ -6949,6 +9014,42 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         pelvis_female: {
           summary: 'Female-specific pelvic vascular emergency: late-luteal hypervascular rupture causes hidden intraperitoneal bleeding—never mask tearing pain & rectal fullness with painkillers; get urgent ultrasound + hCG.',
           triggers: ['Late-Luteal Tear', 'Rectal Fullness', 'ER Ultrasound + hCG'],
+        },
+        knee: {
+          summary: "Hyaline cartilage, C-shaped wedge menisci, and cruciate ligaments distribute weight—while serum uric acid above 420 μmol/L precipitates needle-like gout crystals and synovial effusion.",
+          triggers: ["Squat / Stair Clicking", "Uric Acid >420 Crystals", "Hot Swollen Knee + Fever"],
+        },
+        colon: {
+          summary: "Reclaims ~1350 mL of water daily from 1500 mL liquid chyme while hosting trillions of fiber-fermenting microbes that make butyrate; explore constipation vs diarrhea transit physics and the 5–10 year adenoma screening window.",
+          triggers: ["Bristol Stool Scale", "Fiber & Butyrate", "Age 45+ Colonoscopy"],
+        },
+        sinus: {
+          summary: "Scrolled turbinates warm & humidify air, 12–15 Hz cilia sweep mucus uphill, and the 2–4 mm Ostiomeatal Complex obeys Poiseuille's r⁴ cliff—explaining safe saline care, Eustachian reflux risk, and urgent red flags.",
+          triggers: ["r⁴ OMC Cliff", "37°C Saline Care", "Eustachian Safety"],
+        },
+        bladder: {
+          "summary": "Stores urine at low pressure via Laplace compliance and relies on periodic washout; dehydration and prolonged holding drive crystals and ascending infection.",
+          "triggers": [
+            "Low daily water intake",
+            "Habitual prolonged holding",
+            "High-oxalate / high-salt diet"
+          ]
+        },
+        bone: {
+          "summary": "Bone is a living mechanical scaffold continually remodeled by weight-bearing load, calcium-vitamin D supply, and coupled osteoclast-osteoblast turnover.",
+          "triggers": [
+            "Prolonged sedentary unloading",
+            "Low sunlight & Ca/VitD deficit",
+            "Postmenopausal or steroid bone loss"
+          ]
+        },
+        muscle: {
+          "summary": "Telescoping from epimysium and fascicles down to sarcomere Z-lines, explaining eccentric microtear DOMS, neurogenic cramping at the NMJ, and why early heat or vigorous massage worsens acute swelling.",
+          "triggers": [
+            "Delayed soreness peaking 24–72 h after downhill running or heavy eccentric sets",
+            "Sudden painful calf or hamstring cramps during fatigue or dehydration",
+            "Vigorous rubbing or heat packs applied within 48 h of an acute sprain or strain"
+          ]
         },
       },
     },
@@ -7799,6 +9900,421 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
         ],
         references: 'Reference: Guyton & Hall Textbook of Medical Physiology (Ch. 65 & Ch. 79) & Revised Atlanta Classification of Acute Pancreatitis.',
         simplificationNote: 'Model assumption: Couples 4-hour postprandial glucose-insulin excursion (overshoot & HOMA-IR) with Wirsung intraductal pressure and premature trypsin auto-activation.',
+      },
+      knee: {
+        shortName: "Knee Joint",
+        title: "Knee Joint: Meniscus Cushioning & Gout Crystals",
+        subtitle: "Weight-Bearing Hinge · Cartilage Shear & 420 μmol/L Crystal Threshold",
+        unitTag: "UNIT 16 · KNEE JOINT, MENISCUS & GOUT",
+        calloutLabels: {
+          cartilage: "Hyaline Articular Cartilage (Ultra-Low-Friction Cap)",
+          meniscus: "C-Shaped Wedge Meniscus (Hoop-Stress Shock Pad)",
+          cruciate: "ACL & PCL Cruciate Ligaments (Stability Cross-Lock)",
+          synovium: "Fibrous Capsule & Synovium (Lubrication / Effusion)",
+          urateTophi: "Needle-Like MSU Urate Crystals (>420 μmol/L)",
+          patellaRef: "Retracted Patella & Quad Tendon (Extensor Lever)",
+        },
+        legendItems: [
+          {
+            key: "cartilage",
+            label: "Hyaline Cartilage / Synovial Lubrication",
+            color: "#3A6B7C",
+          },
+          {
+            key: "load",
+            label: "Mechanical Load & Meniscus Offload",
+            color: "#1E3A34",
+          },
+          {
+            key: "urate",
+            label: "MSU Needle Crystals / Gout Synovitis",
+            color: "#B88220",
+          },
+        ],
+        steps: [
+          {
+            step: "01",
+            title: "Precision Cushioning: Hyaline Cartilage, C-Menisci & Cruciates",
+            body: "The knee is the body's largest synovial weight-bearing joint. Smooth 3.2–3.6 mm hyaline cartilage coats the femoral condyles and tibial plateau, cushioned by two wedge-profile C-shaped fibrocartilage menisci that convert vertical body weight into circumferential hoop stress—broadening contact area and nearly halving peak pressure. Inside the notch, criss-crossing ACL and PCL ligaments lock the bones against shearing shifts.",
+            formula: "Contact Stress σ = Load F / Contact Area A; Menisci expand A → halving peak cartilage stress",
+            takeaway: "Hyaline cartilage has almost no blood vessels—it relies on gentle cyclical loading and unloading to soak up synovial nutrients.",
+          },
+          {
+            step: "02",
+            title: "Mechanical Overload & Meniscus Shear: Why Deep Pivots Wear Cartilage",
+            body: "Level walking applies ~1.5–2× body weight across the knee, whereas stairs, deep squats, or twisting pivots surge tibiofemoral contact stress past 4.5–7 MPa. When quadriceps and hip stabilizers are too weak to absorb impact, force slams directly into the posterior meniscus and medial cartilage—thinning cartilage from 3.5 mm toward 1.5 mm and triggering stair pain, clicking, or locking.",
+            formula: "Deep Squat / Twist + Weak Quads → Stress >4.5 MPa → Meniscus Shear & Cartilage Thinning",
+            takeaway: "Protecting your knees does not mean total bed rest—reduce deep loaded twists and strengthen your quadriceps so muscle absorbs shock instead of cartilage.",
+          },
+          {
+            step: "03",
+            title: "The 420 μmol/L Urate Solubility Threshold: Needle-Like MSU Crystals",
+            body: "At core body temperature (37°C), monosodium urate (MSU) reaches physical saturation in plasma and joint fluid near 420 μmol/L (~7.0 mg/dL). When purine-heavy meals, fructose drinks, alcohol, or dehydration push uric acid above 420 μmol/L—especially in a cooled knee or on micro-fissured cartilage—supersaturated urate precipitates into sharp, needle-like MSU crystal clusters along the synovial margin.",
+            formula: "Serum Urate >420 μmol/L + Local Cooling / Dehydration → Supersaturation → MSU Needles",
+            takeaway: "Keeping serum urate below the 420 μmol/L solubility ceiling, staying well hydrated, and keeping knees warm prevent crystals from nucleating in the first place.",
+          },
+          {
+            step: "04",
+            title: "Acute Gout Synovitis & Smart Protection: Effusion & Offloading",
+            body: "When sharp MSU crystals or cartilage wear debris irritate synovial macrophages, NLRP3 inflammasomes unleash IL-1β—driving intense capillary leak that swells joint fluid from 2–4 mL up to 30–60 mL with throbbing heat and stiffness. Daily quadriceps conditioning, appropriate proprioceptive knee sleeves during activity, hydration, and warmth address both mechanical and crystal triggers.",
+            formula: "MSU Needles / Wear Debris → Synovial Effusion (2→50 mL) → Hot Swollen Joint",
+            takeaway: "Knee sleeves assist stability and warmth—they never replace thigh strength; sudden hot swelling with fever requires urgent medical evaluation, never hot compresses or massage.",
+          },
+        ],
+        references: "Reference: Guyton & Hall Textbook of Medical Physiology (purine/urate homeostasis), orthopedic knee biomechanics, and clinical hyperuricemia/gout educational guidelines.",
+        simplificationNote: "Model assumption: Educational lumped-parameter coupling of tibiofemoral contact stress, quadriceps offload, 420 μmol/L MSU solubility saturation, and synovial effusion response. Not for clinical diagnosis or prescribing.",
+      },
+      colon: {
+        shortName: "Colon",
+        title: "Colon Water Recovery, Microbiota & Polyp Screening",
+        subtitle: "Final Fluid Reclamation · Butyrate Mucus Shield & 5–10 Year Adenoma Window",
+        unitTag: "UNIT 18 · COLON, MICROBIOTA & POLYPS",
+        calloutLabels: {
+          haustra: "Muscular Haustra & Taenia Coli (Segmental Mixing)",
+          mucosa: "Semilunar Mucosal Plicae (Active Na+/Water Uptake)",
+          vessels: "Mesenteric Marginal Vascular Arcade (Fluid Return)",
+          mucus: "Dual Mucus Layer & Probiotic Colonies (SCFA)",
+          bolus: "Luminal Bolus Column (Hydrated Chyme -> Formed Stool)",
+          polyp: "Pedunculated & Sessile Adenomatous Polyps",
+          crypt: "Magnified Crypts of Lieberkuhn (Goblet Cells & Mucin)",
+        },
+        legendItems: [
+          {
+            key: "water",
+            label: "Water reabsorption into mesenteric veins",
+            color: "#3A6B7C",
+          },
+          {
+            key: "scfa",
+            label: "Microbial fiber fermentation -> Butyrate (SCFA)",
+            color: "#E2AB3A",
+          },
+          {
+            key: "polyp",
+            label: "Adenomatous polyp growth / screening alert",
+            color: "#B84A39",
+          },
+        ],
+        steps: [
+          {
+            step: "01",
+            title: "1500 mL -> 150 mL Daily: Precision Water & Electrolyte Recovery",
+            body: "After small-intestinal nutrient absorption, ~1500 mL/day of liquid chyme crosses the ileocecal valve into the ascending colon. Haustral pouches gently churn chyme against semilunar mucosal folds where colonocytes actively pump Na+ into blood—drawing Cl- and ~1350 mL of water osmotically back into the mesenteric venous arcade across an optimal 24–36 hour transit window, leaving ~150 mL water in soft, smooth Bristol Type 4 stool.",
+            formula: "1500 mL Chyme -> Active Na+/Cl- & ~1350 mL Water Uptake -> 150 mL Soft Formed Stool (Bristol 4)",
+            takeaway: "Stool consistency hinges on net water reclamation—pair steady hydration with regular bathroom timing to stay near Bristol 3.5–4.5.",
+          },
+          {
+            step: "02",
+            title: "Fiber Feeds Trillions of Microbes: Butyrate (SCFA) & Dual Mucus Wall",
+            body: "Zooming into the upper-right Crypts of Lieberkuhn reveals a thriving symbiosis: dietary fiber from vegetables, whole grains, and legumes escapes small-bowel digestion to feed colonic anaerobes, which ferment it into short-chain fatty acids—especially butyrate. Butyrate supplies ~70% of colonocyte fuel and signals goblet cells to maintain a thick dual mucus barrier (sterile inner shield + outer microbial habitat). Starve microbes of fiber and they forage the host's own mucin layer, exposing mucosa to chronic inflammation.",
+            formula: "Dietary Fiber (25–35 g/d) + Commensals -> Butyrate (15–25 mM) -> Crypt Fuel + Dual Mucus Shield",
+            takeaway: "Vegetables, whole grains, and legumes do far more than add bulk—they supply the butyrate bricks that keep your colonic mucus shield intact.",
+          },
+          {
+            step: "03",
+            title: "Transit-Time Mechanics: Over-Dried Constipation vs Rapid Diarrhea",
+            body: "Because water uptake depends on mucosal contact time, sluggish motility (<30% speed, transit >65 h) from low fiber, sitting, or stool holding lets the colon extract >1460 mL water—compacting stool into hard Bristol 1–2 pellets that strain the pelvic floor. Conversely, infectious toxins, osmotic loads, or hypermotility (>78% speed, transit <10 h) flush chyme out before absorption can occur (<850 mL reclaimed), triggering Bristol 6–7 watery diarrhea and rapid fluid/electrolyte loss.",
+            formula: "Transit >65 h -> >1460 mL Extracted -> Hard Constipation; Transit <10 h -> <850 mL -> Watery Diarrhea",
+            takeaway: "Ease sluggish transit with water, gradual fiber, and morning gastrocolic reflexes; prioritize oral rehydration salts (ORS) during acute diarrhea.",
+          },
+          {
+            step: "04",
+            title: "5–10 Year Adenoma Sequence: Why Age-45+ Colonoscopy Is High-Value",
+            body: "Under chronic low-fiber barrier erosion, inflammatory load, and aging, crypt stem cells can accumulate mutations and grow into stalked (pedunculated) or broad-based (sessile) adenomatous polyps protruding into the lumen. Crucially, most colorectal cancers evolve slowly over 5–10+ years from benign adenomas—silent and painless early on. Routine screening colonoscopy lets clinicians spot and remove adenomas in a single procedure, breaking the pathway before invasive cancer ever forms.",
+            formula: "Normal Crypt -> Silent Adenoma (5–10 yr window) -> Screening Colonoscopy Removal -> Cancer Pathway Broken",
+            takeaway: "Do not wait for pain or bleeding: starting routine colorectal screening at age 45 (earlier with family history) is one of medicine's highest-value preventive steps.",
+          },
+        ],
+        references: "References: Guyton & Hall Textbook of Medical Physiology (Ch. 64 & 66: Colonic Motility & Water Absorption), Renwei Physiology (Digestion & Absorption), USPSTF & Chinese Colorectal Cancer Screening Guidelines (start age 45 for average risk).",
+        simplificationNote: "Educational lumped-parameter model coupling ileocecal 1500 mL/d exponential water absorption, Bristol scale mapping, fiber-butyrate-mucin dynamics, and polyp risk load. Strictly for mechanism education—not individualized clinical diagnosis or prescriptions.",
+      },
+      sinus: {
+        shortName: "Nasal & Sinuses",
+        title: "Nasal Turbinates, Ostiomeatal Complex & Mucociliary Clearance",
+        subtitle: "Airway Conditioning Station · Poiseuille r⁴ Ostium Cliff & Safe Saline Care",
+        unitTag: "UNIT 21 · NASAL CAVITY & PARANASAL SINUSES",
+        calloutLabels: {
+          frontal: "Frontal Sinuses (Supraorbital Air Cavities)",
+          ethmoid: "Ethmoid Air Cells (Interorbital Honeycomb)",
+          maxillary: "Maxillary Sinus (High Ostium — Needs Cilia Against Gravity)",
+          omc: "Ostiomeatal Complex / OMC (2–4 mm Bottleneck)",
+          turbinates: "Superior, Middle & Inferior Turbinates (Air Conditioning)",
+          kiesselbach: "Kiesselbach Arterial Plexus (Anterior Epistaxis Zone)",
+          eustachian: "Eustachian Tube Opening (Middle-Ear Reflux Risk)",
+          ciliaInset: "Magnified Mucociliary Escalator (12–15 Hz)",
+        },
+        legendItems: [
+          {
+            key: "airway",
+            label: "Inspired Airway Conditioning Path",
+            color: "#5A99A1",
+          },
+          {
+            key: "mucus",
+            label: "Maxillary Mucus Pool / OMC Drainage",
+            color: "#C99636",
+          },
+          {
+            key: "vascular",
+            label: "Kiesselbach Arteries / Venous Erectile Plexus",
+            color: "#B84A39",
+          },
+        ],
+        steps: [
+          {
+            step: "01",
+            title: "Three Scrolled Turbinates: Warming & Humidifying Air to 37°C",
+            body: "The nasal cavity is not a plain hollow pipe. Three scrolled shelves—superior, middle, and inferior turbinates (conchae)—project inward from each lateral wall to multiply mucosal surface area and create gentle turbulence. Rich venous erectile plexuses inside the inferior turbinates subtly adjust caliber with temperature and the normal alternating nasal cycle, warming cold dry air near body temperature and saturating it with moisture before it reaches the lungs. Along the thin anterior septum sits Kiesselbach's arterial plexus, vulnerable to dry air and nose picking.",
+            formula: "Scrolled Turbinate Surface↑ + Venous Plexus Heat/Moisture → 37°C Saturated Air",
+            takeaway: "Keep indoor humidity around 45%–55% in dry winter or AC rooms and avoid picking the anterior septum to protect both turbinates and Kiesselbach's fragile vessels.",
+          },
+          {
+            step: "02",
+            title: "Mucociliary Escalator: 12–15 Hz Beating Cilia Working Against Gravity",
+            body: "Look closely at the maxillary sinus: its natural drainage opening does NOT sit at the floor—it sits high on the medial wall! Because gravity cannot empty it, respiratory epithelium operates a dual-layer mucociliary escalator. Billions of cilia beat at 12–15 Hz inside a watery periciliary sol layer, pushing an overlying sticky mucus gel blanket (trapping pollen, dust, and microbes) uphill out through the ostium into the nasopharynx. When dry cold air desiccates the watery sol layer, thick mucus pins the cilia below 6 Hz and clearance stalls.",
+            formula: "Watery Sol Layer + 12–15 Hz Cilia Beat → Uphill Mucus Gel Clearance Out of Sinuses",
+            takeaway: "Healthy sinus care is about preserving the watery sol layer under your cilia—hydration, gentle steam, and warm isotonic saline wake sluggish cilia far better than harsh blowing.",
+          },
+          {
+            step: "03",
+            title: "Ostiomeatal Complex (OMC): The Poiseuille r⁴ Blockage Cliff",
+            body: "Drainage pathways from the frontal, anterior ethmoid, and maxillary sinuses converge into a narrow 2–4 mm crossroads tucked beneath the middle turbinate—the Ostiomeatal Complex (OMC). Because Poiseuille conductance scales with radius to the fourth power (r⁴), even modest IgE-histamine or viral mucosal thickening collapses ostium conductance steeply below 28%. Once sealed, trapped air is absorbed creating negative vacuum pressure (-6 to -11 mmHg), and persistent stasis builds positive fluid pressure (+10 to +18 mmHg) that throbs worse when leaning forward.",
+            formula: "Conductance G ∝ r⁴ → Modest OMC Edema → Abrupt Drainage Collapse → Vacuum / Fluid Pressure",
+            takeaway: "Early in allergy season or mild congestion, rinsing away surface irritants with warm isotonic saline helps keep OMC swelling well above the r⁴ collapse cliff.",
+          },
+          {
+            step: "04",
+            title: "Safe Saline Irrigation vs. Forceful Blowing: Protecting the Eustachian Tube",
+            body: "At the back of the nasal cavity in the nasopharynx open the paired Eustachian tubes leading straight to the middle ears. Pinching both nostrils shut and blowing forcefully generates high nasopharyngeal pressure that fails to clear swollen OMC passages while driving secretions backward into the Eustachian tubes! Instead, lean forward with your mouth gently open and use lukewarm (~37°C) sterile or previously boiled isotonic saline for low-pressure rinsing—or gently clear one nostril at a time.",
+            formula: "Forceful Bilateral Blowing → Nasopharyngeal Pressure → Middle-Ear Reflux; Open-Mouth 37°C Isotonic Rinse → Safe Clearance",
+            takeaway: "Safe nasal hygiene: lean forward with mouth open, use lukewarm (~37°C) isotonic saline made with sterile or boiled-cooled water (never raw tap water), and blow gently one side at a time.",
+          },
+        ],
+        references: "Grounded in Guyton & Hall Textbook of Medical Physiology (Ch. 38 Upper Airway Conditioning & Nasal Resistance) and standard ENT mucociliary & ostiomeatal complex physiology.",
+        simplificationNote: "Educational lumped-parameter model coupling Poiseuille r⁴ conductance, ciliary beat frequency (Hz), and enclosed sinus pressure dynamics. For physiology education only—never for clinical diagnosis or prescribing.",
+      },
+      bladder: {
+        "shortName": "Bladder",
+        "title": "Bladder Compliance, Urinary Calculi & Ascending UTI",
+        "subtitle": "From Laplace low-pressure urine storage to oxalate supersaturation, bacterial washout failure, and bladder-neck stone impaction",
+        "unitTag": "UNIT 24 · URINARY BLADDER & LUTS",
+        "calloutLabels": {
+          "detrusorRugae": "Detrusor Wall & Mucosal Rugae",
+          "ureteralOrificeRight": "Right Ureteral Orifice Papilla",
+          "ureteralOrificeLeft": "Left Ureteral Orifice Papilla",
+          "trigonePlate": "Smooth Bladder Trigone",
+          "urineMeniscus": "Intraluminal Urine Meniscus",
+          "oxalateCrystals": "Calcium Oxalate Micro-Crystals",
+          "bladderNeckCalculus": "Spiculated Bladder-Neck Calculus",
+          "internalSphincter": "Internal Urethral Sphincter (Smooth)",
+          "externalSphincter": "External Urethral Sphincter (Skeletal)"
+        },
+        "legendItems": [
+          {
+            "key": "detrusor",
+            "label": "Detrusor Wall & Rugae",
+            "color": "#C2766A"
+          },
+          {
+            "key": "trigone",
+            "label": "Smooth Bladder Trigone",
+            "color": "#E6B09E"
+          },
+          {
+            "key": "urine",
+            "label": "Urine Pool & Concentration",
+            "color": "#D9B85B"
+          },
+          {
+            "key": "calculus",
+            "label": "Oxalate Crystals / Neck Stone",
+            "color": "#B87A24"
+          },
+          {
+            "key": "vessels",
+            "label": "Vesical Vascular Plexus",
+            "color": "#3A6B7C"
+          }
+        ],
+        "steps": [
+          {
+            "step": "01",
+            "title": "Detrusor Compliance & Laplace Low-Pressure Storage",
+            "body": "Interlaced smooth muscle layers (detrusor) and deeply folded mucosal rugae allow the bladder to expand across 100–380 mL while keeping intravesical pressure flat at 8–15 cmH2O via Laplace wall-tension matching.",
+            "formula": "P = 2T / r (flat compliance plateau across 100–380 mL)",
+            "takeaway": "First urge appears around 150–250 mL; beyond 400–500 mL, wall stiffness drives intravesical pressure steeply upward."
+          },
+          {
+            "step": "02",
+            "title": "Dehydration Concentration & Oxalate Supersaturation",
+            "body": "When daily fluid intake drops, ADH drives renal medullary water reabsorption, pushing urine osmolality toward 950–1180 mOsm/kg. Once calcium oxalate relative supersaturation crosses 1.0, polyhedral micro-crystals nucleate on the dependent floor and aggregate into stones.",
+            "formula": "RS(CaOx) > 1.0 -> nucleation; RS > 1.65 -> stone aggregation",
+            "takeaway": "Persistently dark amber urine signals solute supersaturation; steady hydration is the primary lever to prevent nucleation."
+          },
+          {
+            "step": "03",
+            "title": "Trigone, Washout Kinetics & Ascending Infection",
+            "body": "The smooth posterior trigone connects both oblique intramural ureteral orifices (anti-reflux valve) to the internal urethral orifice. Regular voiding mechanically flushes ascending uropathogens; prolonged holding leaves stagnant residual urine that fuels mucosal inflammation and ascending reflux.",
+            "formula": "Colonization risk scales with bacterial load x holding interval x residual urine",
+            "takeaway": "Chronic holding erodes two defenses simultaneously: it halts mechanical washout and stresses the intramural anti-reflux junction."
+          },
+          {
+            "step": "04",
+            "title": "Bladder-Neck Impaction & Outlet Obstruction",
+            "body": "When a spiculated oxalate calculus descends and wedges into the funnel-shaped bladder neck, outflow abruptly halts. Isometric detrusor spasm drives pressure to 45–58 cmH2O with post-void residual above 100 mL, creating acute retention and pyelonephritis reflux red flags.",
+            "formula": "Outlet impaction -> residual urine surge + pressure spike + reflux danger",
+            "takeaway": "Sudden urinary stream cutoff with suprapubic distension, gross hematuria, or fever with flank pain warrants urgent emergency evaluation."
+          }
+        ],
+        "references": "References: Guyton & Hall Textbook of Medical Physiology (Ch. 26 Micturition & Ch. 31 Urine Concentration); EAU Urolithiasis & Urological Infections educational frameworks.",
+        "simplificationNote": "This lumped-parameter educational simulator links ADH concentration, cystometrogram compliance, oxalate supersaturation, and washout kinetics into an interactive causal model; it does not replace urinalysis, imaging, or clinical care."
+      },
+      bone: {
+        "shortName": "Bone Remodeling",
+        "title": "Bone Remodeling & Osteoporosis",
+        "subtitle": "From Wolff's mechanical trajectories and the Ca/VitD-PTH axis to trabecular thinning and fragility",
+        "unitTag": "UNIT 25 · BONE REMODELING & OSTEOPOROSIS",
+        "calloutLabels": {
+          "femoralHeadArc": "Principal Compressive Arcade",
+          "trabecularCore": "3D Cancellous Trabecular Lattice",
+          "corticalCalcar": "Compact Cortex & Calcar Femorale",
+          "osteoclastSite": "Osteoclasts & Howship Lacunae",
+          "osteoblastRim": "Osteoblast Repair & Osteoid Rim",
+          "marrowSinusoids": "Medullary Vessels & Sinusoids"
+        },
+        "legendItems": [
+          {
+            "key": "cortical",
+            "label": "Compact Cortical Shell",
+            "color": "#E6DEC8"
+          },
+          {
+            "key": "trabecular",
+            "label": "3D Trabecular Lattice",
+            "color": "#EFE7D3"
+          },
+          {
+            "key": "osteoclast",
+            "label": "Osteoclast Lacunae",
+            "color": "#B85A4A"
+          },
+          {
+            "key": "osteoblast",
+            "label": "Osteoblast & Osteoid Rim",
+            "color": "#4A8B7A"
+          },
+          {
+            "key": "vessels",
+            "label": "Medullary Artery/Sinusoids",
+            "color": "#3A6B7C"
+          }
+        ],
+        "steps": [
+          {
+            "step": "01",
+            "title": "Wolff's Law: Mechanical Load Sculpts Trabeculae",
+            "body": "The proximal femur combines a dense cortical shell with a hollow 3D spongy trabecular lattice. Weight-bearing movement generates canalicular fluid shear that signals osteocytes to suppress sclerostin and reinforce principal compressive and tensile arcades.",
+            "formula": "Mechanical Load ↑ → Osteocyte Sclerostin ↓ → Wnt/β-catenin ↑ → Osteogenesis",
+            "takeaway": "Bone adapts to mechanical demand: without weight-bearing strain, dietary calcium alone cannot efficiently reinforce load-bearing struts."
+          },
+          {
+            "step": "02",
+            "title": "Ca/VitD-PTH Axis: Serum Calcium Takes Priority",
+            "body": "Neuromuscular and cardiac excitability require tight serum calcium control. When dietary calcium or vitamin D falls short, intestinal absorption drops and parathyroid hormone (PTH) rises compensatorily, mobilizing osteoclasts to strip mineral from bone.",
+            "formula": "Ca/VitD ↓ → Gut Absorption ↓ → Secondary PTH ↑ → Bone Resorption",
+            "takeaway": "A normal blood calcium test does not rule out bone loss—the body quietly dismantles trabeculae to defend serum calcium."
+          },
+          {
+            "step": "03",
+            "title": "BMU Uncoupling: Resorption Outpaces Repair",
+            "body": "Healthy remodeling couples osteoclast excavation (Howship lacunae) with osteoblast osteoid deposition inside basic multicellular units (BMUs). Postmenopausal estrogen loss or glucocorticoids raise the RANKL/OPG ratio, digging deeper pits than osteoblasts can refill.",
+            "formula": "Net Balance = Osteoblast Rate − Osteoclast Rate (< 0 → Progressive Loss)",
+            "takeaway": "Sustained negative balance selectively thins, perforates, and disconnects secondary transverse tie-struts first."
+          },
+          {
+            "step": "04",
+            "title": "Quadratic Strength Cliff & Fragility Fractures",
+            "body": "Cancellous bone behaves as a cellular solid whose compressive strength scales roughly with the square of apparent density (Gibson-Ashby law). Once porosity exceeds 78% and BMD T-score crosses -2.5 SD, strength collapses and minor falls trigger hip or vertebral fractures.",
+            "formula": "Strength ∝ ρ_app² ; WHO: T ≥ -1.0 Normal | -1.0..-2.5 Osteopenia | ≤ -2.5 Osteoporosis",
+            "takeaway": "Losing 25% of bone density can slash compressive strength nearly in half—preserving 3D trabecular connectivity is decisive."
+          }
+        ],
+        "references": "Guyton & Hall Textbook of Medical Physiology Ch. 80 (PTH, Calcitonin, Calcium/Phosphate Metabolism, Vitamin D & Bone); WHO DXA BMD T-Score Criteria; Wolff's Law & Gibson-Ashby Cellular Solid Mechanics.",
+        "simplificationNote": "This educational lumped-parameter model maps chronic remodeling balance onto steady-state BMD T-score and trabecular mechanics to clarify causal couplings; it does not replace clinical DXA densitometry or specialist care."
+      },
+      muscle: {
+        "shortName": "Muscle",
+        "title": "Skeletal Muscle Microtear, Cramp & Acute Sprain",
+        "subtitle": "Sarcomere Z-Line Shear, NMJ Hyperexcitability & PEACE & LOVE Soft-Tissue Recovery",
+        "unitTag": "UNIT 26 · SKELETAL MUSCLE & RECOVERY",
+        "calloutLabels": {
+          "tendonAttachment": "Collagen Tendon Attachment",
+          "fascicleBelly": "Epimysium & Muscle Fascicles",
+          "myofibrilCore": "Extracted Myofibril (A / I Bands)",
+          "zLineMicrotear": "Sarcomere Z-Line Microtear Zone",
+          "edemaZone": "Interstitial Edema & Exudate",
+          "motorNerveNmj": "Motor Axon & Endplate (NMJ)",
+          "capillaryArcade": "Arteriole / Venule Capillary Net"
+        },
+        "legendItems": [
+          {
+            "key": "fascicle",
+            "label": "Muscle Fascicle Bundle",
+            "color": "#B85A4D"
+          },
+          {
+            "key": "zline",
+            "label": "Sarcomere Z-Line Microtear",
+            "color": "#D49E3A"
+          },
+          {
+            "key": "nmj",
+            "label": "Motor Endplate (NMJ)",
+            "color": "#D9AE4E"
+          },
+          {
+            "key": "edema",
+            "label": "Interstitial Edema Halo",
+            "color": "#C85A48"
+          },
+          {
+            "key": "vessels",
+            "label": "Capillary Arcade",
+            "color": "#3A6B7C"
+          }
+        ],
+        "steps": [
+          {
+            "step": "01",
+            "title": "Telescoping Architecture & Sliding Filaments",
+            "body": "Skeletal muscle nests hierarchically from epimysium and fascicles down to single myofibrils and sarcomeres. During contraction, thick myosin filaments (A-band) pull thin actin filaments (I-band) inward, drawing Z-lines closer together.",
+            "formula": "F_muscle ∝ N_crossbridge × ATP_cycling",
+            "takeaway": "Muscle is not a uniform rubber band—it is thousands of micrometer-scale sarcomeres wired in series."
+          },
+          {
+            "step": "02",
+            "title": "Eccentric Overload & 24–72 h DOMS",
+            "body": "During eccentric lengthening (downhill running, slow heavy lowering), high mechanical shear disrupts weaker sarcomere Z-lines ('Z-line streaming'). Immune cleanup and inflammatory mediators peak at 24–72 h to produce DOMS—not leftover lactate, which clears within ~1 hour.",
+            "formula": "Eccentric Shear > Concentric Force → Z-Line Streaming → 24–72 h DOMS Peak",
+            "takeaway": "Delayed soreness stems from Z-line micro-disruption and repair inflammation, not trapped lactic acid."
+          },
+          {
+            "step": "03",
+            "title": "Fatigue, Dehydration & NMJ Cramp Firing",
+            "body": "When dehydration, electrolyte imbalance, and local fatigue converge, muscle spindle (Ia) excitatory drive spikes while Golgi tendon organ (Ib) inhibitory braking falters. Unchecked spinal alpha-motor firing triggers sustained tetanic spasm at the neuromuscular junction (NMJ).",
+            "formula": "Spindle Ia ↑ + GTO Ib ↓ → Alpha-Motor Hyperexcitability → Painful Cramp",
+            "takeaway": "Gentle, sustained passive stretching reloads the Golgi tendon organ and restores spinal inhibition."
+          },
+          {
+            "step": "04",
+            "title": "Acute Edema: PEACE & LOVE vs. Early Heat/Massage",
+            "body": "In the first 24–48 h after an acute sprain or strain, torn capillaries rely on fragile hemostatic plugs. Early heat packs, alcohol rubs, vigorous massage, or forced stretching dilate vessels and dislodge clots, multiplying swelling. BJSM 2020 recommends acute PEACE (Protection, Elevation, Avoid excessive early anti-inflammatories, Compression, Education) followed by subacute LOVE (Load, Optimism, Vascularisation, Exercise).",
+            "formula": "Early Heat / Vigorous Rub → Vasodilation + Clot Disruption → Edema ↑↑ & Delayed Clearance",
+            "takeaway": "Protect, elevate, and control swelling for the first 48 h; save heat and deep massage until swelling stabilizes."
+          }
+        ],
+        "references": "Guyton & Hall Textbook of Medical Physiology Ch. 6 & 7; Dubois & Esculier, Br J Sports Med (2020) Soft-tissue injuries simply need PEACE and LOVE.",
+        "simplificationNote": "Educational lumped-parameter simulation coupling sarcomere shear, interstitial exudate dynamics, and spinal motor excitability to illustrate causal physiology—not a substitute for clinical imaging or injury grading."
       },
       pelvis_male: {
         shortName: 'Testicular Torsion',
@@ -10388,6 +12904,897 @@ export const TRANSLATIONS: Record<Lang, TranslationBundle> = {
           },
         ],
       },
+    },
+    kneeStates: {
+      healthy_cushion: {
+        badge: "Balanced · Smooth Cushion & Crystal-Free",
+        title: "Full Cartilage & Meniscus Shock Absorption · Urate Below 420 μmol/L",
+        mechanismBrief: "Tibiofemoral contact stress remains in the 1.2–2.4 MPa physiological window with intact 3.3–3.6 mm hyaline cartilage; serum urate stays under 420 μmol/L so synovial fluid stays clear (2–4 mL) with zero MSU crystal deposition.",
+        symptoms: [
+          "Smooth, quiet stair climbing and brisk walking with full painless flexion and extension",
+          "Normal joint contour without swelling, warmth, or morning stiffness",
+        ],
+        possibleConditions: ["Healthy knee biomechanical & urate homeostasis"],
+        temporaryActions: [
+          "Keep up low-impact cyclical movement (walking, swimming, cycling) plus 2–3 weekly quadriceps and glute strength sessions to nourish cartilage",
+          "Stay well hydrated with plain water and limit alcohol or high-fructose sugary drinks to keep serum urate below 420 μmol/L",
+          "Keep knees warm in cold drafts or strong air conditioning to preserve local urate solubility",
+        ],
+        redFlags: [
+          "If routine bloodwork shows persistent uric acid >420 μmol/L or exercise repeatedly triggers knee swelling, arrange a medical checkup to assess baseline risk.",
+        ],
+        principleToAction: [
+          {
+            principle: "Avascular hyaline cartilage depends on rhythmic gentle loading to pump synovial nutrients into its matrix.",
+            action: "Avoid prolonged immobility; low-impact cycling, swimming, and walking nourish cartilage while building protective quad strength.",
+          },
+          {
+            principle: "Monosodium urate solubility caps near 420 μmol/L at 37°C and drops further when joints chill.",
+            action: "Hydrate steadily, moderate purine/fructose/alcohol surges, and keep joints warm to block crystal nucleation.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"Knee cartilage is like car brake pads—the less you walk, the longer it lasts.\"",
+            reality: "False! Total inactivity weakens quadriceps and starves cartilage of synovial fluid exchange; unguarded high-impact twisting and weak muscles are what accelerate wear.",
+          },
+        ],
+      },
+      meniscus_wear: {
+        badge: "Warning · Meniscus Overload & Cartilage Wear",
+        title: "High Contact Stress Compresses Menisci · Progressive Cartilage Thinning",
+        mechanismBrief: "Frequent deep squats, heavy stair impact, or twisting pivots with insufficient quadriceps support push contact stress past 4.5 MPa, shearing the meniscus and progressively thinning hyaline cartilage with mild reactive effusion.",
+        symptoms: [
+          "Dull medial or deep joint ache when climbing stairs, squatting, or rising from a low chair, often with clicking",
+          "Tightness or mild puffiness after long hikes or jumping, easing partially with rest",
+        ],
+        possibleConditions: [
+          "Degenerative meniscus wear or posterior horn tear risk",
+          "Early knee osteoarthritis / patellofemoral overload syndrome",
+        ],
+        temporaryActions: [
+          "Temporarily scale back deep squats, steep hill descents, repetitive stairs, and hard pivoting sports",
+          "Build quadriceps shock absorption within painless ranges using straight-leg raises and shallow wall sits",
+          "Use a well-fitted elastic knee sleeve during activity for proprioceptive stability and warmth—never as a 24/7 substitute for muscle strength",
+          "If mildly warm or puffy after load, rest, elevate, and apply a towel-wrapped cold pack for ~15 minutes",
+        ],
+        redFlags: [
+          "ORTHOPEDIC EVALUATION RED FLAGS: Sudden mechanical locking (cannot fully straighten or bend), repeated giving-way instability, acute pop followed by rapid swelling, or pain worsening despite rest require orthopedic evaluation (and imaging such as MRI if indicated).",
+        ],
+        principleToAction: [
+          {
+            principle: "Strong quadriceps and hip abductors act as active suspension springs, cutting peak joint impact by >30%.",
+            action: "Consistent straight-leg raises and shallow isometric holds protect the meniscus far better than relying solely on braces.",
+          },
+          {
+            principle: "Deep knee flexion (>90°) combined with rotation traps and shears the posterior meniscus horn.",
+            action: "Keep knees aligned over toes when lifting or turning and avoid deep loaded twisting.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"If my knee clicks and hurts, climbing more stairs will grind the joint smooth again.\"",
+            reality: "Harmful myth! Adult hyaline cartilage and the inner avascular meniscus heal poorly—pushing through mechanical pain accelerates tears and cartilage loss.",
+          },
+        ],
+      },
+      acute_gout: {
+        badge: "Warning · Acute Gout Crystal Synovitis",
+        title: "Serum Urate >420 μmol/L Supersaturation · MSU Needles Trigger Effusion",
+        mechanismBrief: "Supersaturated synovial fluid (>100% saturation), worsened by cooling or dehydration, precipitates needle-like MSU crystals along the synovial border, firing NLRP3/IL-1β inflammation and 25–45 mL acute effusion.",
+        symptoms: [
+          "Abrupt onset—often overnight—of intense throbbing pain within hours, sensitive even to light touch",
+          "Visible redness, shiny tight swelling, palpable joint warmth, and sharply restricted bending",
+        ],
+        possibleConditions: [
+          "Acute gouty arthritis (MSU crystal-induced synovitis)",
+          "Physician differentials: pseudogout (CPPD) or acute septic arthritis",
+        ],
+        temporaryActions: [
+          "Rest and elevate the joint immediately—do not try to 'walk off' an acute hot flare",
+          "NEVER apply hot packs, hot soaks, or vigorous massage (heat dilates leaky synovial vessels and worsens swelling); gentle towel-wrapped cold packs can soothe heat if skin and circulation are healthy",
+          "Drink plenty of plain water (if heart/kidney function allows) and strictly avoid alcohol, sugary fructose drinks, and heavy purine feasts",
+          "Seek timely medical evaluation rather than self-adjusting therapies—abrupt uric acid swings during a flare can prolong crystal shedding",
+        ],
+        redFlags: [
+          "EMERGENCY RED FLAG (RULE OUT SEPTIC ARTHRITIS): A single acutely hot, red, severely swollen knee accompanied by fever (>38.5°C), chills, nearby skin infection, or systemic malaise demands immediate ER care—bacterial joint infection can destroy cartilage within 24–48 hours!",
+        ],
+        principleToAction: [
+          {
+            principle: "Acute gout pain comes from intense crystal-driven microvascular leak and swelling, not poor circulation needing heat.",
+            action: "Avoid heat rubs and massage during a hot swollen flare; rest, elevate, use gentle cold, and seek clinical evaluation.",
+          },
+          {
+            principle: "Serum uric acid can dip temporarily during an acute flare due to inflammatory stress.",
+            action: "Do not dismiss gout from a single flare-day lab value—follow up with a clinician for structured long-term monitoring.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"Hot water soaks and deep massage will dissolve gout crystals and flush away the swelling.\"",
+            reality: "Dangerous myth! Heat and aggressive massage amplify synovial capillary leak and mechanical crystal irritation, making swelling and pain dramatically worse.",
+          },
+        ],
+      },
+      severe_synovitis: {
+        badge: "Urgent · Severe Effusion & Combined Joint Crisis",
+        title: "Heavy Mechanical Wear + Crystal Flare · Tense Synovial Effusion",
+        mechanismBrief: "High contact stress (>5 MPa) collides with dense MSU crystal precipitation, driving marked synovial hyperemia, 45–65 mL tense joint effusion, and accelerated cartilage breakdown.",
+        symptoms: [
+          "Markedly distended, shiny, warm knee with relentless resting pain and severely limited motion",
+          "Painful weight-bearing, potential catching/locking sensation, or accompanying low-grade fever/fatigue",
+        ],
+        possibleConditions: [
+          "Severe acute gouty synovitis superimposed on degenerative meniscus/cartilage wear",
+          "Urgent rule-outs: acute septic (bacterial) arthritis or intra-articular trauma/hemarthrosis",
+        ],
+        temporaryActions: [
+          "Stop weight-bearing immediately, immobilize and elevate the leg, and avoid heat packs, unverified plasters, or non-sterile manipulation",
+          "Go promptly to the ER, orthopedic, or rheumatology clinic for professional evaluation (imaging or sterile joint fluid analysis if indicated to identify crystals and rule out infection)",
+          "Note any recent fever, chills, skin cuts, twisting injury, or dietary/alcohol triggers to report to the clinician",
+        ],
+        redFlags: [
+          "IMMEDIATE ER RED FLAGS: (1) Hot, red, tense swollen knee + fever (≥38.0–38.5°C) or chills → urgently rule out septic arthritis; (2) Trauma with rapid swelling, inability to bear weight, or mechanical locking/instability → urgent orthopedic assessment!",
+        ],
+        principleToAction: [
+          {
+            principle: "Visual inspection alone cannot reliably distinguish sterile crystal synovitis from rapidly destructive septic arthritis.",
+            action: "Never mask a hot swollen joint plus fever with home remedies—seek immediate emergency medical evaluation.",
+          },
+          {
+            principle: "Micro-fissured cartilage provides rough nucleation sites where urate crystals precipitate even more readily.",
+            action: "Once acute inflammation settles, pair mechanical load management/quad rehab with sustained urate control.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"If a hot swollen knee comes with a fever, just rest at home for a few days until the swelling subsides.\"",
+            reality: "Life- and limb-threatening delay! Untreated bacterial septic arthritis can permanently destroy joint cartilage within 48 hours and spread into bloodstream sepsis—always seek urgent ER assessment.",
+          },
+        ],
+      },
+    },
+    colonStates: {
+      balanced_flora: {
+        badge: "Balanced · Thriving Flora & Formed Stool",
+        title: "Optimal 24–36 h Water Recovery · Robust Butyrate & Dual Mucus Barrier",
+        mechanismBrief: "Daily fiber of 25–35 g sustains 15–25 mM butyrate to fuel crypt colonocytes and goblet-cell mucin secretion; steady motility reclaims ~1350 mL/day water for smooth Bristol 3.5–4.5 stool with low inflammatory load.",
+        symptoms: [
+          "Comfortable, unstrained bowel movements forming smooth soft Bristol Type 4 stool",
+          "Calm abdominal comfort without persistent bloating, cramping, or abrupt habit shifts",
+        ],
+        possibleConditions: ["Healthy colonic fluid reclamation and mucosal-microbiome homeostasis"],
+        temporaryActions: [
+          "Maintain 25–35 g/day of diverse plant fiber (leafy greens, whole grains, legumes, mushrooms) across meals",
+          "Keep steady daily hydration and walking, honoring natural morning post-breakfast gastrocolic urges",
+          "Once age 45+ (or earlier with family history), schedule guideline-based screening even when feeling completely well",
+        ],
+        redFlags: [
+          "Even with healthy daily bowel habits, average-risk adults age >=45 who have never been screened should discuss colonoscopy or validated stool testing with a clinician.",
+        ],
+        principleToAction: [
+          {
+            principle: "Diverse plant fibers feed multiple butyrate-producing anaerobes that continuously replenish the sterile inner mucus shield.",
+            action: "Aim for 15–20 different whole plant foods weekly rather than relying solely on single-strain supplements.",
+          },
+          {
+            principle: "Breakfast distends the stomach and triggers the gastrocolic mass-movement reflex along the colon.",
+            action: "Set aside a relaxed 5-minute morning bathroom routine after breakfast without scrolling on a phone.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"You must have a bowel movement every single day or toxic old stool poisons your body.\"",
+            reality: "There is no medical entity of \"toxic retained stool\"—anywhere from 3 times daily to 3 times weekly is normal if passage is comfortable and Bristol 3–4.",
+          },
+        ],
+      },
+      slow_constipation: {
+        badge: "Caution · Slow-Transit Constipation / Thin Mucin",
+        title: "Transit >65 h Over-Extracts Water · Low Fiber Thins Butyrate Shield",
+        mechanismBrief: "Sluggish motility prolongs mucosal contact past 65 hours, extracting >1460 mL water into hard dry Bristol 1–2 pellets while low fiber drops butyrate below 8–10 mM, thinning the dual mucus barrier.",
+        symptoms: [
+          "Hard lumpy or cracked pellets (Bristol 1–2), straining, prolonged toilet time, or sense of incomplete evacuation",
+          "Lower abdominal fullness; repetitive straining raises hemorrhoid bleeding or anal fissure pain risk",
+        ],
+        possibleConditions: [
+          "Functional slow-transit constipation / low dietary fiber & fluid intake",
+          "Habitual stool withholding blunting rectal stretch reflexes",
+        ],
+        temporaryActions: [
+          "Increase dietary fiber gradually to 25–30 g/day over 1–2 weeks AND increase water intake simultaneously (dry fiber without fluid worsens blockage)",
+          "Add daily brisk walking and elevate feet on a small bathroom footstool to relax the puborectalis sling",
+          "Avoid chronic self-use of stimulant anthraquinone \"detox/slimming teas\" (senna, rhubarb, aloe) that can injure enteric tone",
+        ],
+        redFlags: [
+          "New-onset constipation in midlife/older adults, alternating constipation-diarrhea, pencil-thin stools, rectal bleeding/melena, or unexplained weight loss/anemia warrant prompt medical and colonoscopy evaluation.",
+        ],
+        principleToAction: [
+          {
+            principle: "Soluble fiber traps bound water in gel form to soften stool, while insoluble fiber adds gentle volume that cues peristalsis.",
+            action: "Pair oats, legumes, fruits, and vegetables with ample water instead of relying on stimulant detox teas.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"Chugging herbal detox teas is a gentle natural way to flush out chronic constipation.\"",
+            reality: "Many detox teas contain strong anthraquinone stimulants (like senna) that cause melanosis coli pigment staining and rebound dependency if used chronically.",
+          },
+        ],
+      },
+      osmotic_diarrhea: {
+        badge: "Warning · Rapid Watery Diarrhea & Dehydration Risk",
+        title: "Transit <10 h Truncates Water Uptake · Rapid Fluid & Electrolyte Loss",
+        mechanismBrief: "Infectious toxins, osmotic drag, or hypermotility push chyme through in under 10 hours, slashing water reabsorption below 850 mL/day and losing large volumes of water, sodium, potassium, and bicarbonate in Bristol 6–7 stools.",
+        symptoms: [
+          "Frequent loose or watery stools (Bristol 6–7), crampy abdominal pain, and hyperactive bowel sounds",
+          "Thirst, dark scant urine, dry mouth, or dizziness on standing (dehydration & electrolyte depletion signs)",
+        ],
+        possibleConditions: [
+          "Acute infectious gastroenteritis / secretory or osmotic diarrhea",
+          "Lactose or sugar-alcohol intolerance / diarrhea-predominant IBS (clinical assessment needed if persistent)",
+        ],
+        temporaryActions: [
+          "Prioritize hydration first: sip standardized Oral Rehydration Solution (ORS) frequently in small amounts to replace water and electrolytes",
+          "Temporarily pause greasy, spicy, high-sugar juices, caffeine, alcohol, and heavy dairy; use light broths and bland foods",
+          "Avoid self-blocking severe bloody or febrile diarrhea with strong anti-motility agents before medical evaluation",
+        ],
+        redFlags: [
+          "Seek urgent medical care for high fever (>38.5 C), bloody or mucopurulent stools, severe continuous abdominal pain, signs of dehydration (minimal urine, faintness, confusion), or watery diarrhea lasting >48 hours.",
+        ],
+        principleToAction: [
+          {
+            principle: "Intestinal SGLT1 sodium-glucose cotransporters stay functional during diarrhea, pulling water efficiently into blood when balanced salt and glucose are paired.",
+            action: "Keep ORS packets at home and sip steadily after loose stools rather than drinking sugary soda or restricting fluids.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"Stop drinking water completely during diarrhea so your gut has nothing left to pass.\"",
+            reality: "Dangerous myth! Severe diarrhea kills through dehydration and electrolyte collapse—gentle oral rehydration must start early.",
+          },
+        ],
+      },
+      polyp_warning: {
+        badge: "High Priority · Adenoma Polyp Screening Alert",
+        title: "Impaired Mucus Shield + High Risk Load · 5–10 Year Colonoscopy Window",
+        mechanismBrief: "Depleted butyrate barrier combined with age, chronic mucosal irritation, or hereditary risk drives crypt proliferation into pedunculated or sessile adenomas—typically silent for years before malignant transformation.",
+        symptoms: [
+          "Early adenomatous polyps almost always cause zero pain or noticeable discomfort",
+          "Larger or advancing lesions may trigger occult fecal blood, bright/dark red hematochezia, narrower stools, or persistent bowel habit changes",
+        ],
+        possibleConditions: [
+          "High-priority screening window for colorectal adenomatous polyps",
+          "Lower GI bleeding or persistent bowel change requiring gastroenterology colonoscopy evaluation",
+        ],
+        temporaryActions: [
+          "Do not rely on absence of pain: arrange a gastroenterology consultation for high-quality screening colonoscopy",
+          "Reduce ongoing mucosal load: raise plant fiber to 25–35 g/day, cut processed meats, limit red meat/alcohol, quit smoking, and stay active",
+          "Log any bowel habit shift lasting >2–4 weeks or any blood noticed in stool to share accurately with your clinician",
+        ],
+        redFlags: [
+          "Hematochezia (bright or dark red blood in stool) or black melena, persistent bowel habit change, unexplained weight loss, new iron-deficiency anemia, or average-risk age >=45 without prior screening require timely medical evaluation and colonoscopy.",
+        ],
+        principleToAction: [
+          {
+            principle: "Most colorectal cancers progress slowly from benign adenomas over 5–10+ years, and colonoscopy both detects and removes polyps in one session.",
+            action: "Put age-45 baseline colonoscopy (earlier if a first-degree relative had colorectal cancer) on your preventive care calendar.",
+          },
+          {
+            principle: "Rectal bleeding is not automatically harmless hemorrhoids—distal colon polyps and tumors bleed with deceptively similar appearance.",
+            action: "Have any recurring rectal bleeding evaluated by a doctor rather than self-assuming hemorrhoids.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"I feel totally fine with no belly pain, so colonoscopy can wait—and occasional blood is just hemorrhoids.\"",
+            reality: "Early adenomas and early cancers rarely hurt! Assuming bleeding is always hemorrhoids is a classic cause of delayed diagnosis.",
+          },
+        ],
+      },
+    },
+    sinusStates: {
+      clear_drainage: {
+        badge: "Homeostasis · Patent OMC & Active Cilia",
+        title: "Balanced Air Conditioning · 12–15 Hz Uphill Mucociliary Clearance",
+        mechanismBrief: "Turbinate venous plexuses stay calmly balanced (resistance 0.15–0.30 kPa/L/s), OMC ostium patency stays above 82%, and hydrated cilia sweep sinus mucus uphill at 12–15 Hz while sinus pressure equals ambient air.",
+        symptoms: [
+          "Easy nasal breathing with subtle, normal alternating nasal cycle shifts",
+          "Clear facial comfort around cheeks and brow with intact sense of smell",
+        ],
+        possibleConditions: ["Healthy upper-airway conditioning and paranasal sinus drainage homeostasis"],
+        temporaryActions: [
+          "Keep indoor humidity near 45%–55% during winter heating or dry AC seasons",
+          "Rinse gently with lukewarm (~37°C) sterile/boiled-cooled isotonic saline after heavy pollen or dust exposure",
+          "Blow gently one nostril at a time and avoid picking the anterior septum",
+        ],
+        redFlags: [
+          "Even if normally clear, new persistent one-sided blockage or unexplained unilateral bloody discharge warrants ENT evaluation.",
+        ],
+        principleToAction: [
+          {
+            principle: "Cilia require a thin watery periciliary sol layer to maintain 12–15 Hz rhythmic strokes.",
+            action: "Preventive room humidification and regular hydration protect drainage far better than waiting for severe blockage.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"Having one nostril feel slightly tighter than the other while lying on my side means chronic sinus disease.\"",
+            reality: "Not necessarily—healthy noses alternate venous engorgement every 2–6 hours in a normal physiological nasal cycle, and gravity shifts mild fullness to the lower side when lying down.",
+          },
+        ],
+      },
+      allergic_rhinitis: {
+        badge: "Caution · Allergic / Inflammatory Congestion",
+        title: "Turbinate Venous Engorgement · Elevated Resistance With Narrowing OMC",
+        mechanismBrief: "Pollen, dust mites, or early viral triggers provoke mucosal histamine release and venous plexus engorgement, lifting nasal resistance 2–3× while narrowing the OMC, though ciliary beat remains partly preserved.",
+        symptoms: [
+          "Bouts of sneezing, nasal/ocular itching, watery rhinorrhea, and alternating or bilateral stuffiness",
+          "Mouth breathing at night with morning dry throat and mild nasal bridge fullness",
+        ],
+        possibleConditions: [
+          "Allergic mucosal flare pattern (educational physiology illustration)",
+          "Early viral upper-airway mucosal edema (educational illustration)",
+        ],
+        temporaryActions: [
+          "Reduce exposure to known triggers (pollen masks, washing face/hair after outdoor peaks, dust-mite bedding care)",
+          "Perform gentle open-mouth, forward-leaning lukewarm (~37°C) isotonic saline rinsing to physically flush surface allergens",
+          "Avoid forceful bilateral blowing and do not overuse unguided topical decongestants that can cause rebound congestion",
+        ],
+        redFlags: [
+          "Seek prompt medical care if congestion is accompanied by wheezing, throat tightness, hoarseness, or persistent sleep disruption.",
+        ],
+        principleToAction: [
+          {
+            principle: "Allergens sitting on the mucus blanket continue activating mucosal mast cells until physically cleared.",
+            action: "A gentle lukewarm isotonic saline rinse within 1–2 hours after peak outdoor exposure removes the trigger at the source.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"Plain tap water with a spoon of table salt works fine for rinsing—the saltier the better.\"",
+            reality: "Unsafe and irritating! Raw tap water carries microbial contamination risks, and hypertonic/impure table salt dehydrates cilia and burns mucosa. Always use sterile or boiled-and-cooled water with measured isotonic saline packets (~37°C).",
+          },
+        ],
+      },
+      ostium_blockage: {
+        badge: "Warning · Ciliary Slowdown & OMC Narrowing",
+        title: "Cilia Below 6 Hz · Poiseuille r⁴ Blockage & Negative Vacuum Pressure",
+        mechanismBrief: "Dry cold air or sustained irritation depletes the watery periciliary sol layer, slowing cilia below 6 Hz while thick mucus plugs the 2–4 mm OMC (<28% patency). Trapped oxygen absorption drops sinus pressure to -6 to -11 mmHg.",
+        symptoms: [
+          "Stubborn blockage, thick crusted mucus, dry nasal burning, or occasional anterior septal spotting",
+          "Dull vacuum-like cheek or brow pressure and persistent post-nasal drip",
+        ],
+        possibleConditions: [
+          "Ostiomeatal complex (OMC) ventilation impairment & vacuum sinus pressure",
+          "Dry-air mucociliary transport impairment (educational illustration)",
+        ],
+        temporaryActions: [
+          "Restore ambient humidity (45%–55%), hydrate well, and use warm gentle steam or lukewarm isotonic saline spray/rinse to rehydrate the sol layer",
+          "If one side is completely blocked and rinse water does not flow freely out the other nostril, stop squeezing forcefully so fluid is not pushed toward the Eustachian tube",
+          "See an ENT clinician if blockage lasts beyond 10 days or facial tenderness worsens",
+        ],
+        redFlags: [
+          "Watch for ear pain/fullness, symptoms lasting >10 days without improvement, or sudden worsening after initial recovery.",
+        ],
+        principleToAction: [
+          {
+            principle: "High nasopharyngeal pressure from forceful squeezing or bilateral blowing forces fluid directly into the Eustachian tube ostium.",
+            action: "Keep your mouth open, tilt gently forward, squeeze softly, and never force rinse fluid against a completely sealed airway.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"When mucus feels stuck deep inside, pinch both nostrils hard and blow with maximum force to blast it out.\"",
+            reality: "Counterproductive and risky—extreme bilateral blowing pressures cannot open swollen OMC mucosa and can drive secretions into the middle ear via the Eustachian tube.",
+          },
+        ],
+      },
+      acute_sinusitis: {
+        badge: "High Risk · OMC Occlusion & Fluid Buildup",
+        title: "Sealed Ostium · Positive Sinus Fluid Pressure & Urgent Red-Flag Screening",
+        mechanismBrief: "Severe mucosal edema and stalled cilia (<5 Hz) seal the 2–4 mm OMC (<20% patency). Uncleared secretions pool in the maxillary and frontal cavities, shifting pressure strongly positive (+10 to +18 mmHg) with positional pain worse when bending forward.",
+        symptoms: [
+          "Persistent blockage, thick purulent discharge or heavy post-nasal drip, and blunted smell",
+          "Throbbing cheek, upper-tooth, or brow pressure that worsens sharply when leaning forward, often with fever or fatigue",
+        ],
+        possibleConditions: [
+          "Acute sinus ostium occlusion / acute rhinosinusitis pattern (requires licensed clinician assessment—no individualized diagnosis or prescribing here)",
+        ],
+        temporaryActions: [
+          "Arrange prompt in-person ENT or primary care evaluation rather than self-prescribing medications",
+          "Rest, hydrate, sleep with head slightly elevated, and avoid forceful bilateral blowing or pressing hard on painful facial sinuses",
+          "Monitor closely for any orbital, neurologic, or unilateral red flags listed below",
+        ],
+        redFlags: [
+          "URGENT RED FLAGS (Seek immediate medical/ER care): (1) Periorbital/eyelid swelling or redness, double vision, or vision change; (2) Persistent high fever, severe headache, stiff neck, or confusion; (3) Persistent one-sided bloody discharge or facial numbness; (4) Symptoms lasting >10 days or 'double sickening' worsening after brief improvement.",
+        ],
+        principleToAction: [
+          {
+            principle: "Only a paper-thin bone plate separates the ethmoid sinuses from the eye orbit, and the frontal roof borders the anterior skull base.",
+            action: "Treat any eyelid swelling, vision change, or severe headache with high fever as an immediate emergency rather than waiting it out.",
+          },
+          {
+            principle: "Routine inflammatory congestion is usually bilateral and fluctuating; persistent unilateral bloody discharge requires structural inspection.",
+            action: "Never dismiss repeated one-sided blood-stained mucus as minor dryness—get a routine ENT nasal endoscopy.",
+          },
+        ],
+        commonMyths: [
+          {
+            myth: "\"Green or yellow thick mucus automatically means I must start antibiotics on my own right away.\"",
+            reality: "Not true! Normal viral colds also turn mucus yellow/green as immune cells break down. Only a clinician evaluating duration (>10 days), severity, or double-worsening can determine appropriate treatment.",
+          },
+        ],
+      },
+    },
+    bladderStates: {
+      "normal_voiding": {
+        "badge": "Compliance Steady",
+        "title": "Hydrated Regular Voiding · Low-Pressure Storage Balance",
+        "mechanismBrief": "Urine osmolality stays dilute around 400–600 mOsm/kg below the oxalate saturation threshold. Regular emptying every 2–3.5 h keeps the detrusor on its flat Laplace plateau (<15 cmH2O) with minimal residual urine and reliable bacterial washout.",
+        "symptoms": [
+          "Pale straw-yellow, clear urine without pungent odor",
+          "Regular, comfortable voiding without burning or hesitancy",
+          "Relaxed lower abdomen without fullness or pressure"
+        ],
+        "possibleConditions": [
+          "Physiological healthy storage and voiding rhythm"
+        ],
+        "temporaryActions": [
+          "Maintain evenly spaced hydration (1.8–2.4 L/day, adjusted for heat or exercise)",
+          "Void promptly once a clear urge develops instead of routinely deferring",
+          "Keep balanced dietary calcium alongside vegetables while moderating excess sodium"
+        ],
+        "redFlags": [
+          "Unexplained painless visible blood in urine or progressive voiding difficulty still merits urology evaluation"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Diluting urine lowers calcium-oxalate ion activity product below nucleation",
+            "action": "Use pale straw-yellow urine color as a simple daily hydration check"
+          },
+          {
+            "principle": "Periodic urine flow shear clears colonizing urethral bacteria",
+            "action": "Empty the bladder every 2–3 hours during desk work or long commutes"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "Only drinking when thirsty—or chugging water once at night—is enough",
+            "reality": "Thirst lags behind renal concentration; spaced hydration throughout the day prevents prolonged supersaturation spikes."
+          }
+        ]
+      },
+      "concentrated_crystals": {
+        "badge": "Crystalluria Caution",
+        "title": "Concentrated Urine · Calcium Oxalate Supersaturation Warning",
+        "mechanismBrief": "Low fluid intake triggers strong ADH water reabsorption, driving osmolality past 900 mOsm/kg and pushing calcium oxalate supersaturation above 1.0. Faceted micro-crystals begin nucleating on the bladder floor before overt obstruction develops.",
+        "symptoms": [
+          "Persistently dark yellow or amber urine with reduced volume",
+          "Mild urethral warmth or slight end-of-stream irritation",
+          "Occasional subtle lower-pelvic heaviness after long sitting"
+        ],
+        "possibleConditions": [
+          "Physiological hyperconcentrated urine / crystalluria",
+          "Early calcium oxalate micro-crystal deposition risk"
+        ],
+        "temporaryActions": [
+          "Rehydrate steadily over the next 4–6 hours until urine lightens to pale yellow",
+          "Avoid stacking strong tea, spinach, nuts, and salty snacks while dehydrated",
+          "Void regularly rather than holding concentrated urine in the cavity"
+        ],
+        "redFlags": [
+          "Sudden severe flank or lower abdominal colicky pain radiating to the groin suggests acute ureteral stone passage",
+          "Visible hematuria, persistent burning urination, or fever warrants prompt medical evaluation"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Higher urine volume lowers supersaturation sharply below the nucleation boundary",
+            "action": "Split fluid intake across morning, midday, and afternoon rather than running dry all day"
+          },
+          {
+            "principle": "Overnight fasting creates the longest low-flow concentration window",
+            "action": "Take a small glass of water in the evening and hydrate promptly upon waking"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "Preventing calcium oxalate stones requires cutting out all dietary calcium",
+            "reality": "Normal dietary calcium binds oxalate inside the gut so less oxalate enters the urine; overly low calcium intake can actually raise urinary oxalate."
+          }
+        ]
+      },
+      "acute_cystitis_spasm": {
+        "badge": "UTI & Spasm Warning",
+        "title": "Prolonged Holding & Ascending Bacteria · Acute Cystitis Spasm",
+        "mechanismBrief": "Holding urine past 5–6 h drives bladder volume beyond the 400 mL reflex knee, straining detrusor contractility and increasing residual urine. Interrupted mechanical washout allows ascending uropathogens to multiply rapidly and inflame the sensitive trigone.",
+        "symptoms": [
+          "Classic lower urinary tract irritation: frequency, urgency, and burning dysuria",
+          "Sense of incomplete emptying immediately after voiding",
+          "Suprapubic ache with cloudy or strong-smelling urine"
+        ],
+        "possibleConditions": [
+          "Acute lower urinary tract infection (acute cystitis)",
+          "Detrusor over-distension irritation and incomplete emptying"
+        ],
+        "temporaryActions": [
+          "Stop holding urine immediately and hydrate steadily to restore mechanical washout",
+          "Avoid alcohol, caffeine, and spicy foods that further irritate inflamed trigone mucosa",
+          "Seek prompt clinical urinalysis and medical assessment rather than self-medicating with leftover pills"
+        ],
+        "redFlags": [
+          "Fever >= 38 C, chills, or flank/back tenderness suggests ascending renal involvement (acute pyelonephritis)",
+          "Nausea, vomiting, gross hematuria, or urinary symptoms during pregnancy require urgent care"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Post-void residual >40 mL acts as a continuous bacterial incubator",
+            "action": "Allow unhurried complete voiding and eliminate multi-hour holding habits"
+          },
+          {
+            "principle": "The trigone is densely innervated and hyper-reactive when congested",
+            "action": "Dilute urine with plain water and avoid bladder-irritating stimulants during recovery"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "Drinking less water helps reduce painful bathroom trips during a UTI",
+            "reality": "Restricting fluids concentrates irritants and bacteria while halting washout, intensifying burning and raising ascending risk."
+          }
+        ]
+      },
+      "stone_obstruction_pyelo": {
+        "badge": "Obstruction Red Flag",
+        "title": "Bladder-Neck Calculus Impaction / Ascending Reflux Emergency",
+        "mechanismBrief": "A spiculated calcium oxalate stone has descended and wedged into the internal urethral orifice. Isometric detrusor spasm spikes intravesical pressure toward 45–58 cmH2O with >100 mL residual urine, risking acute urinary retention and pressurized bacterial reflux up the ureters.",
+        "symptoms": [
+          "Abrupt urinary stream interruption, dribbling, or complete inability to void (acute retention)",
+          "Painful suprapubic distension with perineal radiation or visible blood in urine",
+          "With ascending infection: high fever, rigors, and severe unilateral or bilateral flank pain"
+        ],
+        "possibleConditions": [
+          "Acute bladder-neck calculus impaction / acute urinary retention",
+          "Obstructive ascending UTI / pyelonephritis emergency risk"
+        ],
+        "temporaryActions": [
+          "Do not force straining or press hard on a distended lower abdomen",
+          "Do not aggressively chug large volumes of water if unable to pass urine, as this worsens intravesical pressure",
+          "Go immediately to an emergency department or urology clinic for imaging, decompression, and urgent infection care"
+        ],
+        "redFlags": [
+          "Complete inability to urinate with painful lower abdominal fullness (acute urinary retention)",
+          "High fever, chills, severe flank pain, dizziness, or rapid pulse (urosepsis warning)",
+          "Heavy gross hematuria or blood clots blocking urinary outflow"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Adding fluid volume behind a complete mechanical blockage rapidly escalates wall tension and ureteral reflux pressure",
+            "action": "Prioritize emergency mechanical decompression over attempting to flush out an impacted stone at home"
+          },
+          {
+            "principle": "Obstruction combined with infected urine can deteriorate rapidly",
+            "action": "Treat fever plus urinary obstruction as an immediate emergency"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "Jumping and forcing massive water intake will always pop a jammed stone out",
+            "reality": "When outlet obstruction prevents voiding or fever is present, forcing fluids dangerously spikes bladder and renal pelvic pressure."
+          }
+        ]
+      }
+    },
+    boneStates: {
+      "robust_remodeling": {
+        "badge": "Balanced",
+        "title": "Robust Remodeling · Dense Load-Bearing Lattice",
+        "mechanismBrief": "Osteoblast repair stays tightly coupled to osteoclast renewal. Principal stress arcades and transverse struts remain intact with healthy porosity (~58–68%) and strong compressive reserve.",
+        "symptoms": [
+          "No deep skeletal ache during walking, stair climbing, or resistance loading",
+          "Stable posture and height with resilient load tolerance"
+        ],
+        "possibleConditions": [
+          "Healthy peak or maintained bone mass",
+          "Balanced mechanical loading and adequate calcium/vitamin D status"
+        ],
+        "temporaryActions": [
+          "Maintain 2–3 weekly resistance sessions alongside regular weight-bearing walking",
+          "Sustain dietary calcium (dairy, tofu, leafy greens) paired with sensible sunlight exposure",
+          "Limit smoking, heavy alcohol, and excess sodium that accelerate urinary calcium loss"
+        ],
+        "redFlags": [
+          "Long-term systemic steroids, early menopause, or parental hip fracture history warrant proactive baseline bone screening even without symptoms"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Intermittent dynamic strain suppresses osteocyte sclerostin far more strongly than static posture",
+            "action": "Pair daily walking with progressive lower-limb resistance exercises to reinforce the femoral neck"
+          },
+          {
+            "principle": "Peak bone mass sets the structural margin for later decades",
+            "action": "Invest early in load-bearing strength and mineral nutrition rather than attempting catch-up late"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "Simmering bone broth is a high-calcium bone builder",
+            "reality": "Bone mineral is bound in poorly soluble hydroxyapatite; prolonged simmering releases minimal calcium compared with dairy, calcium-set tofu, or dark leafy greens."
+          }
+        ]
+      },
+      "osteopenia_warning": {
+        "badge": "Osteopenia",
+        "title": "Low Bone Mass (T -1.0 to -2.5) · Load or Mineral Deficit",
+        "mechanismBrief": "Sedentary unloading or low calcium/vitamin D blunts osteogenesis and nudges PTH upward. Net remodeling turns negative, thinning secondary struts and initiating the quadratic strength decline.",
+        "symptoms": [
+          "Usually silent with no localized pain in early bone loss",
+          "Occasional postural back fatigue after prolonged standing or carrying loads"
+        ],
+        "possibleConditions": [
+          "WHO Osteopenia (BMD T-score between -1.0 and -2.5 SD)",
+          "Indoor lifestyle vitamin D insufficiency or disuse bone loss"
+        ],
+        "temporaryActions": [
+          "Rebuild progressive weight-bearing and resistance training to re-engage Wolff's mechanotransduction",
+          "Audit dietary calcium and sunlight; consider clinician-guided serum 25(OH)D testing",
+          "Establish a baseline DXA scan to track bone trajectory over time"
+        ],
+        "redFlags": [
+          "A wrist or ankle fracture from a simple standing-height slip warrants timely orthopedic or endocrine evaluation"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Before transverse struts fully perforate, trabecular thickness still responds favorably to load and mineral repletion",
+            "action": "Intervene during osteopenia while 3D lattice connectivity remains intact"
+          },
+          {
+            "principle": "Active vitamin D governs intestinal calcium transport efficiency",
+            "action": "Address sunlight/vitamin D alongside dietary calcium instead of relying on isolated calcium intake"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "A normal blood calcium lab rules out calcium deficiency and osteoporosis",
+            "reality": "PTH vigorously strips calcium from bone to hold serum calcium steady; normal serum levels mask ongoing skeletal depletion."
+          }
+        ]
+      },
+      "osteoporosis_thinning": {
+        "badge": "Osteoporosis",
+        "title": "Osteoporosis (T <= -2.5) · Strut Thinning & Perforation",
+        "mechanismBrief": "Elevated RANKL/OPG resorption outpaces osteoblast refilling. Secondary transverse trabeculae perforate and disconnect, porosity rises past 78%, and compressive strength drops sharply.",
+        "symptoms": [
+          "Dull, diffuse low-back ache worse when standing long or lifting",
+          "Gradual height loss or subtle forward spinal rounding",
+          "Markedly higher fracture susceptibility from low-energy slips"
+        ],
+        "possibleConditions": [
+          "Primary osteoporosis (postmenopausal high-turnover or age-related)",
+          "Secondary osteoporosis (chronic glucocorticoids, hyperthyroidism, malabsorption)"
+        ],
+        "temporaryActions": [
+          "Schedule formal DXA bone densitometry and bone-turnover evaluation with an endocrinologist or orthopedist",
+          "Fall-proof living spaces: remove loose rugs, install bath grab bars and non-slip mats, improve night lighting",
+          "Favor supervised low-impact balance and posture-strengthening work; avoid loaded spinal flexion or twisting"
+        ],
+        "redFlags": [
+          "Sudden localized spinal pain or rapid height drop requires prompt imaging to check for vertebral compression fracture",
+          "Hip or groin pain with inability to bear weight after a fall demands emergency medical transport"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Quadratic strength loss from trabecular perforation rarely reverses with diet alone once resorption is markedly uncoupled",
+            "action": "Combine fall prevention with specialist medical evaluation to discuss evidence-based bone-protective therapy"
+          },
+          {
+            "principle": "Most hip fractures are triggered by a preventable household fall",
+            "action": "Target leg strength, balance training, and home hazard removal immediately"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "People with osteoporosis should stay in bed and avoid all exercise",
+            "reality": "Immobilization accelerates disuse bone resorption and muscle wasting, sharply increasing fall risk; safe, supervised strength and balance training is protective."
+          }
+        ]
+      },
+      "fragility_fracture_risk": {
+        "badge": "High Fragility",
+        "title": "Severe Fragility · High Hip & Vertebral Fracture Alert",
+        "mechanismBrief": "Severe osteoclast hyper-resorption combined with unloading and mineral depletion thins the cortex and hollows the cancellous lattice (porosity > 85%, T <= -3.2 SD), leaving less than a third of normal compressive strength.",
+        "symptoms": [
+          "New bone pain triggered by light bending, coughing, bumpy rides, or minor bumps",
+          "Notable height reduction (> 3–4 cm), kyphosis, or prior low-trauma fragility fracture"
+        ],
+        "possibleConditions": [
+          "Severe established osteoporosis with imminent fracture risk",
+          "Possible occult vertebral compression fractures or secondary metabolic bone disease"
+        ],
+        "temporaryActions": [
+          "Avoid forward-bent lifting, high-impact twisting, climbing stools, or walking on wet floors unassisted",
+          "Arrange prompt specialist bone-metabolism and fall-prevention assessment with family support",
+          "Deploy full home fall protection: non-slip closed-heel footwear, bedside rails, and medication dizziness review"
+        ],
+        "redFlags": [
+          "Any fall causing hip/groin pain, limb shortening, or inability to stand is a hip-fracture emergency—call emergency services immediately",
+          "Acute severe back pain with leg numbness or weakness requires urgent evaluation for vertebral collapse and nerve compression"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Without transverse tie-struts, slender vertical columns fail abruptly via Euler buckling under modest load",
+            "action": "Eliminate spinal shear bending (hinge at knees/hips) and prioritize immediate specialist medical management"
+          },
+          {
+            "principle": "Imminent re-fracture risk peaks within 1–2 years after a first fragility fracture",
+            "action": "Treat the underlying bone-remodeling deficit alongside fracture recovery rather than fixing the break alone"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "Shrinking height and a hunched back are harmless normal signs of aging",
+            "reality": "Progressive height loss and kyphosis commonly reflect stacked vertebral compression fractures—an urgent warning of severe skeletal fragility."
+          }
+        ]
+      }
+    },
+    muscleStates: {
+      "adaptive_remodeling": {
+        "badge": "Adaptive",
+        "title": "Adaptive Stimulus · Myofiber Remodeling & Supercompensation",
+        "mechanismBrief": "Moderate mechanical load induces controlled micro-remodeling without excessive microvascular leakage. Solid hydration and electrolyte reserves keep spinal motor control calm, enabling full supercompensation within 1–2 days.",
+        "symptoms": [
+          "Mild post-session tightness or pleasant muscle fullness without sharp tenderness",
+          "Unrestricted joint range of motion and comfortable daily movement",
+          "Strength and readiness rebound smoothly within 24–48 h"
+        ],
+        "possibleConditions": [
+          "Well-dosed progressive resistance or aerobic conditioning",
+          "Productive myofibrillar adaptation and supercompensation window"
+        ],
+        "temporaryActions": [
+          "Rehydrate and pair balanced protein with carbohydrates to fuel myofibrillar synthesis",
+          "Prioritize 7–9 h of sleep to protect overnight tissue remodeling",
+          "Keep weekly load progressions gradual (roughly 10–15% increments)"
+        ],
+        "redFlags": [
+          "Sudden sharp tearing pain or an audible pop warrants stopping immediately",
+          "Unexplained progressive unilateral swelling, warmth, or worsening focal tenderness needs evaluation"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Controlled mechanical tension drives remodeling without runaway edema",
+            "action": "Maintain steady progressive overload rather than chasing extreme soreness"
+          },
+          {
+            "principle": "Balanced hydration preserves resting neuromuscular excitability",
+            "action": "Routine hydration and warm-up keep cramp risk minimal"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "No soreness the next day means the workout did nothing.",
+            "reality": "Soreness tracks novel eccentric micro-disruption, not long-term strength or hypertrophy gains."
+          }
+        ]
+      },
+      "doms_microtear": {
+        "badge": "DOMS",
+        "title": "Eccentric Overload DOMS · Z-Line Microtear & 24–72 h Soreness",
+        "mechanismBrief": "Unaccustomed or heavy eccentric tension causes Z-line streaming across stressed sarcomeres. Local macrophage cleanup and modest inflammatory exudate peak 24–72 h later, sensitizing free nerve endings.",
+        "symptoms": [
+          "Minimal pain right after exercise, rising sharply at 12–24 h and peaking around 48 h",
+          "Deep aching stiffness, tenderness to pressure, and discomfort walking downstairs",
+          "Temporary 15–30% dip in peak strength that resolves over 3–5 days"
+        ],
+        "possibleConditions": [
+          "Classic Delayed-Onset Muscle Soreness (DOMS) after eccentric overload",
+          "Mild Grade I overuse myofibrillar micro-injury"
+        ],
+        "temporaryActions": [
+          "Use gentle active recovery (easy walking or light cycling) to support circulation",
+          "Prioritize hydration, protein intake, and sleep; keep stretching mild rather than forced",
+          "Defer heavy eccentric sets on the same muscle group until tenderness subsides"
+        ],
+        "redFlags": [
+          "Dark tea- or cola-colored urine or sharp drop in urine output (urgent evaluation for rhabdomyolysis)",
+          "Soreness worsening past 5–7 days or severe rock-hard swelling with distal numbness"
+        ],
+        "principleToAction": [
+          {
+            "principle": "24–72 h soreness comes from Z-line repair inflammation, not retained lactic acid",
+            "action": "Skip aggressive deep pummeling meant to 'flush lactate'; choose gentle movement and rest"
+          },
+          {
+            "principle": "The Repeated Bout Effect rapidly fortifies sarcomeres against future eccentric shear",
+            "action": "Re-introduce the movement progressively after recovery—subsequent bouts will hurt far less"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "Next-day soreness is trapped lactic acid that must be smashed out with deep massage.",
+            "reality": "Blood lactate normalizes within ~1 hour post-exercise; brutal pressure on micro-torn fibers can worsen capillary seepage."
+          }
+        ]
+      },
+      "neurogenic_cramp": {
+        "badge": "Cramp Risk",
+        "title": "Fatigue & Dehydration Imbalance · NMJ High-Frequency Painful Cramp",
+        "mechanismBrief": "Fluid-electrolyte depletion combined with neuromuscular fatigue amplifies spindle (Ia) excitation while blunting Golgi tendon organ (Ib) inhibition, unleashing sustained alpha-motor bursts at the NMJ.",
+        "symptoms": [
+          "Sudden knotting spasm in the calf, hamstring, or foot arch with a palpable hard ridge",
+          "Involuntary joint lock (e.g., plantarflexed foot) lasting seconds to minutes",
+          "Lingering focal tightness or tenderness for hours to 1–2 days afterward"
+        ],
+        "possibleConditions": [
+          "Exercise-Associated Muscle Cramp (EAMC)",
+          "Dehydration- or fatigue-related nocturnal calf cramping"
+        ],
+        "temporaryActions": [
+          "Stop immediately and apply a slow, gentle 20–30 s static stretch opposing the cramped muscle (e.g., slow ankle dorsiflexion for calf cramp)",
+          "Once released, sip fluids containing balanced sodium and potassium electrolytes",
+          "Warm and relax the area gently while reviewing training load and sleep debt"
+        ],
+        "redFlags": [
+          "Dizziness, nausea, confusion, or high body temperature (seek urgent care for heat illness or severe electrolyte disturbance)",
+          "Frequent unexplained cramps or persistent unilateral calf swelling, redness, and warmth"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Slow passive lengthening loads the Golgi tendon organ and reinstates Ib spinal inhibition",
+            "action": "Breathe steadily and stretch slowly rather than shaking or forcing the cramped limb"
+          },
+          {
+            "principle": "Dehydration plus local fatigue lowers the alpha-motor firing threshold",
+            "action": "Pace hydration and electrolytes across prolonged hot sessions and avoid abrupt exhaustion spikes"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "All muscle cramps are caused by calcium deficiency.",
+            "reality": "Exercise and fatigue cramps are far more strongly driven by altered spinal reflex control, dehydration, and sodium-potassium shifts."
+          }
+        ]
+      },
+      "acute_sprain_hematoma": {
+        "badge": "Urgent",
+        "title": "Acute Sprain/Strain Worsened by Early Heat or Rubbing · Edema Escalation",
+        "mechanismBrief": "High shear tearing compounded by heat packs, vigorous rubbing, alcohol liniments, or forced stretching within 24–48 h dilates ruptured capillaries and breaks nascent clots, multiplying hematoma and prolonging recovery.",
+        "symptoms": [
+          "Pronounced focal swelling, tight glossy skin, and rapidly spreading bruising",
+          "Throbbing pain at rest with marked loss of weight-bearing or active contraction",
+          "Swelling and pain noticeably worsen the day after heat or vigorous massage"
+        ],
+        "possibleConditions": [
+          "Grade II–III acute muscle strain or ligament sprain with local hematoma",
+          "Secondary microvascular re-bleeding aggravated by early heat or deep rubbing"
+        ],
+        "temporaryActions": [
+          "Stop all heat packs, alcohol rubs, deep kneading, and forced range-of-motion tests immediately",
+          "Follow acute PEACE: Protect the tissue (P), gently Elevate above heart level (E), and apply comfortable non-constricting Compression (C)",
+          "Avoid forcing weight-bearing or aggressive manipulation; arrange prompt orthopedic or sports-medicine evaluation"
+        ],
+        "redFlags": [
+          "Audible snap/pop at injury, joint instability, complete inability to bear weight, or a palpable defect in the muscle belly",
+          "Extreme tense swelling with distal numbness, pallor, or cold toes/fingers (urgent evaluation for compartment syndrome or neurovascular compromise)",
+          "Visible deformity or focal bony tenderness requiring imaging to rule out fracture or complete rupture"
+        ],
+        "principleToAction": [
+          {
+            "principle": "Early torn capillaries need stable fibrin clotting; heat and kneading reopen vessels",
+            "action": "Guard the first 48 h with protection, elevation, and gentle compression—never try to 'rub out' fresh swelling"
+          },
+          {
+            "principle": "Subacute LOVE introduces pain-guided progressive load to align healing collagen",
+            "action": "Once severe rupture is excluded and swelling settles, rebuild mobility and load gradually under clinical guidance"
+          }
+        ],
+        "commonMyths": [
+          {
+            "myth": "The more swollen a fresh sprain is, the harder you should rub it with hot liniment to disperse the bruise.",
+            "reality": "Early deep rubbing and heat dilate broken microvessels and shear fresh fibrin plugs, turning mild seepage into an extensive hematoma."
+          }
+        ]
+      }
     },
   },
 };

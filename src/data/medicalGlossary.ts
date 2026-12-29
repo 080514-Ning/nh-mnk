@@ -18,7 +18,13 @@ export type GlossaryOrganId =
   | 'tumor'
   | 'pancreas'
   | 'gallbladder'
-  | 'tooth';
+  | 'tooth'
+  | 'knee'
+  | 'colon'
+  | 'sinus'
+  | 'bladder'
+  | 'bone'
+  | 'muscle';
 
 export interface OfflineGlossaryResult {
   term: string;
@@ -3291,6 +3297,763 @@ export const MEDICAL_GLOSSARY: MedicalGlossaryEntry[] = [
       dailyTip: 'Lingering pain after thermal triggers or nocturnal throbbing when lying down requires prompt dental care—do not wait for the nerve to die.',
     },
   },
+
+  // ===================== KNEE =====================
+  {
+    id: 'knee-meniscus-hoop-stress',
+    organ: 'knee',
+    keywords: [
+      '半月板',
+      '环向张力',
+      '纤维软骨',
+      '楔形',
+      '减震',
+      '机械交锁',
+      'meniscus',
+      'hoop stress',
+      'fibrocartilage',
+      'locking',
+    ],
+    zh: {
+      term: 'C 形楔状半月板与环向应力卸荷',
+      shortAnswer:
+        '膝关节内外侧两枚外厚内薄的 C 形纤维软骨垫片，负责把垂直体重转化为环向张力、增大股骨-胫骨接触面积，将软骨峰值接触应力压低近一半。',
+      mechanism:
+        '股骨髁呈球面而胫骨平台较平，若无半月板嵌合，载荷会集中在极小接触点上。楔形半月板紧密贴合两者间隙，压缩时向外周胶原环传递张力；其外周 1/3 有少量血供（红区），而内侧 2/3 无血供（白区），一旦深蹲扭转撕裂极难自愈。',
+      dailyTip: '避免屈膝深蹲时膝盖内扣扭转；若出现关节突然卡死伸不直（机械交锁），应及时至骨科检查半月板。',
+    },
+    en: {
+      term: 'C-Shaped Wedge Meniscus & Hoop-Stress Distribution',
+      shortAnswer:
+        'Two wedge-profile fibrocartilage pads between femur and tibia that convert vertical body weight into circumferential hoop stress, broadening contact area and nearly halving peak cartilage pressure.',
+      mechanism:
+        'Because rounded femoral condyles sit on a flat tibial plateau, the wedge-shaped menisci fill the geometric mismatch. Only the outer peripheral rim ("red zone") carries blood supply, so inner "white zone" tears from loaded twisting heal poorly.',
+      dailyTip: 'Avoid deep twisting squats with inward knee collapse, and seek orthopedic evaluation if sudden mechanical locking occurs.',
+    },
+  },
+  {
+    id: 'knee-hyaline-cartilage-nutrition',
+    organ: 'knee',
+    keywords: [
+      '透明软骨',
+      '关节软骨',
+      '软骨磨损',
+      '滑液营养',
+      '挤压回弹',
+      'hyaline cartilage',
+      'articular cartilage',
+      'synovial nutrition',
+    ],
+    zh: {
+      term: '透明软骨（3.2–3.6 mm）与滑液挤压滋养',
+      shortAnswer:
+        '覆盖在股骨髁与胫骨平台表面的光滑淡蓝白色软骨层，摩擦系数比冰面还低，且内部几乎无血管和神经，依靠关节适度活动时的“挤压-回弹”吸收滑液营养。',
+      mechanism:
+        '软骨基质富含蛋白聚糖与水分，承重时排出代谢废物、卸载时像海绵一样回吸滑液养分。长期久坐不动会切断这种泵送循环，而肌力不足时的过度高冲击则会磨穿软骨暴露软骨下骨痛觉神经。',
+      dailyTip: '游泳、平地骑行与快走配合股四头肌力量训练，是滋养透明软骨最理想的双赢组合。',
+    },
+    en: {
+      term: 'Hyaline Articular Cartilage (3.2–3.6 mm) & Synovial Pumping',
+      shortAnswer:
+        'The ultra-smooth, avascular bearing cap coating femoral condyles and the tibial plateau—slicker than ice—which absorbs nutrients from synovial fluid through gentle cyclical loading and unloading.',
+      mechanism:
+        'Rich in water-binding proteoglycans, hyaline cartilage squeezes out waste under light load and draws in fresh synovial nutrients upon release. Both chronic immobility and unguarded high-impact stress accelerate degeneration.',
+      dailyTip: 'Low-impact cycling, swimming, and brisk walking paired with quad strengthening nourish cartilage without overloading it.',
+    },
+  },
+  {
+    id: 'knee-urate-420-msu-crystals',
+    organ: 'knee',
+    keywords: [
+      '血尿酸',
+      '420',
+      '过饱和',
+      '单钠尿酸盐',
+      'MSU',
+      '痛风结晶',
+      '痛风石',
+      'uric acid',
+      '420 umol',
+      'supersaturation',
+      'monosodium urate',
+      'tophi',
+    ],
+    zh: {
+      term: '血尿酸 420 μmol/L 溶解阈值与针状 MSU 结晶',
+      shortAnswer:
+        '37℃ 下人体体液中单钠尿酸盐（MSU）的物理饱和上限约为 420 μmol/L（~7.0 mg/dL）；超过此线进入过饱和态，尤其遇关节受凉或脱水时便析出尖锐针状结晶。',
+      mechanism:
+        '尿酸盐溶解度对温度高度敏感——膝关节、足趾等外周关节温度略低于核心体温，当血尿酸持续 >420 μmol/L 或叠加饮酒（抑制尿酸排泄并升高乳酸）、高果糖饮品与高嘌呤大餐时，针状结晶迅速在滑膜缘与微裂软骨面成核沉积。',
+      dailyTip: '足量饮白水、限酒限果糖甜饮并做好膝部保暖，配合医生指导下长期达标管理，才能真正减少结晶析出。',
+    },
+    en: {
+      term: '420 μmol/L Urate Solubility Threshold & Needle-Like MSU Crystals',
+      shortAnswer:
+        'At 37°C, monosodium urate (MSU) reaches saturation in plasma and joint fluid near 420 μmol/L (~7.0 mg/dL); above this line—especially with local cooling or dehydration—sharp needle-like crystals precipitate.',
+      mechanism:
+        'Urate solubility falls noticeably as peripheral joint temperature drops. High purine intake, alcohol (which blocks renal urate excretion), fructose beverages, and dehydration push fluid into supersaturation, seeding MSU needles along the synovium.',
+      dailyTip: 'Steady hydration, limiting alcohol and sugary drinks, keeping joints warm, and medically guided urate management prevent crystal nucleation.',
+    },
+  },
+  {
+    id: 'knee-gout-synovitis-effusion',
+    organ: 'knee',
+    keywords: [
+      '滑膜炎',
+      '关节积液',
+      'NLRP3',
+      'IL-1',
+      '滑膜',
+      '热敷误区',
+      'synovitis',
+      'synovial effusion',
+      'inflammasome',
+    ],
+    zh: {
+      term: '急性滑膜炎、关节腔积液与严禁热敷原则',
+      shortAnswer:
+        '正常膝关节仅含 2–4 mL 润滑滑液；当针状尿酸盐结晶或软骨碎屑刺激滑膜激活 NLRP3/IL-1β 炎症通路，血管渗液暴增至 25–65 mL 形成红肿热痛积液。',
+      mechanism:
+        '急性滑膜炎期滑膜毛细血管已处于高度扩张、通透性暴增状态。此时若误信偏方热敷、泡脚或用力揉按，会进一步加速血浆蛋白与炎性细胞外渗，让肿胀与剧痛成倍放大。',
+      dailyTip: '急性红肿发烫期记住“制动 + 抬高 + 禁热敷揉按”，并及时至风湿免疫科或骨科规范评估。',
+    },
+    en: {
+      term: 'Acute Synovitis, Joint Effusion & Why Heat Worsens Flares',
+      shortAnswer:
+        'A healthy knee holds just 2–4 mL of lubricating synovial fluid; MSU needles or wear debris trigger NLRP3/IL-1β inflammation that floods the cavity with 25–65 mL of tense, hot fluid.',
+      mechanism:
+        'During an acute flare, synovial capillaries are already maximally dilated and leaky. Applying hot compresses or aggressive massage increases blood flow and capillary leak, sharply amplifying swelling and pain.',
+      dailyTip: 'During an acutely hot, swollen flare: rest, elevate, skip heat and massage, and seek prompt medical evaluation.',
+    },
+  },
+  {
+    id: 'knee-septic-arthritis-redflag',
+    organ: 'knee',
+    keywords: [
+      '化脓性关节炎',
+      '红肿热痛',
+      '发热寒战',
+      '急诊红旗',
+      '穿刺抽液',
+      'septic arthritis',
+      'red flag',
+      'hot swollen joint',
+    ],
+    zh: {
+      term: '急性红肿热痛 + 发热：必排化脓性关节炎急诊红旗',
+      shortAnswer:
+        '单侧膝关节突发剧烈红肿、皮温滚烫且伴有全身发热（≥38.0–38.5℃）或寒战时，必须立刻急诊排查细菌感染引起的急性化脓性关节炎，绝不能当普通痛风在家硬扛！',
+      mechanism:
+        '化脓性关节炎外观可与急性痛风高度相似，但细菌毒素与中性粒细胞释放的蛋白酶可在 24–48 小时内不可逆溶毁透明软骨并威胁生命；唯有急诊医生检查及必要时无菌关节液化验能准确鉴别。',
+      dailyTip: '铁律：红肿滚烫的膝盖一旦叠加发热或寒战，立刻前往急诊，不拖延、不盲目热敷或自行吞止痛退烧药掩盖病情。',
+    },
+    en: {
+      term: 'Hot Swollen Joint + Fever: Urgent Septic Arthritis Red Flag',
+      shortAnswer:
+        'An acutely red, hot, severely swollen knee accompanied by fever (≥38.0–38.5°C) or chills is a medical emergency—go straight to the ER to rule out bacterial septic arthritis rather than assuming routine gout.',
+      mechanism:
+        'Septic arthritis can closely mimic an acute gout flare on the outside, yet bacterial toxins and inflammatory enzymes can permanently destroy articular cartilage within 24–48 hours and cause sepsis. Clinical assessment and sterile joint fluid testing are essential.',
+      dailyTip: 'Ironclad rule: hot swollen knee + fever or chills = immediate ER evaluation—never wait it out at home.',
+    },
+  },
+
+  // ===================== COLON =====================
+  {
+    id: 'colon-water-reabsorption-bristol',
+    organ: 'colon',
+    keywords: [
+      '布里斯托',
+      '布里斯托分型',
+      '水分回吸收',
+      '结肠袋',
+      '半月襞',
+      'bristol',
+      'haustra',
+      'water reabsorption',
+      'chyme',
+    ],
+    zh: {
+      term: '结肠水分回吸收与布里斯托大便分型（Bristol Scale）',
+      shortAnswer:
+        '每天约 1500 mL 液态食糜进入结肠，黏膜主动泵回钠并渗透回吸约 1350 mL 水分；布里斯托 1–7 型直观反映水分回收是否适度（3.5–4.5 型柔软香蕉状最理想）。',
+      mechanism:
+        '结肠袋与半月襞通过慢节律分节搅拌延长食糜与黏膜接触时间：停留 24–36 小时回收 ~1350 mL 水得成形软便；超过 65 小时过度抽干（>1460 mL）沦为 1–2 型羊粪便秘，短于 10 小时回收不足（<850 mL）则成 6–7 型水样腹泻。',
+      dailyTip: '日常如厕后扫一眼大便形态，就是最直接免费的“结肠吸水节律仪表盘”。',
+    },
+    en: {
+      term: 'Colonic Water Reabsorption & Bristol Stool Scale',
+      shortAnswer:
+        'The colon reclaims ~1350 mL/day of water from ~1500 mL liquid chyme; the 1–7 Bristol Scale directly reflects net hydration (Types 3.5–4.5 smooth soft sausage are optimal).',
+      mechanism:
+        'Active epithelial Na+ transport pulls water osmotically into mesenteric veins. Optimal 24–36 h transit yields formed soft stool; >65 h over-extracts water into hard Bristol 1–2 pellets, while <10 h leaves watery Bristol 6–7 diarrhea.',
+      dailyTip: 'A quick glance at stool form is a free daily dashboard of your hydration, fiber, and colonic transit pace.',
+    },
+  },
+  {
+    id: 'colon-scfa-butyrate-microbiota',
+    organ: 'colon',
+    keywords: [
+      '丁酸',
+      '短链脂肪酸',
+      'SCFA',
+      '膳食纤维',
+      '肠道菌群',
+      '益生元',
+      'butyrate',
+      'microbiota',
+      'dietary fiber',
+      'prebiotic',
+    ],
+    zh: {
+      term: '膳食纤维、肠道菌群与丁酸（SCFA）',
+      shortAnswer:
+        '人体无法直接消化膳食纤维，但结肠共生厌氧菌会将其发酵为短链脂肪酸——核心代表“丁酸”直接为结肠上皮细胞提供约 70% 的能量并抑制黏膜慢性炎症。',
+      mechanism:
+        '摄入 25–35 g/天多样化蔬果全谷豆类时，结肠腔内丁酸浓度稳定在 15–25 mM，促进上皮紧密连接与杯状细胞分泌黏液；若长期低纤维，菌群产丁酸骤降（<8 mM）并被迫反向降解宿主黏液屏障。',
+      dailyTip: '益生元（天然植物纤维）是菌群的“口粮”——先喂饱自带的好菌，比盲目吞单株补剂更持久。',
+    },
+    en: {
+      term: 'Dietary Fiber, Microbiota & Butyrate (SCFA)',
+      shortAnswer:
+        'Undigested plant fiber is fermented by colonic commensal bacteria into short-chain fatty acids—chiefly butyrate, which supplies ~70% of colonocyte energy and calms mucosal inflammation.',
+      mechanism:
+        'At 25–35 g/day fiber intake, luminal butyrate reaches 15–25 mM, reinforcing tight junctions and goblet-cell mucin output; chronic fiber deprivation drops butyrate <8 mM and drives microbes to erode host mucus.',
+      dailyTip: 'Diverse whole vegetables, whole grains, and legumes are the daily fuel that keeps native beneficial flora thriving.',
+    },
+  },
+  {
+    id: 'colon-crypt-dual-mucus-barrier',
+    organ: 'colon',
+    keywords: [
+      '结肠隐窝',
+      'Lieberkuhn',
+      '杯状细胞',
+      '双层黏液',
+      '黏液屏障',
+      'crypt',
+      'goblet cell',
+      'mucus barrier',
+      'mucin',
+    ],
+    zh: {
+      term: '结肠隐窝（Lieberkühn 隐窝）、杯状细胞与双层黏液屏障',
+      shortAnswer:
+        '结肠黏膜表面布满试管状下陷的隐窝，其壁上密集的杯状细胞不断分泌黏蛋白（MUC2），在肠壁表面铺就“内层致密无菌 + 外层共生菌栖息”的双层防护墙。',
+      mechanism:
+        '内层黏液孔隙极细，能把万亿肠道细菌稳稳挡在距离上皮细胞几十微米之外，既允许水分、电解质和丁酸自由穿过，又防止细菌直接贴壁引发免疫风暴与隐窝干细胞损伤。',
+      dailyTip: '规律高纤饮食与避免滥用广谱抗生素，是守住结肠双层黏液屏障的两大基石。',
+    },
+    en: {
+      term: 'Crypts of Lieberkuhn, Goblet Cells & Dual Mucus Barrier',
+      shortAnswer:
+        'Tubular mucosal crypts lined with goblet cells secrete MUC2 mucin to build a dual shield: a dense bacteria-free inner layer protecting colonocytes and a looser outer layer housing commensals.',
+      mechanism:
+        'The tight inner gel physically keeps trillions of luminal microbes away from epithelial surfaces while allowing water, electrolytes, and butyrate to diffuse freely into crypt cells.',
+      dailyTip: 'Consistent dietary fiber and avoiding unnecessary broad-spectrum antibiotics help keep this dual barrier resilient.',
+    },
+  },
+  {
+    id: 'colon-ors-diarrhea-dehydration',
+    organ: 'colon',
+    keywords: [
+      '口服补液盐',
+      'ORS',
+      '渗透性腹泻',
+      '腹泻脱水',
+      '电解质',
+      'oral rehydration',
+      'diarrhea',
+      'dehydration',
+    ],
+    zh: {
+      term: '急性腹泻与口服补液盐（ORS）机制',
+      shortAnswer:
+        '腹泻时结肠来不及回收水分会导致水、钠、钾急速流失；标准口服补液盐利用肠道 SGLT1 钠-葡萄糖共转运体，在腹泻期仍能高效拉动水分与电解质回吸收入血。',
+      mechanism:
+        '肠上皮的 SGLT1 通道每转运 1 分子葡萄糖同时带入 2 分子钠离子并牵引水分渗透进入血液，即使在感染毒素刺激分泌的腹泻状态下仍保持活性，因此少量多次喝 ORS 远比单喝白开水或含糖饮料更防休克。',
+      dailyTip: '拉肚子最怕脱水而非“饿一顿”；若出现高热、脓血便、剧烈腹痛或少尿头晕，必须立即就医。',
+    },
+    en: {
+      term: 'Acute Diarrhea & Oral Rehydration Solution (ORS)',
+      shortAnswer:
+        'Rapid diarrhea prevents colonic water uptake, causing fast fluid/electrolyte loss; balanced ORS harnesses intact intestinal SGLT1 sodium-glucose cotransporters to pull water safely back into blood.',
+      mechanism:
+        'Even during secretory or osmotic diarrhea, pairing precise sodium and glucose concentrations activates SGLT1 uptake, outperforming plain water or sugary drinks in preventing dehydration and hypokalemia.',
+      dailyTip: 'Hydration beats fasting during diarrhea—and high fever, bloody stools, severe pain, or low urine output require urgent care.',
+    },
+  },
+  {
+    id: 'colon-adenoma-colonoscopy-screening',
+    organ: 'colon',
+    keywords: [
+      '腺瘤',
+      '腺瘤性息肉',
+      '有蒂息肉',
+      '无蒂息肉',
+      '结肠镜',
+      '肠镜早筛',
+      '便血',
+      'adenoma',
+      'polyp',
+      'colonoscopy',
+      'hematochezia',
+    ],
+    zh: {
+      term: '腺瘤性息肉演变窗口与 45 岁起结肠镜早筛',
+      shortAnswer:
+        '绝大多数结直肠癌并非突然出现，而是从无痛的良性腺瘤性息肉历经 5–10 年缓慢演变而来；一般风险人群从 45 岁起定期做结肠镜，可在癌变前直接镜下切除息肉。',
+      mechanism:
+        '结肠隐窝底部干细胞在长期慢性炎症与基因突变累积下形成向肠腔突出的有蒂或无蒂腺瘤；早期不引起疼痛或梗阻，因此依靠年龄筛查与对便血、持续排便习惯改变、消瘦贫血等红旗信号的高度警觉至关重要。',
+      dailyTip: '便血绝不能默认只是痔疮；年满 45 岁（有直系亲属肠癌史更早）把结肠镜纳入常规体检，性价比极高。',
+    },
+    en: {
+      term: 'Adenoma-Carcinoma Sequence & Age-45+ Colonoscopy Screening',
+      shortAnswer:
+        'Most colorectal cancers evolve slowly over 5–10+ years from painless benign adenomatous polyps; routine screening starting at age 45 lets colonoscopy spot and remove polyps before cancer develops.',
+      mechanism:
+        'Accumulated crypt stem-cell mutations generate pedunculated or sessile adenomas projecting into the lumen. Because early lesions are typically silent, age-based screening and prompt workup of hematochezia, persistent bowel shifts, weight loss, or anemia are key.',
+      dailyTip: 'Never assume rectal bleeding is merely hemorrhoids; schedule baseline screening at age 45+ (earlier with family history).',
+    },
+  },
+
+  // ===================== SINUS =====================
+  {
+    id: 'sinus-ostiomeatal-complex',
+    organ: 'sinus',
+    keywords: [
+      '窦口鼻道复合体',
+      'OMC',
+      '上颌窦开口',
+      '泊肃叶',
+      'r^4',
+      'ostiomeatal complex',
+      'sinus ostium',
+      'poiseuille',
+    ],
+    zh: {
+      term: '窦口鼻道复合体（OMC）与泊肃叶 r⁴ 陡崖',
+      shortAnswer:
+        '额窦、前组筛窦与上颌窦共同汇入中鼻道的一处 2–4 mm 狭小引流立交桥；由于流体导通率与半径四次方（r⁴）成正比，黏膜轻度水肿即可让引流通气断崖塌方。',
+      mechanism:
+        '半径缩窄为原来的 70% 时，0.7⁴ ≈ 24%，通气引流能力瞬间跌掉四分之三！因此 OMC 是各类鼻窦炎和真空性窦闷最核心的解剖瓶颈。',
+      dailyTip: '过敏或感冒初期趁水肿尚轻时温和等渗洗鼻与湿化，能有效防止窦口滑过 r⁴ 堵塞拐点。',
+    },
+    en: {
+      term: 'Ostiomeatal Complex (OMC) & Poiseuille r⁴ Cliff',
+      shortAnswer:
+        'The narrow 2–4 mm shared drainage crossroads in the middle meatus serving the frontal, anterior ethmoid, and maxillary sinuses—where Poiseuille’s r⁴ law turns modest swelling into abrupt blockage.',
+      mechanism:
+        'Reducing ostium radius to 70% drops conductance to 0.7⁴ ≈ 24%, explaining why slight mucosal edema rapidly seals sinus ventilation and drainage.',
+      dailyTip: 'Early gentle isotonic saline care during mild flares helps keep OMC patency safely above the collapse threshold.',
+    },
+  },
+  {
+    id: 'sinus-mucociliary-escalator',
+    organ: 'sinus',
+    keywords: [
+      '黏液纤毛扶梯',
+      '纤毛摆频',
+      '溶胶层',
+      '凝胶层',
+      '逆重力',
+      'mucociliary escalator',
+      'ciliary beat',
+      'periciliary sol',
+    ],
+    zh: {
+      term: '黏液-纤毛扶梯（12–15 Hz 逆重力清运）',
+      shortAnswer:
+        '鼻窦与鼻腔表面由“底层水样溶胶层 + 顶层黏液凝胶毯 + 12–15 Hz 节律摆动纤毛”组成的自动清洁传送带，能把上颌窦底部的黏液逆重力推向高位自然窦口排出。',
+      mechanism:
+        '上颌窦自然开口位于内侧壁高处而非最低点，无法靠重力流干；干冷脱水或重度炎症会抽干水样层、令纤毛摆频跌破 6 Hz，导致分泌物蓄积变稠。',
+      dailyTip: '保持室内湿度 45%–55%、充足饮水及 37℃ 等渗盐水护理，核心就是保护纤毛脚下的水样溶胶层。',
+    },
+    en: {
+      term: 'Mucociliary Escalator (12–15 Hz Uphill Clearance)',
+      shortAnswer:
+        'A self-cleaning conveyor of cilia beating 12–15 times per second inside a watery periciliary sol layer to push an overlying dust-trapping mucus gel blanket uphill out of the maxillary sinus ostium.',
+      mechanism:
+        'Because the maxillary ostium sits high on the medial wall, gravity cannot drain the sinus; cold dry air dehydrates the sol layer and slows cilia below 6 Hz, causing mucus stasis.',
+      dailyTip: 'Indoor humidity (45%–55%), hydration, and lukewarm isotonic saline preserve the watery layer cilia need to beat.',
+    },
+  },
+  {
+    id: 'sinus-turbinates-nasal-cycle',
+    organ: 'sinus',
+    keywords: [
+      '鼻甲',
+      '下鼻甲',
+      '静脉海绵体',
+      '鼻周期',
+      'turbinate',
+      'concha',
+      'nasal cycle',
+      'venous plexus',
+    ],
+    zh: {
+      term: '三对卷曲鼻甲与生理性“鼻周期”',
+      shortAnswer:
+        '鼻腔侧壁伸出的上、中、下三对海螺状卷曲结构，借下鼻甲丰富的静脉海绵体丛将干冷空气瞬间加温至近 37℃ 并加湿至近饱和，同时左右交替微调通气形成正常“鼻周期”。',
+      mechanism:
+        '自主神经每 2–6 小时令左右下鼻甲海绵体温和交替充血与收缩，使两侧黏膜轮流承担主力加温加湿并获得湿润修复，因此轻微左右交替微堵属正常生理现象。',
+      dailyTip: '过敏或感冒时下鼻甲海绵体剧烈肿胀会让鼻腔阻力成倍飙升，切勿自行长期依赖不明缩血管滴鼻液以免诱发反跳肿胀。',
+    },
+    en: {
+      term: 'Scrolled Nasal Turbinates & Physiological Nasal Cycle',
+      shortAnswer:
+        'Three paired curved lateral-wall shelves whose rich venous erectile plexuses warm and humidify inspired air near 37°C while alternating mild fullness every 2–6 hours in a normal nasal cycle.',
+      mechanism:
+        'Autonomic alternating engorgement lets each side of the nose share air-conditioning workload and recover mucosal moisture without compromising total airflow.',
+      dailyTip: 'Normal alternating slight tightness is distinct from persistent obstruction; avoid unguided chronic use of topical decongestants.',
+    },
+  },
+  {
+    id: 'sinus-kiesselbach-plexus',
+    organ: 'sinus',
+    keywords: [
+      '利特尔区',
+      'Kiesselbach',
+      '鼻出血',
+      '流鼻血',
+      '动脉丛',
+      'little area',
+      'epistaxis',
+    ],
+    zh: {
+      term: '利特尔区（Kiesselbach 动脉丛）与前鼻出血',
+      shortAnswer:
+        '位于鼻中隔前下方、多支动脉末端交汇而成的浅表微血管网，黏膜菲薄且直面干冷气流，是日常 90% 左右前鼻出血的常见部位。',
+      mechanism:
+        '空气过度干燥结痂或手指揉抠容易撕裂表浅微血管；急救止血应身体微前倾低头、用拇食指捏紧鼻翼软骨部持续压迫 10 分钟，而非仰头让血倒流呛咳。',
+      dailyTip: '若反复单侧鼻涕带血丝（非单纯干燥擦破）或压迫 15–20 分钟仍血流不止，应及时耳鼻喉科就诊。',
+    },
+    en: {
+      term: 'Kiesselbach’s Arterial Plexus (Little’s Area)',
+      shortAnswer:
+        'A superficial network of converging arteries on the anterior-inferior nasal septum covered by thin mucosa—responsible for roughly 90% of routine anterior nosebleeds.',
+      mechanism:
+        'Dry crusting or nose picking easily abrades these superficial vessels; first aid leans forward (never tilted back) while pinching the soft nasal wings firmly for 10 continuous minutes.',
+      dailyTip: 'Persistent unilateral blood-streaked mucus or bleeding that will not stop after 15–20 minutes of firm pressure needs ENT evaluation.',
+    },
+  },
+  {
+    id: 'sinus-eustachian-reflux-saline',
+    organ: 'sinus',
+    keywords: [
+      '咽鼓管',
+      '洗鼻',
+      '等渗盐水',
+      '擤鼻涕',
+      '中耳反流',
+      'eustachian tube',
+      'saline irrigation',
+      'nose blowing',
+    ],
+    zh: {
+      term: '咽鼓管咽口保护与安全等渗洗鼻',
+      shortAnswer:
+        '咽鼓管咽口开在鼻咽部侧壁、直通中耳鼓室；双侧紧捏猛擤或高压硬冲会把鼻咽高压分泌物反向压入中耳，安全洗鼻必须张嘴前倾、轻柔低压力并使用 37℃ 无菌/煮沸放凉等渗盐水。',
+      mechanism:
+        '张嘴微低头可让软腭自然封闭口腔通路并避免吞咽/憋压动作，使等渗盐水顺着重力从上侧鼻孔流入、经后鼻孔绕过鼻中隔后缘由下侧鼻孔温和流出，不向咽鼓管加压。',
+      dailyTip: '单侧鼻孔完全堵死时切忌用力猛挤洗鼻瓶；洗鼻用水严禁使用未煮沸的生自来水。',
+    },
+    en: {
+      term: 'Eustachian Tube Protection & Safe Isotonic Saline Irrigation',
+      shortAnswer:
+        'The Eustachian tubes open in the lateral nasopharynx straight to the middle ear; forceful bilateral blowing or high-pressure squeezing drives secretions backward, whereas open-mouth gentle ~37°C isotonic rinsing stays low-pressure and safe.',
+      mechanism:
+        'Leaning forward with the mouth gently open elevates the soft palate and prevents pressure spikes, letting lukewarm isotonic saline loop cleanly behind the septum and drain out the opposite nostril.',
+      dailyTip: 'Never use raw tap water for nasal rinsing, and never squeeze forcefully against a completely sealed nostril.',
+    },
+  },
+  // ===================== 24. BLADDER =====================
+  {
+    id: 'bladder-laplace-compliance',
+    organ: 'bladder',
+    keywords: ['顺应性', '拉普拉斯', '逼尿肌', 'compliance', 'Laplace', 'detrusor'],
+    zh: {
+      term: '膀胱顺应性与拉普拉斯定律',
+      shortAnswer: '逼尿肌在充盈 100–380 mL 时通过平滑肌适应性舒张维持低内压平台的能力。',
+      mechanism:
+        '根据拉普拉斯公式 P = 2T / r，随着充盈半径 r 增大，逼尿肌通过肌丝重排使壁张力 T 仅轻微上升，从而在容积增加数百毫升时把膀胱内压稳定在 8–15 cmH₂O，保护上尿路免受高压反流。',
+      dailyTip: '不要频繁把膀胱撑到极限（>450–500 mL），长期超负荷牵拉会损伤逼尿肌弹性并增加残余尿。',
+    },
+    en: {
+      term: 'Bladder Compliance & Law of Laplace',
+      shortAnswer: "The detrusor's ability to accommodate 100–380 mL of urine with minimal pressure rise.",
+      mechanism:
+        "By Laplace's relation P = 2T / r, adaptive smooth muscle relaxation matches wall tension T to expanding radius r, keeping intravesical pressure flat at 8–15 cmH2O and shielding the kidneys from back-pressure.",
+      dailyTip: 'Avoid routinely stretching the bladder past 450–500 mL, which degrades detrusor tone and elevates residual urine.',
+    },
+  },
+  {
+    id: 'bladder-trigone-antireflux',
+    organ: 'bladder',
+    keywords: ['膀胱三角区', '输尿管口', '抗反流', 'trigone', 'ureteral orifice', 'reflux'],
+    zh: {
+      term: '膀胱三角区与壁内抗反流机制',
+      shortAnswer: '位于膀胱后下壁、衔接左右输尿管口与尿道内口的光滑无皱襞倒三角区域。',
+      mechanism:
+        '双侧输尿管斜行穿过膀胱后壁肌层约 1.5–2 cm 后才开口于三角区两上角。当膀胱充盈或排尿内压升高时，肌壁自然压扁这段壁内隧道，形成单向活瓣防止尿液逆流回肾盂；同时三角区神经感受器高度密集，是炎症与结石刺激最敏感的部位。',
+      dailyTip: '出现持续尿频尿急、排尿末刺痛，往往是膀胱三角区黏膜充血激惹的典型信号。',
+    },
+    en: {
+      term: 'Bladder Trigone & Intramural Anti-Reflux Valve',
+      shortAnswer: 'The smooth, wrinkle-free posterior triangle linking both ureteral orifices to the internal urethral orifice.',
+      mechanism:
+        'Each ureter tunnels obliquely through the detrusor wall before opening at the upper trigone corners; rising intravesical pressure compresses this intramural segment like a one-way valve against reflux. Rich sensory innervation makes the trigone exquisitely sensitive to inflammation or stones.',
+      dailyTip: 'Urgency and end-of-void burning typically reflect irritation of the densely innervated trigone mucosa.',
+    },
+  },
+  {
+    id: 'bladder-cystometrogram',
+    organ: 'bladder',
+    keywords: ['膀胱测压曲线', '排尿反射', 'cystometrogram', 'micturition reflex'],
+    zh: {
+      term: '膀胱测压曲线（Cystometrogram）',
+      shortAnswer: '记录膀胱充盈容积与腔内压对应关系的经典生理曲线。',
+      mechanism:
+        '曲线呈典型三段形态：初充盈微升（0–50 mL）→ 平坦低压顺应性平台（50–380 mL，约 8–15 cmH₂O）→ 越过 ~400 mL 排尿反射阈值后的陡升段，盆神经牵张传入激活骶髓排尿中枢并触发逼尿肌收缩波。',
+      dailyTip: '在初尿意到中等尿意之间（200–350 mL）排尿最符合顺应性曲线的省力区间。',
+    },
+    en: {
+      term: 'Cystometrogram & Micturition Reflex',
+      shortAnswer: 'The classic pressure-volume plot tracing intravesical pressure during bladder filling.',
+      mechanism:
+        'It features an initial rise (0–50 mL), a flat compliance plateau (50–380 mL at 8–15 cmH2O), and a steep upswing past ~400 mL where stretch afferents engage the sacral micturition reflex.',
+      dailyTip: 'Voiding in the 200–350 mL comfort zone keeps bladder pressure low and detrusor workload minimal.',
+    },
+  },
+  {
+    id: 'bladder-oxalate-supersaturation',
+    organ: 'bladder',
+    keywords: ['草酸钙', '过饱和度', '结晶', '结石成核', 'oxalate', 'supersaturation', 'calculus'],
+    zh: {
+      term: '草酸钙相对过饱和度与结石成核',
+      shortAnswer: '衡量尿液中草酸与钙离子是否超过溶解度极限而自发析出晶体的指标。',
+      mechanism:
+        '相对过饱和指数 RS > 1.0 时溶液失稳，先析出八面体/双锥形草酸钙微晶；若持续少饮水、高钠高草酸饮食且排空缓慢，微晶不断聚集长大至 RS > 1.65 区间形成棘状结石，滑入膀胱颈或输尿管即可造成剧痛或梗阻。',
+      dailyTip: '保持全天足量饮水与低盐饮食，比盲目戒奶更能有效压低尿液草酸钙过饱和度。',
+    },
+    en: {
+      term: 'Calcium Oxalate Relative Supersaturation',
+      shortAnswer: 'An index measuring whether urinary calcium and oxalate exceed solubility and precipitate crystals.',
+      mechanism:
+        'Above RS = 1.0, polyhedral micro-crystals nucleate; sustained dehydration, high sodium/oxalate intake, and urinary stasis push RS above 1.65, driving crystal aggregation into spiculated calculi.',
+      dailyTip: 'Consistent hydration and sodium moderation lower supersaturation far more effectively than eliminating dietary calcium.',
+    },
+  },
+  {
+    id: 'bladder-washout-residual',
+    organ: 'bladder',
+    keywords: ['残余尿', '机械冲刷', '上行感染', 'residual urine', 'washout', 'UTI'],
+    zh: {
+      term: '排尿机械冲刷与残余尿滞留',
+      shortAnswer: '排尿后膀胱内未能排净的滞留尿量（正常 <15 mL）及其对菌群清除的影响。',
+      mechanism:
+        '健康尿路依靠每 2–3.5 小时一次的彻底排空，以尿流剪切力带走经尿道口逆行附着的大肠杆菌等菌群。长期憋尿或出口梗阻使残余尿升至 50–120 mL，滞留尿液为细菌提供恒温培养基，显著推高急性膀胱炎与逆行肾盂肾炎风险。',
+      dailyTip: '排尿时放松盆底不仓促中断，配合规律饮水，是维持极低残余尿与高冲刷效率的关键。',
+    },
+    en: {
+      term: 'Voiding Washout & Post-Void Residual Urine',
+      shortAnswer: 'The volume remaining after urination (normal <15 mL) and its role in bacterial clearance.',
+      mechanism:
+        'Regular complete emptying every 2–3.5 hours flushes ascending urethral bacteria away. Over-distension or outlet blockage leaves 50–120 mL of stagnant residual urine that accelerates bacterial doubling and ascending UTI risk.',
+      dailyTip: 'Avoid rushing urination or habitual multi-hour holding to preserve low residual volume and steady washout.',
+    },
+  },
+  // ===================== 25. BONE =====================
+  {
+    id: 'wolff-law-sclerostin',
+    organ: 'bone',
+    keywords: ['Wolff定律', '硬化素', 'Sclerostin', '负重', '力学刺激', '成骨'],
+    zh: {
+      term: 'Wolff 定律与硬化素（Sclerostin）',
+      shortAnswer: '骨骼会按所承受的力学应力方向定向加粗骨小梁，长期缺乏负重则会主动拆减骨量。',
+      mechanism:
+        '步行、跳跃和抗阻训练使骨微管内液体产生剪切力，唤醒包埋在骨基质中的骨细胞，下调硬化素（Sclerostin）分泌，解除对 Wnt/β-catenin 通路的抑制，从而促进成骨细胞沿主压与主张应力轨迹铺设新骨。',
+      dailyTip: '把快走与每周 2–3 次抗阻训练结合，比单纯静态补钙更能把矿物质“锁”进承力骨小梁。',
+    },
+    en: {
+      term: "Wolff's Law & Sclerostin",
+      shortAnswer: 'Bone continuously adapts its internal trabecular architecture along lines of mechanical stress—strengthening under load and thinning during disuse.',
+      mechanism:
+        'Dynamic weight-bearing drives canalicular fluid shear across osteocytes, suppressing sclerostin release and unlocking Wnt/beta-catenin signaling to stimulate osteoblast bone formation along principal stress arcades.',
+      dailyTip: 'Combine brisk walking with 2–3 weekly resistance sessions so mechanical strain directs minerals into load-bearing bone.',
+    },
+  },
+  {
+    id: 'bmu-rankl-opg',
+    organ: 'bone',
+    keywords: ['BMU', 'RANKL', 'OPG', '破骨细胞', '成骨细胞', '骨重塑'],
+    zh: {
+      term: 'BMU 偶联重塑与 RANKL/OPG 比值',
+      shortAnswer: '破骨「拆旧」与成骨「填新」构成的动态平衡开关，RANKL 越高破骨越猛。',
+      mechanism:
+        '基本多细胞单位（BMU）先由多核破骨细胞在骨表面溶出 Howship 吸收陷窝，再由成骨细胞填补类骨质并矿化。雌激素通过上调护骨素（OPG）中和 RANKL 来约束破骨；绝经后雌激素骤降或糖皮质激素会推高 RANKL/OPG 比值，造成持续骨流失。',
+      dailyTip: '围绝经期及长期使用激素人群需格外重视骨量监测与日常抗阻、防跌倒管理。',
+    },
+    en: {
+      term: 'BMU Coupling & RANKL/OPG Ratio',
+      shortAnswer: 'The molecular thermostat balancing osteoclast bone demolition against osteoblast reconstruction.',
+      mechanism:
+        'Inside each Basic Multicellular Unit (BMU), osteoclasts carve Howship resorption lacunae before osteoblasts refill osteoid. Estrogen boosts decoy receptor OPG to restrain RANKL; postmenopausal estrogen drop or steroids raise RANKL/OPG and drive net resorption.',
+      dailyTip: 'Postmenopausal adults and long-term steroid users benefit from proactive DXA tracking and resistance exercise.',
+    },
+  },
+  {
+    id: 'ca-vitd-pth-axis',
+    organ: 'bone',
+    keywords: ['甲状旁腺素', 'PTH', '维生素D', '钙', '继发甲旁亢', '血钙'],
+    zh: {
+      term: '钙–维生素 D–甲状旁腺素（PTH）轴',
+      shortAnswer: '身体为死守血钙稳定而设的负反馈轴，钙维D不足时会以「拆骨补血钙」为代价。',
+      mechanism:
+        '活性维生素 D（1,25-(OH)₂D₃）负责打开肠道钙吸收通道。若摄入不足或长期缺乏日照，血钙轻度下行即触发甲状旁腺分泌 PTH，刺激破骨释放骨钙并减少肾脏排钙，导致血钙看似正常却持续掏空骨库。',
+      dailyTip: '优先保证奶制品、豆腐和深绿叶菜等膳食钙，并搭配温和户外日照以维持维生素 D 水平。',
+    },
+    en: {
+      term: 'Calcium–Vitamin D–PTH Axis',
+      shortAnswer: 'A homeostatic feedback loop that protects blood calcium even at the expense of dismantling skeletal mineral.',
+      mechanism:
+        'Active vitamin D (calcitriol) drives intestinal calcium absorption. When calcium or vitamin D runs low, parathyroid hormone (PTH) rises, accelerating osteoclast resorption to keep serum calcium normal while gradually emptying trabecular reserves.',
+      dailyTip: 'Pair calcium-rich foods with sensible daylight exposure so dietary calcium is actually absorbed.',
+    },
+  },
+  {
+    id: 'who-bmd-tscore',
+    organ: 'bone',
+    keywords: ['T值', '骨密度', 'DXA', 'WHO', '骨量减少', '骨质疏松'],
+    zh: {
+      term: 'WHO 骨密度 T 值标准',
+      shortAnswer: '将受检者骨密度与健康青年峰值均值比较的标准差（SD）刻度。',
+      mechanism:
+        '通过双能 X 线吸收测定法（DXA）测量腰椎与股骨近端骨密度：T ≥ -1.0 SD 属正常；-1.0 ~ -2.5 SD 为骨量减少（Osteopenia）；T ≤ -2.5 SD 达骨质疏松阈值（Osteoporosis）；若伴脆性骨折则属重度骨质疏松。',
+      dailyTip: '超声测脚跟只能作初筛参考，评估真实骨折风险应以医院规范 DXA 报告为准。',
+    },
+    en: {
+      term: 'WHO BMD T-Score Criteria',
+      shortAnswer: 'A standard-deviation (SD) benchmark comparing bone mineral density against healthy young-adult peak bone mass.',
+      mechanism:
+        'Measured via dual-energy X-ray absorptiometry (DXA) at hip and lumbar spine: T >= -1.0 SD is normal, -1.0 to -2.5 SD defines osteopenia, and T <= -2.5 SD defines osteoporosis (severe when accompanied by fragility fracture).',
+      dailyTip: 'Heel ultrasound is only a rough screen; central hip/spine DXA is the clinical standard for tracking bone density.',
+    },
+  },
+  {
+    id: 'gibson-ashby-porosity',
+    organ: 'bone',
+    keywords: ['抗压强度', '孔隙率', '骨小梁', '平方律', '脆性骨折', 'Gibson-Ashby'],
+    zh: {
+      term: '松质骨孔隙率与抗压强度平方律',
+      shortAnswer: '骨密度每掉一小截，抗压强度按平方断崖式暴跌，横向细小梁断裂是脆性核心。',
+      mechanism:
+        '松质骨符合多孔固体 Gibson-Ashby 力学关系（抗压强度近似正比于表观密度平方）。正常松质骨孔隙率约 58–68%；当破骨穿孔使孔隙率升至 78% 以上，失去横向拉结的纵梁极易受压屈曲，轻度跌倒即可骨折。',
+      dailyTip: '骨量偏低人群除了补足营养与肌力，更要同步消除浴室湿滑、松动地毯等跌倒隐患。',
+    },
+    en: {
+      term: 'Trabecular Porosity & Quadratic Strength Law',
+      shortAnswer: 'Spongy bone strength falls nonlinearly—roughly with the square of apparent density—making strut perforation disproportionately hazardous.',
+      mechanism:
+        'Following Gibson-Ashby cellular solid mechanics, healthy cancellous bone has ~58–68% porosity. Once osteoclasts perforate transverse tie-struts and porosity climbs past 78%, remaining vertical struts buckle easily under minor fall loads.',
+      dailyTip: 'For low bone mass, pairing muscle/balance training with home fall-proofing directly protects fragile trabeculae.',
+    },
+  },
+  // ===================== 26. MUSCLE =====================
+  {
+    id: 'sarcomere-zline',
+    organ: 'muscle',
+    keywords: ['肌节', 'Z线', 'A带', 'I带', 'sarcomere', 'Z-line'],
+    zh: {
+      term: '肌节与 Z 线（Sarcomere & Z-Line）',
+      shortAnswer: '骨骼肌最基本的收缩功能单元，两侧由 Z 线锚定细肌丝，中间为粗细肌丝交错的明暗横纹。',
+      mechanism:
+        '每条肌原纤维由数百个肌节首尾相连组成。收缩时粗肌丝（肌球蛋白，构成暗带 A 带）消耗 ATP 牵拉细肌丝（肌动蛋白，构成明带 I 带）向中央滑行，拉近两侧 Z 线；但在大负荷离心拉长时，Z 线承受最高机械剪切，最先出现锯齿状微撕裂（Z-line streaming）。',
+      dailyTip: '循序渐进提升训练负荷能让 Z 线及细胞骨架逐步加固，避免一次性突击大重量导致严重微撕裂。',
+    },
+    en: {
+      term: 'Sarcomere & Z-Line',
+      shortAnswer: 'The fundamental contractile unit of skeletal muscle, bounded by Z-discs anchoring actin filaments between alternating A- and I-bands.',
+      mechanism:
+        "Myofibrils stack hundreds of sarcomeres in series. Myosin cross-bridges (A-band) hydrolyze ATP to pull actin filaments (I-band) inward, shortening the distance between Z-lines. Under high eccentric stretch, Z-lines bear peak mechanical shear and are the first site of zigzag 'Z-line streaming' microtears.",
+      dailyTip: 'Gradual load progression reinforces sarcomere cytoskeletons and reduces abrupt micro-disruption.',
+    },
+  },
+  {
+    id: 'eccentric-doms',
+    organ: 'muscle',
+    keywords: ['离心收缩', 'DOMS', '延迟性酸痛', '乳酸', 'eccentric'],
+    zh: {
+      term: '离心收缩与延迟性肌肉酸痛（DOMS）',
+      shortAnswer: '肌肉边发力边被拉长的刹车式收缩，其微撕裂后 24–72 小时达峰的修复炎症才是 DOMS 真因。',
+      mechanism:
+        '下坡跑、慢放杠铃等离心动作单位肌纤维承受的机械张力高于向心发力，易引起 Z 线微撕裂和局部轻度水肿。免疫细胞清理受损蛋白并释放前列腺素等致敏介质需要时间，因此酸痛在 24–72 小时才达到顶峰，而非运动后 1 小时内就已清除的乳酸。',
+      dailyTip: '面对 DOMS，温和步行、足量补水蛋白和睡眠比暴力拍打按压更有助于恢复。',
+    },
+    en: {
+      term: 'Eccentric Contraction & DOMS',
+      shortAnswer: 'Forceful lengthening under load whose Z-line microtears trigger a 24–72 h inflammatory soreness peak—not trapped lactic acid.',
+      mechanism:
+        'Eccentric braking (downhill running, slow lowering) imposes higher tension per active fiber than concentric lifting, disrupting Z-lines and triggering delayed macrophage cleanup and nociceptor sensitization peaking at 24–72 h, long after blood lactate returns to baseline (~1 h).',
+      dailyTip: 'Light active movement, hydration, protein, and sleep resolve DOMS faster than aggressive deep pummeling.',
+    },
+  },
+  {
+    id: 'nmj-motor-cramp',
+    organ: 'muscle',
+    keywords: ['运动终板', 'NMJ', '抽筋', '痉挛', '高尔基腱器官', 'cramp'],
+    zh: {
+      term: '运动终板（NMJ）与神经源性抽筋',
+      shortAnswer: '运动神经轴突末梢与肌膜交界的突触结构；疲劳脱水致脊髓抑制失衡时，此处高频放电引发抽筋。',
+      mechanism:
+        '正常收缩时，肌梭（Ia）负责兴奋募集，高尔基腱器官（Ib）负责防拉伤制动。当局部疲劳叠加脱水与电解质失衡时，Ia 兴奋飙升而 Ib 抑制减弱，脊髓 α 运动神经元持续高频放电并在 NMJ 释放乙酰胆碱，导致受累肌束强直痉挛。',
+      dailyTip: '抽筋当下做缓慢持续的反向拉伸，可激活高尔基腱器官的 Ib 抑制反射让痉挛迅速松解。',
+    },
+    en: {
+      term: 'Neuromuscular Junction (NMJ) & Neurogenic Cramp',
+      shortAnswer: 'The synaptic endplate where motor axons fire onto muscle fibers; spinal reflex imbalance during fatigue/dehydration drives painful cramping.',
+      mechanism:
+        'Muscle spindles (Ia) drive excitation while Golgi tendon organs (Ib) supply inhibitory braking. Fatigue plus fluid-electrolyte depletion tilts this spinal balance toward runaway alpha-motor firing and acetylcholine release at the NMJ, locking fibers into sustained spasm.',
+      dailyTip: 'A slow, gentle passive stretch opposing the cramp loads the Golgi tendon organ and switches off the spasm reflex.',
+    },
+  },
+  {
+    id: 'peace-and-love',
+    organ: 'muscle',
+    keywords: ['PEACE', 'LOVE', '扭伤', '拉伤', '热敷', '揉搓', '水肿'],
+    zh: {
+      term: '软组织损伤 PEACE & LOVE 原则',
+      shortAnswer: '《英国运动医学杂志》2020 提出的现代软组织损伤管理框架：急性期控肿保护，亚急性期渐进负荷。',
+      mechanism:
+        '急性期 PEACE（保护 Protection、抬高 Elevation、避免过早大剂量强抗炎阻断修复 Avoid anti-inflammatories、适度加压 Compression、科普 Education）聚焦保护破裂微血管的止血凝块，严禁 48h 内热敷猛揉加重渗出；亚急性期 LOVE（渐进负荷 Load、积极心态 Optimism、促进血运 Vascularisation、主动锻炼 Exercise）引导新生胶原沿受力方向整齐重排。',
+      dailyTip: '伤后头 48 小时牢记“停热敷、不猛揉、先抬高保护”；有弹响、畸形或无法承重时务必及时就医。',
+    },
+    en: {
+      term: 'PEACE & LOVE Soft-Tissue Framework',
+      shortAnswer: 'The BJSM 2020 evidence-based framework guiding acute swelling protection (PEACE) and subacute progressive remodeling (LOVE).',
+      mechanism:
+        'Acute PEACE (Protection, Elevation, Avoid unnecessary early heavy anti-inflammatories, Compression, Education) shields fragile capillary clots from vasodilation or mechanical shear caused by early heat or rubbing. Subacute LOVE (Load, Optimism, Vascularisation, Exercise) aligns healing collagen fibers along functional stress lines.',
+      dailyTip: 'Skip heat and deep rubbing for the first 48 h; seek prompt evaluation if you heard a pop, see deformity, or cannot bear weight.',
+    },
+  },
+  {
+    id: 'supercompensation',
+    organ: 'muscle',
+    keywords: ['超量恢复', '卫星细胞', '修复周期', 'supercompensation'],
+    zh: {
+      term: '超量恢复（Supercompensation）',
+      shortAnswer: '肌肉在适度微损伤后，经由炎症清理与蛋白合成修复至略高于原有承载水平的生理适应现象。',
+      mechanism:
+        '温和可控的微撕裂会激活肌膜下卫星细胞增殖并上调肌原纤维蛋白合成，同时保留高效微循环灌注；但若单次负荷过猛、脱水严重或急性期因误揉热敷导致大面积血肿水肿，炎症清除会被大幅拖慢，超量恢复反而转为过度训练或结构损伤。',
+      dailyTip: '训练后的营养、补水与睡眠同样是“练出来”的一部分——恢复质量直接决定下一次进步。',
+    },
+    en: {
+      term: 'Supercompensation',
+      shortAnswer: 'The adaptive rebound in which appropriately stressed muscle fibers remodel slightly stronger than baseline after controlled recovery.',
+      mechanism:
+        'Well-dosed micro-strain activates satellite cells and myofibrillar protein synthesis without overwhelming microvascular clearance. Conversely, excessive tearing, dehydration, or secondary hematoma from poor acute care stalls remodeling and extends downtime.',
+      dailyTip: 'Hydration, nutrition, and sleep are active phases of training—recovery quality governs the adaptive gain.',
+    },
+  },
 ];
 
 const ORGAN_FALLBACK_META: Record<
@@ -3456,6 +4219,54 @@ const ORGAN_FALLBACK_META: Record<
     enCore: 'Centers on plaque acid dropping surface pH below 5.5 (Stephan curve), all-day sweet sipping, Brännström dentin tubule hydrodynamics, flossing + low-rinse fluoride remineralization, and acute pulpitis red flags.',
     zhTip: '试试对比“每日 3 餐稳态”与“11 次/日慢抿甜饮”，再调高冰水刺激观察 3D 牙本质小管流体流速与 Stephan pH 曲线的剧烈变化。',
     enTip: 'Compare 3 regular meals against 11 sips/day of sweet drinks, then raise cold thermal stimulus to watch 3D dentin tubule fluid flow and the Stephan pH curve.',
+  },
+  knee: {
+    zhName: '膝关节半月板、透明软骨与痛风结晶模块',
+    enName: 'Knee Joint: Meniscus Cushioning & Gout Crystals',
+    zhCore: '围绕透明软骨与 C 形半月板环向减震机制、深蹲爬楼过载剪切磨损、血尿酸 420 μmol/L 溶解阈值与针状 MSU 结晶析出、滑膜炎积液与股四头肌卸荷护膝及化脓性关节炎急诊红旗展开。',
+    enCore: 'Centers on hyaline cartilage & C-meniscus hoop-stress shock absorption, deep-squat shear wear, the 420 μmol/L urate solubility threshold precipitating needle-like MSU crystals, acute synovial effusion, quadriceps offloading, and septic arthritis ER red flags.',
+    zhTip: '试试把关节负荷拉到 88 观察半月板压缩与接触应力飙升，或将血尿酸拉过 420 μmol/L 至 580 直观看到滑膜缘针状尿酸盐结晶析出与滑膜充血积液。',
+    enTip: 'Raise joint load to 88 to inspect meniscus compression and stress surge, or push serum uric acid past 420 to 580 μmol/L to watch needle-like MSU crystals precipitate along the inflamed synovium.',
+  },
+  colon: {
+    zhName: '结直肠水分回收、肠道菌群与息肉早筛模块',
+    enName: 'Colon Water Recovery, Microbiota & Polyp Screening',
+    zhCore: '围绕每日 1500→150 mL 结肠水电解质回吸收、膳食纤维喂养共生菌产丁酸（SCFA）加固隐窝双层黏液屏障、慢传输便秘 vs 急性水样腹泻（ORS 补液），以及 45 岁起结肠镜拦截腺瘤息肉展开。',
+    enCore: 'Centers on daily 1500→150 mL colonic water reclamation, fiber-driven microbial butyrate (SCFA) fueling crypt dual-mucus barriers, slow constipation vs acute diarrhea (ORS), and age-45+ colonoscopy adenoma interception.',
+    zhTip: '对比“高纤稳态(Bristol 4)”“久坐低纤慢传输便秘”与“急性腹泻”预设，再切至“腺瘤息肉早筛预警”观察降结肠息肉与 24–36 h 吸水曲线变化。',
+    enTip: 'Compare High-Fiber Balance, Slow Constipation, Acute Diarrhea, and Adenoma Screening presets to see descending-colon polyps and the 24–36 h water-absorption curve.',
+  },
+  sinus: {
+    zhName: '鼻腔鼻甲、鼻窦 OMC 与黏液纤毛清运模块',
+    enName: 'Nasal Cavity, Paranasal Sinuses & Mucociliary Clearance',
+    zhCore: '围绕三对卷曲鼻甲温湿滤清、12–15 Hz 黏液-纤毛扶梯逆重力清运、2–4 mm 窦口鼻道复合体（OMC）泊肃叶 r⁴ 堵塞陡崖，以及咽鼓管保护与安全等渗洗鼻展开。',
+    enCore: 'Centers on scrolled turbinate air conditioning, 12–15 Hz uphill mucociliary transport, the Poiseuille r⁴ blockage cliff at the 2–4 mm Ostiomeatal Complex (OMC), and safe isotonic saline hygiene.',
+    zhTip: '对比“清润通畅稳态”“花粉过敏充血”与“OMC 闭塞窦腔积液”预设，观察 3D 上颌窦液面上升、鼻甲肿胀与 r⁴ 导通曲线的断崖变化。',
+    enTip: 'Compare Clear Warm Drainage, Pollen Allergy Congestion, and OMC Occlusion presets to watch 3D maxillary fluid pooling, turbinate swelling, and the steep r⁴ conductance cliff.',
+  },
+  bladder: {
+    zhName: '膀胱顺应性、泌尿结石与上行感染模块',
+    enName: 'Bladder Compliance, Calculi & Ascending UTI',
+    zhCore: '围绕逼尿肌拉普拉斯低压储尿平台（P = 2T/r）、少饮水 ADH 浓缩致草酸钙过饱和析晶、憋尿中断冲刷与残余尿诱发上行感染，以及颈部结石嵌顿急诊红旗展开。',
+    enCore: 'Centers on Laplace low-pressure detrusor compliance, ADH-driven oxalate supersaturation crystalluria, holding-induced washout failure & ascending UTI, and bladder-neck stone impaction red flags.',
+    zhTip: '对比“充足饮水规律排尿”“少喝水浓缩析晶”与“久憋尿急性膀胱炎”预设，观察 3D 尿液液面变色、微晶沉积与测压曲线拐点。',
+    enTip: 'Compare Hydrated Regular Voiding, Low-Water Crystalluria, and Holding & Acute Cystitis presets to watch 3D urine concentration, crystal deposition, and the cystometrogram knee.',
+  },
+  bone: {
+    zhName: '骨骼重塑、钙维D-PTH 轴与骨质疏松模块',
+    enName: 'Bone Remodeling, Ca/VitD-PTH Axis & Osteoporosis',
+    zhCore: '围绕 Wolff 力学负荷抑制硬化素成骨、钙维D-PTH 轴“拆骨补血钙”、BMU 破骨/成骨偶联失衡，以及松质骨抗压强度平方律断崖与防跌倒防护展开。',
+    enCore: 'Centers on Wolff mechanotransduction, secondary PTH bone resorption under Ca/VitD deficit, BMU RANKL/OPG uncoupling, and the quadratic cancellous strength cliff below T = -2.5.',
+    zhTip: '对比“稳健重塑”“久坐缺维D”与“绝经后骨质疏松”预设，观察 3D 横向骨小梁变细淡出与 WHO T 值抗压强度陡降曲线。',
+    enTip: 'Compare Robust Remodeling, Sedentary & Low VitD, and Postmenopausal Osteoporosis presets to see 3D fragile trabeculae thin out along the quadratic strength curve.',
+  },
+  muscle: {
+    zhName: '骨骼肌微撕裂、抽筋与急性扭伤处置模块',
+    enName: 'Skeletal Muscle DOMS, NMJ Cramp & Acute Sprain Care',
+    zhCore: '围绕肌节 Z 线离心剪切引发 24–72 h 延迟酸痛（DOMS，非乳酸残留）、疲劳脱水致运动终板（NMJ）高频放电抽筋，以及急性期 PEACE & LOVE 与严禁 48h 内热敷猛揉展开。',
+    enCore: 'Centers on eccentric Z-line streaming causing 24–72 h DOMS (not leftover lactate), fatigue/dehydration NMJ cramping, and PEACE & LOVE acute care vs. early heat/rubbing edema escalation.',
+    zhTip: '对比“离心超负荷 DOMS”“脱水疲劳痛性抽筋”与“急性扭伤 + 误揉热敷”预设，直观观察 0–120 h 实线与虚线水肿曲线的鲜明分叉。',
+    enTip: 'Compare Eccentric DOMS, Dehydration Cramp, and Acute Sprain + Early Heat/Rub presets to see how wrong acute care splits the 0–120 h edema curve.',
   },
 };
 

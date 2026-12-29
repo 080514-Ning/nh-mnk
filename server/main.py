@@ -106,7 +106,7 @@ def init_db() -> None:
 
 
 OrganLiteral = Literal[
-    "alveolus", "nephron", "stomach", "heart", "skin", "ear", "eye", "liver", "brain", "airway", "vein", "spine", "immune", "thyroid", "pelvis_male", "pelvis_female", "pancreas", "tumor", "tooth", "gallbladder"
+    "alveolus", "nephron", "stomach", "heart", "skin", "ear", "eye", "liver", "brain", "airway", "vein", "spine", "immune", "thyroid", "pelvis_male", "pelvis_female", "pancreas", "tumor", "tooth", "gallbladder", "knee", "colon", "sinus", "bladder", "bone", "muscle"
 ]
 AiProviderLiteral = Literal["gemini", "openai_compatible", "offline"]
 

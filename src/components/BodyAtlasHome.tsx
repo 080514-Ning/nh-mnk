@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, FlaskConical, ShieldAlert } from 'lucide-react';
 import type { OrganId, TranslationBundle } from '../i18n/translations';
+import { countMasteredOrgans, type MasteredProgressMap } from '../services/learningProgress';
+import type { PracticalFinderTab } from './PracticalFinderModal';
 
 export type AtlasSex = 'male' | 'female';
 
@@ -8,8 +10,10 @@ interface BodyAtlasHomeProps {
   t: TranslationBundle;
   theme: 'light' | 'dark';
   selectedOrgan: OrganId;
+  masteredProgress: MasteredProgressMap;
   onSelectOrgan: (organ: OrganId) => void;
   onEnterOrgan: (organ: OrganId) => void;
+  onOpenFinder: (tab: PracticalFinderTab) => void;
 }
 
 const COMMON_MODULE_ORDER: { id: OrganId; num: string }[] = [
@@ -30,6 +34,12 @@ const COMMON_MODULE_ORDER: { id: OrganId; num: string }[] = [
   { id: 'immune', num: '15' },
   { id: 'gallbladder', num: '16' },
   { id: 'pancreas', num: '17' },
+  { id: 'sinus', num: '18' },
+  { id: 'colon', num: '19' },
+  { id: 'knee', num: '20' },
+  { id: 'bladder', num: '21' },
+  { id: 'bone', num: '22' },
+  { id: 'muscle', num: '23' },
 ];
 
 // Deterministic ruler ticks around all 4 inner edges of the classic hospital wall chart
@@ -60,12 +70,17 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
   t,
   theme,
   selectedOrgan,
+  masteredProgress,
   onSelectOrgan,
   onEnterOrgan,
+  onOpenFinder,
 }) => {
   const [sex, setSex] = useState<AtlasSex>(() =>
     selectedOrgan === 'pelvis_female' ? 'female' : 'male'
   );
+  const isZh = t.langToggle === 'EN';
+  const masteredCount = countMasteredOrgans(masteredProgress);
+  const totalOrganModules = 26;
 
   const activeSexPelvisId: OrganId = sex === 'male' ? 'pelvis_male' : 'pelvis_female';
   const visibleModules: { id: OrganId; num: string }[] = [
@@ -234,6 +249,35 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                   <stop offset="0%" stopColor={isDark ? '#d9a497' : '#e6b7ab'} />
                   <stop offset="55%" stopColor={isDark ? '#bd7f71' : '#cf8e7f'} />
                   <stop offset="100%" stopColor={isDark ? '#945b4f' : '#ae6a5c'} />
+                </linearGradient>
+                <linearGradient id="atlasSinusGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={isDark ? '#c57d70' : '#df9a8c'} />
+                  <stop offset="100%" stopColor={isDark ? '#8f4e45' : '#b8685c'} />
+                </linearGradient>
+                <linearGradient id="atlasColonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={isDark ? '#cf9c86' : '#e7bfa9'} />
+                  <stop offset="55%" stopColor={isDark ? '#b07c67' : '#d19b83'} />
+                  <stop offset="100%" stopColor={isDark ? '#865a49' : '#ab735d'} />
+                </linearGradient>
+                <linearGradient id="atlasKneeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={isDark ? '#d6ccb8' : '#f2ead8'} />
+                  <stop offset="55%" stopColor={isDark ? '#beb19a' : '#dfd3bc'} />
+                  <stop offset="100%" stopColor={isDark ? '#9e8f77' : '#c9b89c'} />
+                </linearGradient>
+                <linearGradient id="atlasBladderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={isDark ? '#d9b85b' : '#e6cb7a'} />
+                  <stop offset="55%" stopColor={isDark ? '#c2866a' : '#d69980'} />
+                  <stop offset="100%" stopColor={isDark ? '#9c5d4c' : '#b87260'} />
+                </linearGradient>
+                <linearGradient id="atlasBoneGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={isDark ? '#ded6c2' : '#f5efe0'} />
+                  <stop offset="55%" stopColor={isDark ? '#c7bca3' : '#e6dcc5'} />
+                  <stop offset="100%" stopColor={isDark ? '#a89b80' : '#cfc1a4'} />
+                </linearGradient>
+                <linearGradient id="atlasMuscleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={isDark ? '#cf7668' : '#d67c6e'} />
+                  <stop offset="55%" stopColor={isDark ? '#b35547' : '#ba5b4d'} />
+                  <stop offset="100%" stopColor={isDark ? '#8a3c31' : '#944136'} />
                 </linearGradient>
               </defs>
 
@@ -438,6 +482,57 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                   strokeWidth="0.9"
                   strokeOpacity="0.72"
                   strokeLinecap="round"
+                />
+              </g>
+
+              {/* 3b. ACTIVE ORGAN: PARANASAL SINUSES & NASAL CAVITY (Frontal + Ethmoid + Maxillary) */}
+              <g
+                id="organ-sinus-hit"
+                className={organClass('sinus')}
+                onMouseEnter={() => onSelectOrgan('sinus')}
+                onClick={() => onEnterOrgan('sinus')}
+                role="button"
+                tabIndex={0}
+                aria-label={t.organs.sinus.title}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onEnterOrgan('sinus');
+                  }
+                }}
+              >
+                <title>{t.organs.sinus.title}</title>
+                {/* Paired Frontal Sinuses arch (y~90-95) */}
+                <path
+                  d="M331 94 C331 89 338 89 339 94 C341 89 349 89 349 94 C349 97 343 97 340 95 C337 97 331 97 331 94 Z"
+                  fill="url(#atlasSinusGrad)"
+                  stroke={selectedOrgan === 'sinus' ? leaderActive : '#945247'}
+                  strokeWidth={selectedOrgan === 'sinus' ? '1.35' : '1.0'}
+                />
+                {/* Midline Nasal Bridge & Ethmoid Corridor + Paired Maxillary Sinuses */}
+                <path
+                  d="M337 97 L343 97 L345 111 C342 113 338 113 335 111 Z"
+                  fill="url(#atlasSinusGrad)"
+                  stroke={selectedOrgan === 'sinus' ? leaderActive : '#945247'}
+                  strokeWidth={selectedOrgan === 'sinus' ? '1.35' : '1.0'}
+                />
+                <ellipse
+                  cx="330.5"
+                  cy="109"
+                  rx="4.2"
+                  ry="3.8"
+                  fill="url(#atlasSinusGrad)"
+                  stroke={selectedOrgan === 'sinus' ? leaderActive : '#945247'}
+                  strokeWidth={selectedOrgan === 'sinus' ? '1.3' : '0.95'}
+                />
+                <ellipse
+                  cx="349.5"
+                  cy="109"
+                  rx="4.2"
+                  ry="3.8"
+                  fill="url(#atlasSinusGrad)"
+                  stroke={selectedOrgan === 'sinus' ? leaderActive : '#945247'}
+                  strokeWidth={selectedOrgan === 'sinus' ? '1.3' : '0.95'}
                 />
               </g>
 
@@ -761,6 +856,41 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                 <circle cx="376" cy="362" r="2.0" fill="#e5ab3b" stroke="#8c5a10" strokeWidth="0.6" />
               </g>
 
+              {/* 9c. ACTIVE ORGAN: COLON (Inverted-U Haustrated Frame Around Lower Abdomen) */}
+              <g
+                id="organ-colon-hit"
+                className={organClass('colon')}
+                onMouseEnter={() => onSelectOrgan('colon')}
+                onClick={() => onEnterOrgan('colon')}
+                role="button"
+                tabIndex={0}
+                aria-label={t.organs.colon.title}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onEnterOrgan('colon');
+                  }
+                }}
+              >
+                <title>{t.organs.colon.title}</title>
+                <path
+                  d="M298 446 C294 434 295 416 300 407 C305 401 322 403 340 405 C358 403 375 401 380 407 C385 416 385 434 380 444 C375 452 358 455 346 452 C341 450 338 454 338 460 L345 460 C346 457 352 459 361 459 C376 458 386 451 389 441 C392 428 391 410 385 401 C379 394 358 396 340 398 C322 396 302 394 295 402 C289 411 288 432 292 448 C294 453 301 453 304 447 C306 443 308 424 308 414 C308 411 322 411 340 413 C358 411 372 411 373 414 C374 424 373 438 369 444 C364 448 351 446 343 444 C337 443 333 447 332 454 L338 455 C339 451 342 449 346 450"
+                  fill="url(#atlasColonGrad)"
+                  stroke={selectedOrgan === 'colon' ? leaderActive : isDark ? '#d7a692' : '#8b5947'}
+                  strokeWidth={selectedOrgan === 'colon' ? '1.5' : '1.05'}
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M299 443 C298 430 299 416 303 408 C312 405 326 406 340 407 C354 406 368 405 377 408 C381 416 381 430 378 442 C374 449 359 451 345 449"
+                  fill="none"
+                  stroke={isDark ? '#e5c3b2' : '#f3ddd0'}
+                  strokeWidth="1.05"
+                  strokeDasharray="3.2 2.4"
+                  strokeLinecap="round"
+                  opacity="0.72"
+                />
+              </g>
+
               {/* 10. ACTIVE ORGAN #2: KIDNEYS / NEPHRON */}
               <g
                 className={organClass('nephron')}
@@ -917,14 +1047,191 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                 </g>
               </g>
 
+              {/* 10d. ACTIVE ORGAN: KNEE JOINT / MENISCUS & GOUT CRYSTALS (Viewer's Left Leg, Anatomical Right Knee) */}
+              <g
+                id="organ-knee-hit"
+                className={organClass('knee')}
+                onMouseEnter={() => onSelectOrgan('knee')}
+                onClick={() => onEnterOrgan('knee')}
+                role="button"
+                tabIndex={0}
+                aria-label={t.organs.knee.title}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onEnterOrgan('knee');
+                  }
+                }}
+              >
+                <title>{t.organs.knee.title}</title>
+                <ellipse
+                  cx="288"
+                  cy="548"
+                  rx="19"
+                  ry="30"
+                  fill={isDark ? 'rgba(216, 143, 136, 0.16)' : 'rgba(216, 143, 136, 0.14)'}
+                  stroke={selectedOrgan === 'knee' ? leaderActive : 'rgba(166, 118, 92, 0.45)'}
+                  strokeWidth={selectedOrgan === 'knee' ? '1.5' : '1'}
+                  strokeDasharray="2.5 2"
+                />
+                <path
+                  d="M280 518 L296 518 L298 536 C298 542 293 544 289 542 C285 544 278 542 278 536 Z"
+                  fill="url(#atlasKneeGrad)"
+                  stroke={selectedOrgan === 'knee' ? leaderActive : '#7b6c58'}
+                  strokeWidth="1.1"
+                />
+                <path
+                  d="M278 555 C283 552 293 552 298 555 L295 578 L281 578 Z"
+                  fill="url(#atlasKneeGrad)"
+                  stroke={selectedOrgan === 'knee' ? leaderActive : '#7b6c58'}
+                  strokeWidth="1.1"
+                />
+                <path
+                  d="M278 547 Q288 553 298 547"
+                  fill="none"
+                  stroke="#5c8d9c"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <ellipse
+                  cx="288"
+                  cy="541"
+                  rx="5.4"
+                  ry="6.4"
+                  fill="#f5efe0"
+                  stroke="#8e7e68"
+                  strokeWidth="1"
+                  opacity="0.92"
+                />
+                <circle cx="296" cy="549" r="2.3" fill="#b88220" />
+              </g>
+
+              {/* 10e. ACTIVE ORGAN: SKELETAL MUSCLE (Viewer's Left Upper Arm Biceps Belly) */}
+              <g
+                id="organ-muscle-hit"
+                className={organClass('muscle')}
+                onMouseEnter={() => onSelectOrgan('muscle')}
+                onClick={() => onEnterOrgan('muscle')}
+                role="button"
+                tabIndex={0}
+                aria-label={t.organs.muscle.title}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onEnterOrgan('muscle');
+                  }
+                }}
+              >
+                <title>{t.organs.muscle.title}</title>
+                <g transform="translate(239, 292) rotate(9)">
+                  {/* Proximal & distal collagen tendon tips */}
+                  <path
+                    d="M-2 -24 L2 -24 L4 -16 L-4 -16 Z M-4 16 L4 16 L2 24 L-2 24 Z"
+                    fill={isDark ? '#dcd3bf' : '#efe7d6'}
+                    stroke={selectedOrgan === 'muscle' ? leaderActive : '#8f826c'}
+                    strokeWidth="0.85"
+                  />
+                  {/* Sculpted biceps brachii fusiform belly */}
+                  <path
+                    d="M-4 -17 C-10 -8 -10 8 -4 17 L4 17 C10 8 10 -8 4 -17 Z"
+                    fill="url(#atlasMuscleGrad)"
+                    stroke={selectedOrgan === 'muscle' ? leaderActive : '#7d342a'}
+                    strokeWidth={selectedOrgan === 'muscle' ? '1.6' : '1.1'}
+                    strokeLinejoin="round"
+                  />
+                  {/* Longitudinal fascicle striations + tiny golden Z-line shear indicator */}
+                  <path
+                    d="M-3 -12 C-5 -3 -5 3 -3 12 M0 -13 L0 13 M3 -12 C5 -3 5 3 3 12"
+                    fill="none"
+                    stroke="#f2c9bf"
+                    strokeWidth="0.75"
+                    strokeOpacity="0.7"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="0" cy="0" r="1.9" fill="#d9ae4e" stroke="#7d5310" strokeWidth="0.55" />
+                </g>
+              </g>
+
+              {/* 10f. ACTIVE ORGAN: URINARY BLADDER (Midline Pelvis Above Pubic Symphysis) */}
+              <g
+                id="organ-bladder-hit"
+                className={organClass('bladder')}
+                onMouseEnter={() => onSelectOrgan('bladder')}
+                onClick={() => onEnterOrgan('bladder')}
+                role="button"
+                tabIndex={0}
+                aria-label={t.organs.bladder.title}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onEnterOrgan('bladder');
+                  }
+                }}
+              >
+                <title>{t.organs.bladder.title}</title>
+                {/* Rounded-pyramidal bladder dome sitting cleanly at midline pelvis */}
+                <path
+                  d="M340 433 C348 433 352 438 350 444 C348 448 343 450 340 451 C337 450 332 448 330 444 C328 438 332 433 340 433 Z"
+                  fill="url(#atlasBladderGrad)"
+                  stroke={selectedOrgan === 'bladder' ? leaderActive : '#875142'}
+                  strokeWidth={selectedOrgan === 'bladder' ? '1.55' : '1.1'}
+                  strokeLinejoin="round"
+                />
+                {/* Delicate trigone triangle + subtle floor crystal glint */}
+                <path
+                  d="M335 439 L345 439 L340 446 Z"
+                  fill="#f3d6c4"
+                  fillOpacity="0.65"
+                />
+                <circle cx="340" cy="445.5" r="1.45" fill="#b87a24" />
+              </g>
+
+              {/* 10g. ACTIVE ORGAN: PROXIMAL FEMUR & BONE REMODELING (Viewer's Left Upper Thigh) */}
+              <g
+                id="organ-bone-hit"
+                className={organClass('bone')}
+                onMouseEnter={() => onSelectOrgan('bone')}
+                onClick={() => onEnterOrgan('bone')}
+                role="button"
+                tabIndex={0}
+                aria-label={t.organs.bone.title}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onEnterOrgan('bone');
+                  }
+                }}
+              >
+                <title>{t.organs.bone.title}</title>
+                {/* Sculpted proximal femur: femoral head, neck, greater trochanter & upper shaft */}
+                <path
+                  d="M308 475 C313 475 316 480 314 485 C312 489 306 490 301 493 L297 514 L285 514 L286 492 C282 489 280 484 282 480 C285 476 291 477 294 481 L302 478 C304 476 306 475 308 475 Z"
+                  fill="url(#atlasBoneGrad)"
+                  stroke={selectedOrgan === 'bone' ? leaderActive : '#86785f'}
+                  strokeWidth={selectedOrgan === 'bone' ? '1.55' : '1.1'}
+                  strokeLinejoin="round"
+                />
+                {/* Delicate Wolff trabecular lattice strokes inside neck + marrow dot */}
+                <path
+                  d="M306 481 Q297 485 292 496 M288 483 Q296 486 304 484"
+                  fill="none"
+                  stroke="#a08d6c"
+                  strokeWidth="0.85"
+                  strokeDasharray="1.8 1.5"
+                />
+                <circle cx="291" cy="503" r="1.75" fill="#4a8b7a" />
+              </g>
+
               {/* 12. CONCENTRIC PINE PULSE RINGS ON SELECTED ORGAN */}
               {(() => {
                 const centers: Partial<Record<OrganId, [number, number]>> = {
                   brain: [340, 74],
+                  sinus: [340, 100],
                   immune: [320, 163],
                   airway: [340, 165],
                   eye: [316, 108],
                   ear: [375, 102],
+                  tooth: [340, 133],
                   alveolus: [302, 260],
                   heart: [353, 273],
                   liver: [304, 324],
@@ -932,12 +1239,17 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                   stomach: [370, 348],
                   pancreas: [360, 368],
                   nephron: [381, 392],
+                  colon: [296, 434],
                   skin: [463, 408],
                   vein: [392, 536],
+                  knee: [288, 548],
                   spine: [340, 412],
                   thyroid: [340, 189],
                   pelvis_male: [348, 468],
                   pelvis_female: [374, 453],
+                  muscle: [239, 292],
+                  bladder: [340, 441],
+                  bone: [292, 496],
                 };
                 const center = centers[selectedOrgan];
                 if (!center) return null;
@@ -985,6 +1297,25 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                 <circle cx="324" cy="72" r="2.6" fill={selectedOrgan === 'brain' ? leaderActive : leaderNormal} />
                 <text x="142" y="77" textAnchor="end" className="atlas-label-text">
                   {t.organs.brain.shortName}
+                </text>
+              </g>
+
+              {/* LEFT 1b: Paranasal Sinuses & Nasal Cavity (Clean y=96 corridor between Brain y=72 & Eye y=134) */}
+              <g
+                className={`atlas-label-group ${selectedOrgan === 'sinus' ? 'active' : ''}`}
+                onMouseEnter={() => onSelectOrgan('sinus')}
+                onClick={() => onEnterOrgan('sinus')}
+              >
+                <polyline
+                  points="330,96 152,96"
+                  fill="none"
+                  stroke={selectedOrgan === 'sinus' ? leaderActive : leaderNormal}
+                  strokeWidth={selectedOrgan === 'sinus' ? '1.35' : '1'}
+                  strokeDasharray={selectedOrgan === 'sinus' ? '4 3' : undefined}
+                />
+                <circle cx="330" cy="96" r="2.6" fill={selectedOrgan === 'sinus' ? leaderActive : leaderNormal} />
+                <text x="142" y="101" textAnchor="end" className="atlas-label-text">
+                  {t.organs.sinus.shortName}
                 </text>
               </g>
 
@@ -1093,6 +1424,25 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                 </text>
               </g>
 
+              {/* LEFT 3b: Skeletal Muscle (Clean y=292 corridor between Alveolus y=256 & Liver y=326) */}
+              <g
+                className={`atlas-label-group ${selectedOrgan === 'muscle' ? 'active' : ''}`}
+                onMouseEnter={() => onSelectOrgan('muscle')}
+                onClick={() => onEnterOrgan('muscle')}
+              >
+                <polyline
+                  points="226,292 152,292"
+                  fill="none"
+                  stroke={selectedOrgan === 'muscle' ? leaderActive : leaderNormal}
+                  strokeWidth={selectedOrgan === 'muscle' ? '1.35' : '1'}
+                  strokeDasharray={selectedOrgan === 'muscle' ? '4 3' : undefined}
+                />
+                <circle cx="226" cy="292" r="2.6" fill={selectedOrgan === 'muscle' ? leaderActive : leaderNormal} />
+                <text x="142" y="297" textAnchor="end" className="atlas-label-text">
+                  {t.organs.muscle.shortName}
+                </text>
+              </g>
+
               {/* LEFT 4: Liver */}
               <g
                 className={`atlas-label-group ${selectedOrgan === 'liver' ? 'active' : ''}`}
@@ -1147,6 +1497,25 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                 <circle cx="296" cy="400" r="2.6" fill={selectedOrgan === 'nephron' ? leaderActive : leaderNormal} />
                 <text x="142" y="405" textAnchor="end" className="atlas-label-text">
                   {t.organs.nephron.shortName}
+                </text>
+              </g>
+
+              {/* LEFT 5b: Colon (Clean non-crossing y=434 corridor between Nephron y=400 & Spine y=466) */}
+              <g
+                className={`atlas-label-group ${selectedOrgan === 'colon' ? 'active' : ''}`}
+                onMouseEnter={() => onSelectOrgan('colon')}
+                onClick={() => onEnterOrgan('colon')}
+              >
+                <polyline
+                  points="290,434 152,434"
+                  fill="none"
+                  stroke={selectedOrgan === 'colon' ? leaderActive : leaderNormal}
+                  strokeWidth={selectedOrgan === 'colon' ? '1.35' : '1'}
+                  strokeDasharray={selectedOrgan === 'colon' ? '4 3' : undefined}
+                />
+                <circle cx="290" cy="434" r="2.6" fill={selectedOrgan === 'colon' ? leaderActive : leaderNormal} />
+                <text x="142" y="439" textAnchor="end" className="atlas-label-text">
+                  {t.organs.colon.shortName}
                 </text>
               </g>
 
@@ -1280,6 +1649,25 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                 <circle cx="468" cy="408" r="2.6" fill={selectedOrgan === 'skin' ? leaderActive : leaderNormal} />
                 <text x="532" y="413" textAnchor="start" className="atlas-label-text">
                   {t.organs.skin.shortName}
+                </text>
+              </g>
+
+              {/* RIGHT 4a: Urinary Bladder (Clean non-crossing y=438 corridor between Skin y=408 & Pelvis y=470) */}
+              <g
+                className={`atlas-label-group ${selectedOrgan === 'bladder' ? 'active' : ''}`}
+                onMouseEnter={() => onSelectOrgan('bladder')}
+                onClick={() => onEnterOrgan('bladder')}
+              >
+                <polyline
+                  points="351,440 444,438 522,438"
+                  fill="none"
+                  stroke={selectedOrgan === 'bladder' ? leaderActive : leaderNormal}
+                  strokeWidth={selectedOrgan === 'bladder' ? '1.35' : '1'}
+                  strokeDasharray={selectedOrgan === 'bladder' ? '4 3' : undefined}
+                />
+                <circle cx="351" cy="440" r="2.6" fill={selectedOrgan === 'bladder' ? leaderActive : leaderNormal} />
+                <text x="532" y="443" textAnchor="start" className="atlas-label-text">
+                  {t.organs.bladder.shortName}
                 </text>
               </g>
 
@@ -1436,6 +1824,44 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                 </text>
               </g>
 
+              {/* LEFT 6b: Proximal Femur / Bone Remodeling (Clean y=506 corridor between Spine y=466 & Knee y=548) */}
+              <g
+                className={`atlas-label-group ${selectedOrgan === 'bone' ? 'active' : ''}`}
+                onMouseEnter={() => onSelectOrgan('bone')}
+                onClick={() => onEnterOrgan('bone')}
+              >
+                <polyline
+                  points="280,502 220,506 152,506"
+                  fill="none"
+                  stroke={selectedOrgan === 'bone' ? leaderActive : leaderNormal}
+                  strokeWidth={selectedOrgan === 'bone' ? '1.35' : '1'}
+                  strokeDasharray={selectedOrgan === 'bone' ? '4 3' : undefined}
+                />
+                <circle cx="280" cy="502" r="2.6" fill={selectedOrgan === 'bone' ? leaderActive : leaderNormal} />
+                <text x="142" y="511" textAnchor="end" className="atlas-label-text">
+                  {t.organs.bone.shortName}
+                </text>
+              </g>
+
+              {/* LEFT 7: Knee Joint (Clean y=548 corridor below Spine y=466) */}
+              <g
+                className={`atlas-label-group ${selectedOrgan === 'knee' ? 'active' : ''}`}
+                onMouseEnter={() => onSelectOrgan('knee')}
+                onClick={() => onEnterOrgan('knee')}
+              >
+                <polyline
+                  points="270,548 152,548"
+                  fill="none"
+                  stroke={selectedOrgan === 'knee' ? leaderActive : leaderNormal}
+                  strokeWidth={selectedOrgan === 'knee' ? '1.35' : '1'}
+                  strokeDasharray={selectedOrgan === 'knee' ? '4 3' : undefined}
+                />
+                <circle cx="270" cy="548" r="2.6" fill={selectedOrgan === 'knee' ? leaderActive : leaderNormal} />
+                <text x="142" y="553" textAnchor="end" className="atlas-label-text">
+                  {t.organs.knee.shortName}
+                </text>
+              </g>
+
               {/* RIGHT 4b: Sex-Specific Pelvic Time-Window Emergency (Clean Non-Crossing y=470 Channel) */}
               {sex === 'male' ? (
                 <g
@@ -1500,6 +1926,30 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
           RIGHT 38%: ARCHIVAL ORGAN PREVIEW CARD & COMPACT 9-MODULE GRID
          ===================================================================== */}
       <aside className="atlas-inspector-col">
+        {/* Compact Practical Reference Quick-Entry Bar (Zero Atlas Stage Crowding) */}
+        <div
+          className="atlas-quick-finder-bar two-col"
+          role="region"
+          aria-label={isZh ? '生活实用速查快捷入口' : 'Practical reference shortcuts'}
+        >
+          <button
+            type="button"
+            className="atlas-qf-btn"
+            onClick={() => onOpenFinder('lab')}
+          >
+            <FlaskConical size={13} />
+            <span>{isZh ? '体检指标速查（24项）' : 'Lab Markers (24)'}</span>
+          </button>
+          <button
+            type="button"
+            className="atlas-qf-btn urgent"
+            onClick={() => onOpenFinder('redflags')}
+          >
+            <ShieldAlert size={13} />
+            <span>{isZh ? '急诊红旗口袋卡（26模块）' : 'Red-Flag Card (26)'}</span>
+          </button>
+        </div>
+
         <article className="atlas-preview-card">
           <div className="atlas-preview-top">
             <span className="atlas-unit-label">{organMeta.unitTag}</span>
@@ -1530,14 +1980,32 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
         </article>
 
         <section className="atlas-directory" aria-label={t.bodyAtlas.modulesHeading}>
-          <p className="section-label" style={{ marginBottom: 4 }}>
-            {t.bodyAtlas.modulesHeading} ({visibleModules.length}/{visibleModules.length})
-          </p>
+          <div className="atlas-directory-head">
+            <p className="section-label" style={{ marginBottom: 0 }}>
+              {t.bodyAtlas.modulesHeading} ({visibleModules.length}/{visibleModules.length})
+            </p>
+            <span
+              className="atlas-mastery-counter"
+              title={
+                isZh
+                  ? '完成各器官模块的情境自测即可点亮掌握圆点（保存在本机浏览器）'
+                  : 'Complete a module scenario check to mark mastery (stored locally)'
+              }
+            >
+              <span className="mastered-dot filled" aria-hidden="true" />
+              <span>
+                {isZh
+                  ? `已掌握 ${masteredCount} / ${totalOrganModules}`
+                  : `Mastered ${masteredCount} / ${totalOrganModules}`}
+              </span>
+            </span>
+          </div>
 
           <div className="atlas-dir-grid">
             {visibleModules.map(({ id, num }) => {
               const active = selectedOrgan === id;
               const meta = t.organs[id];
+              const mastered = (masteredProgress[id]?.length ?? 0) > 0;
               return (
                 <button
                   key={id}
@@ -1553,6 +2021,19 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
                   }}
                 >
                   <div className="atlas-dir-card-left">
+                    <span
+                      className={`mastered-dot ${mastered ? 'filled' : ''}`}
+                      title={
+                        mastered
+                          ? isZh
+                            ? '已完成本模块情境自测'
+                            : 'Scenario check completed'
+                          : isZh
+                            ? '待完成情境自测'
+                            : 'Not yet checked'
+                      }
+                      aria-hidden="true"
+                    />
                     <span className="atlas-dir-num">{num}</span>
                     <span className="atlas-dir-card-name">{meta.shortName}</span>
                   </div>
@@ -1579,6 +2060,10 @@ export const BodyAtlasHome: React.FC<BodyAtlasHomeProps> = ({
         >
           <div className="atlas-special-strip-body">
             <div className="atlas-special-strip-top">
+              <span
+                className={`mastered-dot ${(masteredProgress.tumor?.length ?? 0) > 0 ? 'filled' : ''}`}
+                aria-hidden="true"
+              />
               <span className="atlas-special-tag">
                 {t.langToggle === 'EN' ? '微观专题' : 'MICRO SPECIAL'}
               </span>

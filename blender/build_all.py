@@ -1,6 +1,6 @@
 """
 NH MNK - Unified Blender 5.3 Headless Asset Builder
-Invokes local blender.exe to regenerate organ .glb assets deterministically (all 10 organs).
+Invokes local blender.exe to regenerate organ .glb assets deterministically (all 26 organs).
 """
 import argparse
 import os
@@ -51,6 +51,12 @@ def build_organ(organ: str, blender_exe: str | None = None) -> dict:
         "tooth": os.path.join(root, "blender", "build_tooth.py"),
         "gallbladder": os.path.join(root, "blender", "build_gallbladder.py"),
         "pancreas": os.path.join(root, "blender", "build_pancreas.py"),
+        "knee": os.path.join(root, "blender", "build_knee.py"),
+        "colon": os.path.join(root, "blender", "build_colon.py"),
+        "sinus": os.path.join(root, "blender", "build_sinus.py"),
+        "bladder": os.path.join(root, "blender", "build_bladder.py"),
+        "bone": os.path.join(root, "blender", "build_bone.py"),
+        "muscle": os.path.join(root, "blender", "build_muscle.py"),
     }
     if organ not in script_map:
         raise ValueError(f"Unsupported organ: {organ}")
@@ -78,7 +84,7 @@ def build_organ(organ: str, blender_exe: str | None = None) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Build NH MNK 3D GLB assets via local Blender.")
-    all_organs = ["alveolus", "nephron", "stomach", "heart", "skin", "ear", "eye", "liver", "brain", "vein", "spine", "airway", "immune", "thyroid", "pelvis_male", "pelvis_female", "tumor", "tooth", "gallbladder", "pancreas"]
+    all_organs = ["alveolus", "nephron", "stomach", "heart", "skin", "ear", "eye", "liver", "brain", "vein", "spine", "airway", "immune", "thyroid", "pelvis_male", "pelvis_female", "tumor", "tooth", "gallbladder", "pancreas", "knee", "colon", "sinus", "bladder", "bone", "muscle"]
     parser.add_argument(
         "--organ",
         choices=["all", *all_organs],
